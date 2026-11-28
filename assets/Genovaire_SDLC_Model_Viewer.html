@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genovaire SDLC Model Diagram</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        body {
+            background-color: #070B19;
+            color: #E2E8F0;
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        header {
+            max-width: 1100px;
+            width: 100%;
+            text-align: center;
+            margin-bottom: 25px;
+        }
+        h1 {
+            color: #00E5FF;
+            font-size: 26px;
+            margin-bottom: 8px;
+            letter-spacing: 0.5px;
+        }
+        p.subtitle {
+            color: #94A3B8;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .actions {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 25px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 20px;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid transparent;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #0284C7, #0369A1);
+            color: white;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+        }
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #0369A1, #075985);
+            transform: translateY(-1px);
+        }
+        .btn-secondary {
+            background: #162447;
+            color: #38BDF8;
+            border: 1px solid #2E4C80;
+        }
+        .btn-secondary:hover {
+            background: #1C2C54;
+            color: #00E5FF;
+            transform: translateY(-1px);
+        }
+        .preview-container {
+            max-width: 1100px;
+            width: 100%;
+            background: #0B132B;
+            border: 1px solid #2E4C80;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        img.diagram {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+        }
+        .info-card {
+            max-width: 1100px;
+            width: 100%;
+            margin-top: 25px;
+            background: #162447;
+            border: 1px solid #2E4C80;
+            border-radius: 10px;
+            padding: 20px;
+        }
+        .info-card h3 {
+            color: #38BDF8;
+            margin-bottom: 10px;
+            font-size: 16px;
+        }
+        .info-card ul {
+            padding-left: 20px;
+            color: #CBD5E1;
+            font-size: 13.5px;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Genovaire SDLC Architecture Model</h1>
+        <p class="subtitle">Genomic Mutation Analysis for Cancer Origin and Tumor Evolution (Project C9)</p>
+        <div class="actions">
+            <a href="Genovaire_SDLC_Model_Diagram.png" download="Genovaire_SDLC_Model_Diagram.png" class="btn btn-primary">
+                ⬇ Download High-Res PNG (300 DPI)
+            </a>
+            <a href="Genovaire_SDLC_Model_Diagram.svg" download="Genovaire_SDLC_Model_Diagram.svg" class="btn btn-secondary">
+                ⬇ Download Scalable Vector SVG
+            </a>
+            <a href="Genovaire_SDLC_Model.mmd" download="Genovaire_SDLC_Model.mmd" class="btn btn-secondary">
+                ⬇ Download Mermaid Source (.mmd)
+            </a>
+        </div>
+    </header>
+
+    <div class="preview-container">
+        <img src="Genovaire_SDLC_Model_Diagram.png" alt="Genovaire SDLC Model Diagram" class="diagram">
+    </div>
+
+    <div class="info-card">
+        <h3>Report & Presentation Usage Instructions</h3>
+        <ul>
+            <li><strong>For Technical Report / Word Document:</strong> Insert the <code>Genovaire_SDLC_Model_Diagram.png</code> (high resolution) or <code>Genovaire_SDLC_Model_Diagram.svg</code> directly into Part G: Step-by-Step Implementation Engineering Plan.</li>
+            <li><strong>For PowerPoint / Presentation:</strong> Drag and drop the SVG or PNG into Slide 8 (Methodology) or Slide 9 (System Architecture).</li>
+            <li><strong>For Markdown / Notion / LaTeX:</strong> You can embed the vector SVG or use the Mermaid source file <code>Genovaire_SDLC_Model.mmd</code>.</li>
+        </ul>
+    </div>
+</body>
+</html>
+

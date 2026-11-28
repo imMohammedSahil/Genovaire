@@ -1,0 +1,56 @@
+Slide 8: Methodology
+Phase 1: Genomic Data Preprocessing
+Multi-Cohort Ingestion: Harmonizes somatic mutation data (MAF/VCF/TSV) from AACR Project GENIE and TCGA.
+HGNC Standardization: Normalizes synonymous gene symbols and variant nomenclature for consistency.
+Patient-Separated Splitting: Enforces patient-level separation across Train (70%), Validation (15%), and Test (15%) sets to prevent data leakage.
+
+Phase 2: Feature Matrix Engineering
+Sample-by-Gene Aggregation: Transforms variant-level records into high-dimensional binary and mutation-count matrices.
+Missingness Modeling: Differentiates unmutated genes from unsequenced panel regions to prevent artificial zeros.
+Panel Filtering: Targets well-represented genes across 20+ cancer types with established clinical coverage.
+
+Phase 3: Calibrated ML Origin Classification
+Model Benchmarking: Evaluates Gradient Boosting (LightGBM/XGBoost), Random Forest, and regularized Logistic Regression.
+Top-3 Probabilistic Ranking: Outputs ranked origin candidates with Platt scaling/isotonic probability calibration.
+Epistemic Uncertainty Bounds: Flags samples outside the training distribution or with high panel missingness.
+
+Phase 4: Explainability & Pathway Grounding
+Tree-SHAP Attributions: Calculates local feature contributions for individual sample predictions.
+Biological Network Mapping: Links driver mutations to curated biological pathways (KEGG, Reactome, GO ontologies).
+Cytoscape Network Graph: Renders interactive node-link relationships (Variant → Gene → Pathway → Cancer Type).
+
+Phase 5: 3D Spatial Anatomical Mapping
+Interactive 3D Human Model: Three.js/WebGL anatomical model supporting rotation, zoom, and organ selection.
+Primary & Metastatic Pinpointing: Locates predicted primary origin sites and secondary metastatic lesions.
+Illustrative Tropism Routes: Differentiates verified biopsy sites from illustrative organ colonization paths.
+
+Phase 6: Clonal Tumor Evolution Modeling
+Multi-Sample Mutation Matrix: Compares shared vs. private mutations across longitudinal or multi-site biopsies from the same patient.
+Jaccard Distance & Phylogenetics: Computes divergence matrices to reconstruct minimum spanning clonal evolution trees.
+Synthetic Benchmark Mode: Provides labeled synthetic evolutionary benchmarks when longitudinal clinical data is unavailable.
+
+Slide 9: Proposed System
+Tier 1: Client Presentation Layer
+Modern Web Stack: Built with React, Vite, TypeScript, and Tailwind CSS for responsive biomedical exploration.
+Interactive 3D Anatomy: Three.js & React Three Fiber GLTF engine enabling real-time rotation, organ highlights, and spread vectors.
+Genomic Network Explorer: Cytoscape.js canvas rendering interactive biological network nodes.
+Evolution Tree Visualizer: Recharts & D3-based phylogenetic tree and mutation comparison heatmaps.
+Researcher Dashboard: Upload interface for CSV/TSV files, demo sample selector, and ranked probability charts.
+
+Tier 2: Backend & Inference Engine
+High-Speed REST API: Powered by Python FastAPI with asynchronous request handling and Pydantic validation.
+Input Validation & QC: Evaluates gene coverage, flags missing panel markers, and computes data completeness scores.
+ML Inference Pipeline: Executes pre-trained scikit-learn / XGBoost model artifacts to generate top-3 origin candidates in under 200ms.
+Explainability Service: Computes Tree-SHAP local feature values and links driver genes to Reactome pathways.
+Evolution Reconstruction Engine: Calculates pairwise sample distance metrics and constructs clonal trees for multi-region biopsies.
+
+Tier 3: Models & Knowledge Base
+Public Genomic Cohorts: Processed training cohorts from AACR Project GENIE and TCGA covering 20+ cancer types.
+Calibrated Model Artifacts: Serialized XGBoost / LightGBM pipelines paired with Platt temperature scaling calibration files.
+Curated Biological Ontologies: Local stores containing KEGG pathways, Reactome cascades, and HGNC mappings.
+Demo Repositories: Pre-indexed benchmark profiles and simulated longitudinal patient lineages for demonstration.
+
+Core Innovations & Scientific Value:
+Unified Ecosystem: Unifies AI origin prediction, biological network explainability, 3D anatomy, and evolution in one interface.
+Robust Missingness Awareness: Handles real-world targeted panels without treating unsequenced genes as non-mutated.
+Scientific Integrity by Design: Maintains strict distinction between observed patient evidence, algorithmic inference, and illustrative simulations.

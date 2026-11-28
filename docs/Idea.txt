@@ -1,0 +1,807 @@
+# OncoOrigin — Master Project Specification for Antigravity
+
+## 1. Project Identity
+
+**Project Name:** OncoOrigin  
+**Full Name:** AI-Powered Cancer Origin Tracing and Visualization  
+**Project Type:** AI/ML + Genomics + Interactive Data Visualization  
+**Primary Goal:** Build an integrated research web application that uses cancer genomic data to predict possible cancer origins, explain predictions using genomic evidence, and explore tumour relationships and evolution through interactive visualizations.
+
+### Core concept
+
+Cancer can spread from its original location to other parts of the body. Sometimes the original primary site is unknown or difficult to identify. Cancer genomic data contains molecular patterns that can help researchers investigate the possible origin of a tumour.
+
+OncoOrigin will combine machine learning, genomic relationships, anatomical visualization, and tumour-evolution exploration in a single platform.
+
+The application should let a user explore a workflow such as:
+
+1. Select an example dataset or upload an appropriately formatted genomic mutation file.
+2. Analyse the genomic features using a trained ML model.
+3. View the most likely cancer-origin predictions with probabilities and uncertainty indicators.
+4. Explore the genes, mutations, and biological pathways associated with the prediction.
+5. Open an interactive genomic relationship graph to investigate the connections.
+6. Examine an interactive 3D human body to visualize anatomical locations and illustrative or data-supported tumour relationships.
+7. Explore tumour evolution and relationships between samples when suitable longitudinal or multi-site data is available.
+8. View detailed charts, model evaluation results, and supporting evidence.
+
+**Important:** These features must work together as one application. The genomic graph, 3D body, prediction results, and evolution explorer should be connected by shared sample and analysis identifiers rather than behaving like unrelated demonstrations.
+
+---
+
+## 2. What We Are Trying to Contribute
+
+This is a college research and engineering project. We are not attempting to replace hospital diagnostic systems or outperform every existing cancer-origin prediction model.
+
+The objective is to investigate whether several useful research capabilities can be integrated into an accessible, visually rich research platform.
+
+Potential contributions include:
+
+### A. Integrated cancer-origin and tumour-evolution workflow
+
+Connect cancer-origin predictions, genomic supporting evidence, and tumour relationships in one environment.
+
+### B. Evidence-linked genomic exploration
+
+Allow a user to move from a prediction to the genomic features that influenced the model, then explore the relationships between mutations, genes, pathways, samples, and predicted cancer types.
+
+### C. Handling incomplete genomic information
+
+Identify missing or insufficient input features and investigate their effect on prediction reliability. The application should not treat unavailable information as proof that a gene has no mutation.
+
+### D. Prediction confidence and uncertainty
+
+Present prediction probabilities, top-ranked alternatives, model validation information, and a clear indication when an input is outside the model's reliable scope.
+
+### E. Visual exploration of tumour relationships
+
+Make genomic similarities, differences, and plausible evolutionary relationships understandable through graphs, trees, timelines, charts, and anatomical visualizations.
+
+These are **candidate contributions**, not confirmed novel research gaps. The project documentation must compare them with existing research before claiming novelty.
+
+---
+
+## 3. Target Users and Scope
+
+The intended users are students, researchers, and people exploring cancer genomics for educational or research purposes.
+
+The application must support two modes:
+
+**Research mode:** Uses a trained model, documented datasets, real preprocessing, and actual computed results.
+
+**Demonstration mode:** Uses curated examples or synthetic data to demonstrate workflows, visualizations, and edge cases. The interface must clearly label simulated content.
+
+The initial version should focus on a manageable subset of cancer types with adequate labelled samples. Expand the scope when the data and validation results justify it.
+
+Do not attempt to support every cancer type from the first version.
+
+This is a research prototype, not a clinically validated diagnostic system. Do not present its results as medical diagnoses or treatment advice.
+
+---
+
+## 4. Main Application Features
+
+### Feature 1 — AI-Powered Cancer-Origin Prediction
+
+This is a core feature of OncoOrigin.
+
+The model should learn relationships between genomic mutation patterns and known cancer types using appropriately labelled training samples.
+
+**Expected workflow:**
+
+1. Select a demonstration sample or upload genomic mutation data.
+2. Validate and preprocess the input.
+3. Convert the input into the feature format expected by the trained model.
+4. Generate a prediction.
+5. Return the top three predicted cancer types, where supported by the model.
+6. Display probabilities, supporting evidence, data completeness, and uncertainty.
+7. Allow the user to open the relevant genomic graph and anatomical visualization.
+
+The target label should represent a clearly defined cancer type or primary-site category. Document how the source dataset defines that label.
+
+For the initial model, use a suitable baseline such as Logistic Regression, Random Forest, or Gradient Boosting. Compare models rather than assuming that the most complicated model is best.
+
+Potential evaluation metrics include:
+
+- Macro-F1 score.
+- Balanced accuracy.
+- Per-class precision and recall.
+- Top-k accuracy.
+- Confusion matrix.
+- Probability calibration and confidence-related coverage.
+
+Do not optimise exclusively for overall accuracy, particularly when the dataset contains uneven numbers of samples across cancer types.
+
+The result page should contain:
+
+- Analysis ID.
+- Input sample summary.
+- Predicted cancer type.
+- Ranked alternative predictions.
+- Model probabilities.
+- Input completeness indicator.
+- Supporting genomic features.
+- Relevant caveats.
+- Links to the genomic explorer and other analysis views.
+
+**Important distinction:** Predicting a likely cancer type from genomic features is different from proving where a particular metastatic tumour originally started. Label model outputs as predictions, not confirmed biological facts.
+
+### Feature 2 — Interactive Genomic Relationship Network
+
+This is a major visualization feature and should receive substantial attention.
+
+Build an interactive network graph resembling a connected web of biological information. It is a relationship graph, not an actual neural network.
+
+**Node categories:**
+
+- Mutations or genomic variants.
+- Genes.
+- Biological pathways.
+- Tumour samples.
+- Known cancer types.
+- Predicted cancer origins.
+
+**Possible relationship types:**
+
+- Mutation occurs in a gene.
+- Gene belongs to a documented pathway.
+- Mutation is observed in a sample.
+- Sample has a known source-dataset label.
+- Model predicts a possible cancer type for a sample.
+- Genomic feature contributes to a model explanation.
+
+Create relationships only when they are supported by source data, documented biological resources, or model output. A statistical association must not be presented as proof of a biological cause.
+
+**Graph interactions:**
+
+- Zoom and pan.
+- Drag nodes where supported.
+- Search for a gene, mutation, pathway, sample, or cancer type.
+- Filter nodes by category.
+- Click a node to open a details panel.
+- Highlight connected nodes and edges.
+- Expand or collapse related nodes.
+- Focus on a selected sample or predicted origin.
+- Navigate from a gene to its recorded mutations and pathways.
+- Navigate from a prediction to the genomic features associated with it.
+
+Use different edge styles or labels to distinguish:
+
+- Observed dataset relationships.
+- Curated biological relationships.
+- Model-derived relationships.
+- Illustrative or simulated relationships.
+
+The user must be able to tell what was observed, what was inferred by the model, and what is merely illustrative.
+
+**Suggested technology:** Cytoscape.js, React Flow where appropriate, or another suitable graph-visualization library. Choose a library based on the required biological network behaviour, not appearance alone.
+
+Do not generate a random-looking graph with invented biological connections. Demo graphs must be labelled and generated from a documented schema.
+
+### Feature 3 — Interactive 3D Human Body
+
+Implement an interactive 3D anatomical visualization using Three.js and React Three Fiber.
+
+Use a suitable, legally usable human-body model in GLB or glTF format. Record its source and licence. If no appropriate model is available, implement the surrounding interface and a temporary anatomical placeholder while preparing the model integration.
+
+**Required capabilities:**
+
+- Rotate and zoom the body.
+- Reset the camera.
+- Highlight relevant organs or anatomical regions.
+- Select a region to open its details panel.
+- Display the known or predicted anatomical location where supported.
+- Connect anatomical details to the corresponding genomic analysis.
+- Show relevant samples, cancer types, or prediction results.
+- Toggle between different visualization layers.
+- Provide a legend explaining what each visual marker represents.
+
+The 3D visualization should integrate with the prediction results and genomic network.
+
+For instance, selecting a body region should filter relevant information in the associated panels wherever the underlying data supports that connection.
+
+**Tumour-spread visualization:**
+
+The application may demonstrate possible spread routes using directional markers or animated paths. However, these routes must not be presented as a patient's actual historical route unless supported by appropriate patient-linked observations.
+
+Use labels such as “illustrative pathway” or “hypothetical relationship” for generalized or simulated routes. Visually distinguish them from observed tumour locations.
+
+Do not claim that a genomic model has reconstructed an actual patient's spread route merely because an animation connects two organs.
+
+### Feature 4 — Tumour Evolution Explorer
+
+This feature explores the relationships between tumour samples and how their genomic profiles differ.
+
+It is especially relevant when there are multiple appropriately linked samples from the same patient, such as samples obtained from different tumour sites or time points.
+
+**Capabilities:**
+
+- Compare mutations across selected samples.
+- Identify shared and sample-specific mutations.
+- Display mutation presence/absence matrices.
+- Compare genomic similarity between samples.
+- Visualize possible sample relationships through a tree or network.
+- Display time points or sample locations when the necessary metadata exists.
+- Highlight the genomic differences supporting a proposed relationship.
+- Link selected samples back to their genomic evidence and anatomical representation.
+
+Use an appropriate, documented method for constructing a tree or relationship graph. A simple heuristic may be sufficient for the first prototype, provided the method and its limitations are described accurately.
+
+Do not automatically equate similar mutation profiles with a proven evolutionary history.
+
+**Important fallback:** If the available public dataset does not contain sufficient linked multi-site samples, implement the explorer using clearly labelled synthetic examples to demonstrate the interface and computation. Keep synthetic and real results distinguishable.
+
+A single tumour sample cannot, by itself, reliably reconstruct a patient's actual historical sequence of metastatic spread. The UI must communicate when the required evidence is unavailable.
+
+### Feature 5 — Detailed Data Visualizations
+
+Visualizations must communicate information and allow exploration. Avoid decorative charts that have no connection to the actual analysis.
+
+Include the following where the underlying data supports them:
+
+**Prediction visualizations**
+- Ranked cancer-origin predictions.
+- Probability comparison charts.
+- Confidence and uncertainty indicators.
+- Prediction differences across example samples.
+
+**Genomic visualizations**
+- Mutation frequency charts.
+- Gene-level mutation summaries.
+- Mutation presence/absence matrices.
+- Genomic similarity heatmaps.
+- Gene and pathway relationship networks.
+
+**Evolution visualizations**
+- Sample similarity charts.
+- Evolutionary or relationship trees.
+- Shared versus unique mutations.
+- Sample comparison timelines, when temporal metadata exists.
+
+**Model evaluation visualizations**
+- Confusion matrix.
+- Per-class performance.
+- Model comparison chart.
+- Performance across different amounts of missing input data.
+- Calibration plots where appropriate.
+
+Every chart must have a title, legend or axis labels where applicable, useful hover details, and an explanation of what is being measured.
+
+Use empty states when data is unavailable rather than displaying misleading zero values.
+
+### Feature 6 — Evidence and Explainability
+
+A user should not see only a prediction and a probability.
+
+The results screen should help answer:
+
+- Which genomic features were present in this sample?
+- Which features influenced the model's prediction?
+- What other cancer types were considered?
+- How complete was the input?
+- What are the model's validation results?
+- Which relationships come from observed data?
+- What information would be needed for stronger evolutionary conclusions?
+
+Use model-appropriate explanation methods, such as feature contributions or permutation importance. Methods such as SHAP may be considered if suitable for the model.
+
+Clearly distinguish a feature's influence on a model prediction from a biological claim that the feature caused the cancer.
+
+Do not fabricate scientific citations or evidence for a model result.
+
+---
+
+## 5. User Interface and Pages
+
+Build a polished, cohesive research application rather than a generic admin dashboard.
+
+### A. Home / Research Dashboard
+
+Show:
+
+- OncoOrigin identity and a concise project description.
+- Start New Analysis action.
+- Explore Demo Sample action.
+- Available dataset and model information.
+- A few meaningful research summary statistics.
+- Quick links to the genomic explorer, 3D body, and tumour-evolution explorer.
+- A clear research-prototype notice.
+
+Statistics must come from actual data or be labelled as demonstration values.
+
+### B. New Analysis Page
+
+Provide:
+
+- Example sample selector.
+- Genomic file upload.
+- Supported input format description.
+- File validation and error messages.
+- Preview of uploaded mutation records.
+- Feature-completeness summary.
+- Run Analysis action.
+- An explanation of what data the model requires.
+
+Support CSV or TSV for the initial version.
+
+### C. Analysis Results Page
+
+Display:
+
+- Prediction overview.
+- Ranked cancer-origin predictions.
+- Probability visualization.
+- Input quality and uncertainty.
+- Supporting genes and mutations.
+- Links into the genomic graph.
+- Links to the 3D visualization.
+- Available sample-evolution information.
+- Source and model version information.
+
+### D. Genomic Network Explorer
+
+Provide the interactive graph, search and filtering controls, node details, edge explanations, legends, and navigation between related evidence.
+
+### E. 3D Anatomy Explorer
+
+Provide the interactive human model, anatomical selection, highlight controls, a legend, and links to associated analyses.
+
+### F. Tumour Evolution Explorer
+
+Provide sample selection, genomic comparison, evolutionary or relationship visualization, a mutation comparison panel, and explicit data-availability messages.
+
+### G. Dataset and Model Lab
+
+Document:
+
+- Dataset sources and versions.
+- Number of samples used in the processed cohort.
+- Number of patients, where identifiable from permitted metadata.
+- Supported cancer types.
+- Preprocessing decisions.
+- Train, validation, and test split strategy.
+- Model configurations.
+- Evaluation metrics.
+- Limitations and data licensing.
+
+The counts displayed here must be generated from the actual processed dataset and evaluation pipeline.
+
+### H. About / Research Methodology
+
+Include:
+
+- Project objective.
+- Research questions.
+- Candidate research contributions.
+- Existing approaches considered.
+- Data sources and citations.
+- Methodology.
+- Responsible-use statement.
+
+---
+
+## 6. Recommended Technology Stack
+
+Use the following stack unless the existing repository already has suitable technology that should be preserved.
+
+### Frontend
+
+- React.
+- Vite.
+- TypeScript.
+- Tailwind CSS.
+- React Router.
+- React Three Fiber and Drei for 3D.
+- Cytoscape.js or another suitable library for genomic graphs.
+- Recharts or Plotly for charts and scientific visualizations.
+- A shared API client for backend requests.
+
+Use a consistent component system, typed API responses, loading states, error boundaries, responsive layouts, and accessible controls.
+
+### Backend and Machine Learning
+
+- Python.
+- FastAPI for REST endpoints.
+- Pandas and NumPy for data processing.
+- Scikit-learn for baseline machine-learning models.
+- Appropriate model-specific explanation and evaluation libraries.
+- Biopython only if required by the actual genomic formats or analyses.
+
+Do not introduce a large deep-learning framework unless there is a clear technical requirement and enough appropriate data.
+
+### Storage
+
+Start with local structured files for datasets and model artifacts where feasible. Use SQLite or another lightweight metadata store if needed.
+
+If persistent analysis history, user accounts, or larger datasets become necessary, introduce a suitable database such as PostgreSQL.
+
+Do not add MongoDB, Redis, message queues, or complex cloud infrastructure without a concrete requirement.
+
+### Deployment and Compute
+
+The application must run locally without AWS.
+
+AWS EC2 may be used occasionally for computationally intensive experiments, model training, or preprocessing when needed. Expensive compute should not be required to launch the application or explore existing demo results.
+
+Use environment variables for configuration, document setup commands, and provide an `.env.example` file without secrets.
+
+---
+
+## 7. Data Sources and Dataset Strategy
+
+Use real public cancer-genomics data wherever suitable data is available.
+
+Investigate these sources first:
+
+1. **AACR Project GENIE:** https://aacrprojectgenie.org/data/
+2. **cBioPortal downloads and API:** https://docs.cbioportal.org/downloads/
+3. **NCI Genomic Data Commons:** https://gdc.cancer.gov/access-data/data-access-processes-and-tools
+4. **OncoNPC research paper:** https://www.nature.com/articles/s41591-023-02482-6
+
+Start with an appropriately documented cohort rather than downloading every available file.
+
+The initial objective is to find samples with useful genomic mutation features and reliable cancer-type labels. For evolution analysis, separately investigate whether sufficient patient-linked multi-site or longitudinal samples are available.
+
+Some resources require registration and agreement to their access terms. Some datasets or fields are controlled-access. Do not assume that every raw genomic file or clinical attribute is freely downloadable.
+
+### Data preparation
+
+Create a reproducible pipeline that:
+
+1. Loads source files.
+2. Validates required columns.
+3. Harmonizes sample identifiers and gene symbols.
+4. Standardizes cancer-type labels.
+5. Identifies duplicates and missing fields.
+6. Filters samples using documented criteria.
+7. Produces a sample-level feature matrix.
+8. Saves a data dictionary and preprocessing report.
+9. Records dataset versions and source citations.
+
+A variant-level table may contain fields such as:
+
+- sample_id
+- patient_id, if available and permitted
+- gene
+- variant identifier or notation
+- variant consequence, if available
+- sample type, if available
+- cancer-type label, for model training and evaluation
+
+Actual source schemas will differ. Inspect them before writing the ingestion pipeline.
+
+### Feature engineering
+
+For a simple initial mutation-based classifier, aggregate variant-level records into a sample-by-gene feature matrix.
+
+A binary feature may represent whether a mutation in a particular gene is recorded in a sample. More informative features may be added later if the source data supports them.
+
+Do not assume that an unrecorded mutation is necessarily absent when the dataset does not provide sufficient coverage to make that inference.
+
+Use a consistent feature schema for training and prediction. Record how unknown genes, unsupported variants, and missing values are handled.
+
+### Synthetic data
+
+Synthetic data is permitted and useful for:
+
+- UI demonstrations.
+- Testing upload validation.
+- Testing graph interactions.
+- Exercising edge cases.
+- Demonstrating sample relationships where actual linked data is unavailable.
+- Testing failure and missing-data behaviour.
+
+However:
+
+- Never label synthetic records as genuine patient data.
+- Never change real diagnoses to manufacture convenient labels.
+- Never report performance on synthetic test data as real-world diagnostic accuracy.
+- Never silently mix generated labels with genuine labels for headline model evaluation.
+- Make data provenance visible throughout the application.
+
+Synthetic data is a practical way to make the college-project prototype functional even when a specific dataset is difficult to obtain.
+
+---
+
+## 8. Machine-Learning Methodology
+
+Implement the model as a reproducible training and inference pipeline, not a hardcoded set of example answers.
+
+### Training procedure
+
+1. Build a dataset with sufficiently reliable cancer-type labels.
+2. Select a manageable set of well-represented cancer types.
+3. Construct the feature matrix and target labels.
+4. Split data into training, validation, and held-out test sets.
+5. Prevent patient-level leakage by ensuring that samples from the same patient never appear in multiple splits.
+6. Train baseline models.
+7. Tune models using training and validation data only.
+8. Evaluate the selected model on held-out patients.
+9. Save the fitted preprocessing pipeline, model artifact, class mapping, and evaluation report.
+10. Load the same artifacts during inference.
+
+Use patient-grouped splitting whenever patient identifiers are available. If patient identifiers are unavailable, document the resulting limitation and use the strongest appropriate grouping available.
+
+The model should support consistent inference from an uploaded sample. It must not require a cancer-type label at prediction time when the purpose is to predict that label.
+
+### Model comparison
+
+Begin with simple baselines and compare performance fairly.
+
+Potential models:
+
+- Logistic Regression.
+- Random Forest.
+- Gradient Boosting or a suitable equivalent.
+
+Choose based on held-out performance, class balance, calibration, and interpretability—not training accuracy alone.
+
+Do not assume a particular accuracy target before examining the data.
+
+### Prediction response
+
+Return a structured response containing fields equivalent to:
+
+- analysis_id
+- model_version
+- predicted_cancer_type
+- ranked_predictions
+- probabilities
+- input_quality
+- supporting_features
+- limitations
+- data_mode
+
+Use a stable, documented API schema.
+
+### Confidence and uncertainty
+
+Do not equate the largest predicted probability with a guarantee of correctness.
+
+Assess probability calibration where feasible. Establish any high-confidence threshold using validation data, and document how that threshold was selected.
+
+When input data is incomplete, unsupported, or outside the model's intended scope, provide an appropriate warning or decline to make a reliable prediction.
+
+Do not fabricate precise confidence values for heuristics that have not been calibrated.
+
+---
+
+## 9. Tumour Evolution and Relationship Methodology
+
+Keep the cancer-origin classification task separate from the tumour-evolution task.
+
+Cancer-origin classification predicts a known cancer-type category from genomic features.
+
+Tumour-evolution exploration studies relationships between samples, potentially using shared and distinct mutations across samples from the same patient.
+
+For an initial educational implementation, compare mutation profiles and use a documented, appropriately cautious method to visualize possible sample relationships.
+
+If suitable multi-site or time-series data exists, use that data for the real-data pathway.
+
+If it does not exist, use synthetic samples for the demonstration pathway. Show a clear label such as “Simulated evolution example.”
+
+Do not create a convincing-looking evolutionary tree and imply that it represents actual observed patient history when the supporting data is unavailable.
+
+The interface should explain which evidence is observed, which relationships are algorithmically inferred, and which elements are illustrative.
+
+---
+
+## 10. Research Gap and Evaluation Plan
+
+Investigate existing cancer-origin prediction systems and relevant tumour-evolution research before writing the final research-gap claims.
+
+OncoNPC is an important reference for genomic cancer-type classification. Study its objectives, training data, evaluation methodology, and limitations before making comparisons.
+
+Do not claim that OncoOrigin is more accurate, faster, or more clinically useful than existing systems without a valid, comparable experiment.
+
+Evaluate the proposed contributions through separate experiments where possible:
+
+**Experiment A — Classification performance:** Evaluate cancer-type prediction using patient-separated held-out data and appropriate metrics.
+
+**Experiment B — Missing data:** Test how controlled removal of known input features affects prediction performance. Clearly distinguish this experiment from genuine missingness in the source data.
+
+**Experiment C — Model explanation:** Show whether the system can produce consistent, traceable feature explanations that correspond to the actual model.
+
+**Experiment D — Integrated workflow:** Demonstrate the practical connection between a prediction, its genomic evidence, the interactive graph, and the available tumour-evolution view.
+
+**Experiment E — Evolution visualization:** Validate the output against the available sample relationships, or explicitly evaluate it as a synthetic demonstration if suitable real data is unavailable.
+
+The project report should distinguish measured findings from design objectives and hypotheses.
+
+Do not claim a research gap is novel merely because the application contains a feature that another system may also have.
+
+---
+
+## 11. Backend API Structure
+
+Create a clean REST API with endpoints equivalent to the following. Adapt the names if the existing architecture needs a better design.
+
+- `GET /api/health` — backend and model availability.
+- `GET /api/datasets` — available datasets and demo collections.
+- `GET /api/models` — model metadata and supported classes.
+- `POST /api/analyses` — validate input and create a prediction analysis.
+- `GET /api/analyses/{analysis_id}` — retrieve an analysis result.
+- `GET /api/analyses/{analysis_id}/evidence` — supporting features and explanations.
+- `GET /api/analyses/{analysis_id}/graph` — connected genomic graph data.
+- `GET /api/analyses/{analysis_id}/anatomy` — applicable anatomy-visualization data.
+- `GET /api/analyses/{analysis_id}/evolution` — sample relationships and evolution results, when available.
+- `GET /api/evaluation` — actual model evaluation metrics and reports.
+
+Validate file uploads, supported fields, input sizes, and file types. Handle malformed input with useful error responses.
+
+Do not return fabricated results simply because an endpoint has not been implemented. Return a clear unavailable-data response instead.
+
+---
+
+## 12. Suggested Code Organization
+
+Use a maintainable monorepo unless the repository already has an established structure.
+
+Example:
+
+`oncoorigin/`
+- `frontend/`
+  - `src/components/`
+  - `src/pages/`
+  - `src/features/analysis/`
+  - `src/features/genomic-network/`
+  - `src/features/anatomy/`
+  - `src/features/evolution/`
+  - `src/features/model-lab/`
+  - `src/services/`
+  - `src/types/`
+- `backend/`
+  - `app/api/`
+  - `app/schemas/`
+  - `app/services/`
+  - `app/models/`
+  - `app/ml/`
+  - `app/visualization/`
+  - `app/data/`
+  - `tests/`
+- `data/`
+  - `raw/`
+  - `processed/`
+  - `demo/`
+- `artifacts/`
+  - `models/`
+  - `evaluation/`
+- `docs/`
+- `.env.example`
+- `README.md`
+
+Keep large datasets and model artifacts out of Git when appropriate. Do not commit secrets or restricted-access data.
+
+The example structure is a recommendation, not a requirement to reorganize an existing working repository unnecessarily.
+
+---
+
+## 13. Design Direction
+
+The interface should feel like a modern scientific exploration platform, combining a research workstation with premium interactive visualization.
+
+Use a restrained, consistent design system:
+
+- Clear typography and strong information hierarchy.
+- Clean spacing and reusable components.
+- Carefully chosen scientific visualization colours.
+- Consistent colours for node types and evidence categories.
+- Readable chart labels and legends.
+- Responsive layouts.
+- Clear hover and selection states.
+- Useful loading, empty, and error states.
+- Accessible contrast and keyboard-friendly controls.
+- Subtle transitions that help users understand interactions.
+
+The 3D model and network should have enough space to be genuinely interactive. Do not bury the main visualizations inside small cards.
+
+Build coherent navigation and persistent analysis context so a user can move from results to genomic evidence, anatomy, and evolution without losing the selected sample.
+
+Avoid excessive gradients, unnecessary animation, oversized dashboard cards, fake statistics, and decorative scientific imagery with no data connection.
+
+---
+
+## 14. Responsible Use and Scientific Integrity
+
+These rules apply to the entire project:
+
+1. Present OncoOrigin as a research prototype, not a clinically validated diagnostic tool.
+2. Show predictions as probabilities or ranked hypotheses rather than certainties.
+3. Do not interpret statistical feature importance as proof of causation.
+4. Do not invent mutation records, scientific evidence, citations, or patient histories.
+5. Clearly label all synthetic and simulated content.
+6. Separate observed data from model-derived inference and illustrative visualization.
+7. Respect the access terms and licences of datasets and 3D assets.
+8. Keep any patient-linked data that the project is permitted to process secure and do not expose identifiers in logs or visualizations.
+9. Record preprocessing decisions, dataset versions, evaluation settings, and model versions.
+10. Report limitations honestly without making the application unnecessarily difficult to use.
+
+---
+
+## 15. Implementation Roadmap
+
+Develop the project in phases, making each phase functional and testable before moving to more complex features.
+
+### Phase 1 — Working foundation
+
+Inspect the existing repository before changing it. Establish the frontend, backend, API connection, shared design system, navigation, and project documentation.
+
+Deliver a running application with a home page, a dataset/demo selector, health endpoint, and clear local setup instructions.
+
+### Phase 2 — Data and AI prediction
+
+Acquire and document a manageable public dataset. Build the preprocessing pipeline, train a baseline classifier, evaluate it using appropriate patient-separated splits, save the model, and connect it to the frontend.
+
+Deliver real inference for supported inputs plus a clearly labelled demonstration mode.
+
+### Phase 3 — Evidence and visualization
+
+Build the result page and connect it to actual model output. Implement prediction charts, feature explanations, mutation summaries, and the interactive genomic relationship graph.
+
+Deliver working search, filtering, node selection, and navigation between the graph and prediction evidence.
+
+### Phase 4 — 3D anatomy
+
+Integrate a suitable licensed model, implement camera controls and anatomical selection, and connect the body view to analysis results.
+
+Deliver meaningful anatomical interactions without pretending that illustrative routes are observed patient histories.
+
+### Phase 5 — Tumour evolution
+
+Investigate the available patient-linked sample data. Implement real sample comparison and an appropriately cautious evolutionary or relationship visualization wherever supported. Otherwise, provide a clearly labelled synthetic demonstration.
+
+### Phase 6 — Evaluation and refinement
+
+Add automated tests, verify edge cases, inspect the interface at different screen sizes, improve error handling, document the data and model methodology, and produce reproducible evaluation reports.
+
+Do not claim a phase is complete while its core behaviour is still represented by hardcoded mock output.
+
+---
+
+## 16. Acceptance Criteria
+
+The project is ready for a complete demonstration when:
+
+- The frontend and backend run locally using documented instructions.
+- A user can select a demo sample or upload a supported genomic file.
+- The backend validates and preprocesses that input.
+- A trained model produces actual predictions for supported samples.
+- Prediction results show appropriate probabilities and uncertainty.
+- The user can inspect genomic evidence and explore a connected graph.
+- The graph distinguishes observed, curated, and model-derived relationships.
+- The 3D body supports meaningful interactions and links to the analysis.
+- The tumour-evolution page uses suitable linked samples or clearly labelled simulated examples.
+- Charts reflect actual computed data rather than invented numbers.
+- Dataset sources, preprocessing, and model evaluation are documented.
+- Invalid files, unavailable data, and unsupported inputs produce useful feedback.
+- The research-prototype status and scientific limitations are clearly communicated.
+- Tests cover the main data pipeline, prediction endpoint, and core frontend interactions.
+
+---
+
+## 17. Instructions for Antigravity
+
+Work as a careful full-stack engineer and research-software collaborator.
+
+**First, inspect the repository.** Identify the framework, existing implementation, assets, dependencies, working features, and missing pieces. Preserve useful existing work.
+
+Then create or update:
+
+- `docs/PROJECT_PLAN.md`
+- `docs/ARCHITECTURE.md`
+- `docs/DATA_DICTIONARY.md`
+- `docs/RESEARCH_METHODOLOGY.md`
+- `README.md`
+
+The documents should reflect the actual implementation, not an idealized architecture that does not exist.
+
+Do not attempt to build all complex features as one enormous, untested change. Implement a coherent working path at a time, run the application and relevant tests, and fix issues before adding the next major feature.
+
+Do not stop after writing a plan. Once the initial assessment and plan are documented, begin implementation using the roadmap above.
+
+Make sensible engineering decisions independently. Ask for clarification only if a genuine blocker cannot be resolved from the repository or specification.
+
+Avoid unnecessary dependencies, costly cloud services, and premature complexity. The first version must work locally, use real data and model computations where available, and remain demonstrable through clearly labelled examples when real data is unavailable.
+
+At the end of each implementation stage, report what works, what was tested, which files changed, which commands are needed to run the application, and what remains incomplete.
+
+**Final objective:** Build OncoOrigin as one coherent, working research platform that connects AI-based cancer-origin prediction, explainable genomic relationships, interactive 3D anatomy, tumour-evolution exploration, and detailed scientific visualizations.

@@ -1,0 +1,58 @@
+flowchart TD
+    %% Genovaire Hybrid SDLC Architecture
+    classDef inception fill:#0F2A4A,stroke:#00E5FF,stroke-width:2px,color:#F8FAFC;
+    classDef arch fill:#162C54,stroke:#38BDF8,stroke-width:2px,color:#F8FAFC;
+    classDef mlTrack fill:#2D1B4E,stroke:#A78BFA,stroke-width:2px,color:#F8FAFC;
+    classDef mobileTrack fill:#064E3B,stroke:#10B981,stroke-width:2px,color:#F8FAFC;
+    classDef qaTrack fill:#4C0519,stroke:#F43F5E,stroke-width:2px,color:#F8FAFC;
+    classDef releaseTrack fill:#451A03,stroke:#F59E0B,stroke-width:2px,color:#F8FAFC;
+    classDef sync fill:#1E293B,stroke:#FBBF24,stroke-width:2px,color:#FDE68A;
+
+    subgraph P1["PHASE 1: CLINICAL DOMAIN & REQUIREMENTS ENGINEERING"]
+        A1["Clinical Problem Framing\n(CUP & Targeted NGS Somatic Panels)"]:::inception --> A2["HGNC Nomenclature Standardization &\nHIPAA/GDPR Security Scoping"]:::inception
+        A2 --> A3["Software Requirements Specification (SRS) &\nClinical User Stories"]:::inception
+    end
+
+    subgraph P2["PHASE 2: SYSTEM ARCHITECTURE & SCHEMA DESIGN"]
+        B1["Android Jetpack MVVM &\nNavigation Component Specification"]:::arch --> B2["Python FastAPI Microservice REST API\n(OpenAPI 3.0 / Pydantic Schemas)"]:::arch
+        B2 --> B3["Encrypted Room SQLite Schema\n(256-bit AES SQLCipher & Repositories)"]:::arch
+    end
+
+    subgraph P3["PHASE 3: DUAL-TRACK IMPLEMENTATION SUB-CYCLES"]
+        direction TB
+        subgraph P3A["AI/ML PIPELINE (CRISP-DM)"]
+            M1["GENIE & TCGA Multi-Cohort Ingestion"]:::mlTrack --> M2["Panel-Aware Missingness Normalization"]:::mlTrack
+            M2 --> M3["XGBoost / LightGBM Multiclass Training"]:::mlTrack
+            M3 --> M4["Platt Probability Calibration &\nTree-SHAP Feature Attribution"]:::mlTrack
+            M4 --> M5["Jaccard Distance Clonal Divergence Trees"]:::mlTrack
+        end
+
+        subgraph P3B["MOBILE CLIENT (AGILE SPRINTS)"]
+            S1["Sprint 1-2: BiometricPrompt Keystore &\nHGNC Somatic Autocomplete Form"]:::mobileTrack --> S2["Sprint 3-4: Retrofit 2 TLS 1.3 &\nTop-3 Probability MPAndroidChart UI"]:::mobileTrack
+            S2 --> S3["Sprint 5: Tree-SHAP Waterfall Chart &\nReactome Pathway Explorer"]:::mobileTrack
+            S3 --> S4["Sprint 6: Encrypted Room Local Persistence\nfor Offline Clinical Rounds"]:::mobileTrack
+            S4 --> S5["Sprint 7: Clonal Evolution Tree &\nNative Android PdfDocument Export"]:::mobileTrack
+        end
+
+        SYNC["API Contract Binding & Pydantic Schema Sync"]:::sync
+    end
+
+    subgraph P4["PHASE 4: MULTI-TIER VERIFICATION & QUALITY ASSURANCE (V-MODEL)"]
+        V1["Automated Unit Testing (JUnit 5 / Mockito)\nFeature Vector Bounds & Platt Probabilities"]:::qaTrack --> V2["UI Instrumentation Testing (Espresso)\nClinical Intake & SafeArgs Transitions"]:::qaTrack
+        V2 --> V3["Fuzzing, Fault Injection & Android Profiler\n(Sub-250ms Inference & 60fps Scrolling)"]:::qaTrack
+    end
+
+    subgraph P5["PHASE 5 & 6: DEPLOYMENT, CI/CD & RECALIBRATION"]
+        D1["Hardened Release Packaging\n(ProGuard/R8 Obfuscation & Signed AAB/APK)"]:::releaseTrack --> D2["Dockerized FastAPI Microservice Deploy\nwith Locked Compute Quotas"]:::releaseTrack
+        D2 --> D3["Continuous Panel Drift Surveillance &\nGenomic Model Recalibration Loop"]:::releaseTrack
+    end
+
+    P1 ==> P2
+    P2 ==> P3A
+    P2 ==> P3B
+    P3A <-.->|Inference Endpoint Integration| SYNC
+    P3B <-.->|Data Model Serialization| SYNC
+    P3A ==> P4
+    P3B ==> P4
+    P4 ==> P5
+
