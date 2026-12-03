@@ -1,0 +1,94 @@
+"""FastAPI v1 endpoints for prediction, explanation, clonal evolution, and demo cohorts."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Dict
+
+from fastapi import APIRouter, HTTPException
+
+from backend.app.schemas.contracts import (
+    EvolveRequest,
+    EvolveResponse,
+    ExplainResponse,
+    MutationSampleInput,
+    PredictResponse,
+)
+from backend.app.services.inference import engine
+
+router = APIRouter(prefix="/api/v1", tags=["OncoOrigin"])
+ROOT = Path(__file__).resolve().parents[3]
+
+
+@router.get("/health")
+def health_check() -> Dict[str, object]:
+    return {"status": "ok", "model_loaded": engine.loaded, "n_genes": len(engine.genes), "n_classes": len(engine.classes)}
+
+
+@router.post("/predict", response_model=PredictResponse)
+def predict_origin(payload: MutationSampleInput) -> Dict[str, object]:
+    try:
+        return engine.predict(payload.sample_id, payload.mutations, payload.sequenced_genes, payload.alpha)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.post("/explain", response_model=ExplainResponse)
+def explain_origin(payload: MutationSampleInput) -> Dict[str, object]:
+    try:
+        return engine.explain(payload.sample_id, payload.mutations, payload.sequenced_genes)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.post("/evolve", response_model=EvolveResponse)
+def evolve_tumor(payload: EvolveRequest) -> Dict[str, object]:
+    try:
+        biopsies = [b.model_dump() for b in payload.biopsies]
+        return engine.evolve(payload.patient_id, biopsies, payload.is_synthetic_demo)
+    except FileNotFoundError as exc:
+        raise HTTPException(status_code=503, detail=str(exc))
+
+
+@router.get("/benchmark/summary")
+def get_benchmark_summary() -> Dict[str, object]:
+    summary_path = ROOT / "outputs" / "ieee_results" / "ieee_summary.json"
+    if not summary_path.exists():
+        raise HTTPException(status_code=404, detail="IEEE benchmark summary not generated yet.")
+    return json.loads(summary_path.read_text())
+
+
+@router.get("/cohorts/demo")
+def get_demo_cases() -> Dict[str, object]:
+    """Curated demo cases for immediate frontend exploration."""
+    return {
+        "single_biopsies": [
+            {
+                "sample_id": "DEMO_LUAD_50GENE",
+                "description": "Lung Adenocarcinoma (50-gene panel, EGFR + KRAS/STK11 pathway)",
+                "mutations": {"KRAS": 1, "EGFR": 1, "STK11": 1, "BRAF": 0},
+                "sequenced_genes": ["EGFR", "STK11", "KRAS", "BRAF", "ALK", "RET", "MET", "PIK3CA", "PTEN", "APC", "SMAD4", "RB1", "CDKN2A", "NF1", "ATM", "BRCA1", "BRCA2", "ERBB2", "FGFR2", "FGFR3", "IDH1", "IDH2", "CTNNB1"],
+            },
+            {
+                "sample_id": "DEMO_COADREAD_FULL",
+                "description": "Colorectal Adenocarcinoma (APC + KRAS + PIK3CA + SMAD4)",
+                "mutations": {"APC": 1, "KRAS": 1, "SMAD4": 1, "PIK3CA": 1},
+                "sequenced_genes": None,
+            },
+            {
+                "sample_id": "DEMO_LOW_COVERAGE_OOD",
+                "description": "Sparse 5-gene panel triggering Coverage-Aware Abstention",
+                "mutations": {"KRAS": 1},
+                "sequenced_genes": ["KRAS", "BRAF", "EGFR", "PIK3CA", "APC"],
+            },
+        ],
+        "evolution_demo": {
+            "patient_id": "SYNTHETIC_LINEAGE_01",
+            "is_synthetic_demo": True,
+            "biopsies": [
+                {"site_name": "Primary_Lung", "mutations": {"EGFR": 1, "STK11": 1, "KRAS": 1}},
+                {"site_name": "Met_Liver", "mutations": {"EGFR": 1, "PIK3CA": 1, "PTEN": 1}},
+                {"site_name": "Met_Brain", "mutations": {"EGFR": 1, "CDKN2A": 1, "RB1": 1}},
+            ],
+        },
+    }
