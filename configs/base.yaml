@@ -1,0 +1,28 @@
+project:
+  name: genovaire-oncoorigin
+  seed: 42
+
+data:
+  tcga_mutations_path: database/raw/tcga-mutations-part1.txt
+  tcga_tumor_types_path: database/raw/tcga-tumor-types.csv
+  onconpc_cup_path: database/raw/onconpc_processed_cups_data.csv
+  processed_dir: data/processed
+  ontologies_dir: data/ontologies
+  n_splits: 5
+  test_size: 0.15
+  min_class_samples: 10
+
+panels:
+  sizes: [50, 150, 300, 468]
+  train_mask_probs: [0.15, 0.35, 0.65, 1.0]
+
+conformal:
+  alpha_levels: [0.05, 0.10]
+  min_panel_completeness: 0.20
+
+training:
+  batch_size: 128
+  max_epochs: 60
+  lr: 0.001
+  weight_decay: 0.0001
+  use_amp: true
