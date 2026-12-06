@@ -1,8 +1,8 @@
-# Genovaire / OncoOrigin
+# Genovaire
 
 Mask-aware conformal Cancer of Unknown Primary (CUP) tissue-of-origin prediction, pathway-level explainability (XAI), and clonal evolution analysis.
 
-OncoOrigin addresses **panel missingness** across heterogeneous clinical sequencing assays (small targeted panels vs. whole-exome cohorts) by separating unsequenced genes from true wild-type genes using an explicit observation mask $m \in \{0, 1\}^G$, calibrating predictive uncertainty via temperature scaling and split conformal prediction, and exposing biological attributions and multi-region clonal phylogenies through a FastAPI + React/TypeScript web platform.
+Genovaire addresses **panel missingness** across heterogeneous clinical sequencing assays (small targeted panels vs. whole-exome cohorts) by separating unsequenced genes from true wild-type genes using an explicit observation mask $m \in \{0, 1\}^G$, calibrating predictive uncertainty via temperature scaling and split conformal prediction, and exposing biological attributions and multi-region clonal phylogenies through a FastAPI + React/TypeScript web platform.
 
 ---
 
