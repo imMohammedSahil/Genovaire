@@ -265,8 +265,10 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.enablePan = true;
-    controls.minDistance = 0.7;
-    controls.maxDistance = 4.2;
+    controls.screenSpacePanning = true;
+    controls.zoomToCursor = true;
+    controls.minDistance = 0.18;
+    controls.maxDistance = 6.0;
     controls.target.set(0, 0.06, 0);
     controlsRef.current = controls;
 
@@ -488,6 +490,19 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     };
     renderer.domElement.addEventListener('pointermove', onPointerMove);
 
+    const onDoubleClick = (e: MouseEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(anatomyRoot.children, true);
+      if (hits.length > 0) {
+        controls.target.copy(hits[0].point);
+        controls.update();
+      }
+    };
+    renderer.domElement.addEventListener('dblclick', onDoubleClick);
+
     let animId = 0;
     const clock = new THREE.Clock();
 
@@ -524,6 +539,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      renderer.domElement.removeEventListener('dblclick', onDoubleClick);
       controls.dispose();
       renderer.dispose();
     };
