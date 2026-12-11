@@ -6,9 +6,9 @@ import {
   Bar,
   XAxis,
   YAxis,
+  CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  Cell,
 } from 'recharts';
 
 interface Props {
@@ -1166,17 +1166,43 @@ export function PathwayNetwork({ explain, loading }: Props) {
     );
   }
 
-  const pathwayData = explain.top_pathways.slice(0, 8).map((p, idx) => ({
-    name: p.pathway,
-    score: Number(Math.abs(p.score).toFixed(4)),
-    isTop: idx === 0,
-  }));
+  const pathwayEdgeTotals = new Map<string, number>();
+  const geneEdgeTotals = new Map<string, number>();
+  for (const edge of explain.cytoscape_edges) {
+    const w = Math.abs(edge.data.weight);
+    const src = edge.data.source;
+    const tgt = edge.data.target;
+    geneEdgeTotals.set(src, (geneEdgeTotals.get(src) ?? 0) + w);
+    pathwayEdgeTotals.set(tgt, (pathwayEdgeTotals.get(tgt) ?? 0) + w);
+  }
 
-  const geneData = explain.top_genes.slice(0, 8).map((g, idx) => ({
-    name: g.gene,
-    score: Number(Math.abs(g.score).toFixed(4)),
-    isTop: idx === 0,
-  }));
+  const pathwayData = explain.top_pathways.slice(0, 6).map((p, idx) => {
+    const cleanName = p.pathway.replace(/^P:/, '');
+    const linkedFlow =
+      pathwayEdgeTotals.get(p.pathway) ??
+      pathwayEdgeTotals.get(`P:${cleanName}`) ??
+      0;
+    return {
+      name: cleanName,
+      primary: Number(Math.abs(p.score).toFixed(4)),
+      secondary: Number(linkedFlow.toFixed(4)),
+      isTop: idx === 0,
+    };
+  });
+
+  const geneData = explain.top_genes.slice(0, 6).map((g, idx) => {
+    const cleanName = g.gene.replace(/^G:/, '');
+    const linkedFlow =
+      geneEdgeTotals.get(g.gene) ??
+      geneEdgeTotals.get(`G:${cleanName}`) ??
+      0;
+    return {
+      name: cleanName,
+      primary: Number(Math.abs(g.score).toFixed(4)),
+      secondary: Number(linkedFlow.toFixed(4)),
+      isTop: idx === 0,
+    };
+  });
 
   const sortedEdges = [...explain.cytoscape_edges]
     .map((e) => e.data)
@@ -1310,82 +1336,146 @@ export function PathwayNetwork({ explain, loading }: Props) {
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-          {/* Left: Top Pathways Bar Chart */}
+        <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
+          {/* Left: Top Pathways Horizontal Grouped Pill Bar Chart */}
           <div>
-            <div className="mb-4 flex items-baseline justify-between">
-              <h3 className="text-sm font-medium text-zinc-200">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h3 className="text-base font-semibold tracking-tight text-white">
                 Most Active Cell Pathways
               </h3>
               <span className="font-mono-tech text-xs text-zinc-500">
                 {pathwayData.length} shown
               </span>
             </div>
-            <div className="h-[280px] w-full">
+            <div className="mb-4 flex items-center gap-5 text-xs text-zinc-300">
+              <span className="inline-flex items-center gap-2">
+                <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
+                Pathway Impact
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
+                Linked Gene Flow
+              </span>
+            </div>
+            <div className="h-[310px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={pathwayData}
                   layout="vertical"
-                  margin={{ top: 4, right: 24, left: 8, bottom: 4 }}
+                  barGap={4}
+                  barCategoryGap="24%"
+                  margin={{ top: 4, right: 20, left: 4, bottom: 8 }}
                 >
+                  <CartesianGrid
+                    horizontal={false}
+                    vertical={true}
+                    strokeDasharray="3 3"
+                    stroke="rgba(255,255,255,0.08)"
+                  />
                   <XAxis
                     type="number"
                     tick={{ fill: '#71717a', fontSize: 11 }}
-                    axisLine={false}
+                    axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
                     tickLine={false}
                   />
                   <YAxis
                     type="category"
                     dataKey="name"
-                    width={150}
+                    width={148}
                     tick={{ fill: '#e4e4e7', fontSize: 11 }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                    contentStyle={{
-                      backgroundColor: '#09090b',
-                      border: '1px solid rgba(255,255,255,0.14)',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                      color: '#fff',
+                    cursor={{ fill: 'rgba(255,255,255,0.06)', rx: 10, ry: 10 }}
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload?.length) return null;
+                      return (
+                        <div className="rounded-xl border border-white/10 bg-[#18181B] px-3 py-2 shadow-2xl">
+                          <p className="mb-1.5 text-[11px] font-medium text-zinc-400">
+                            {label}
+                          </p>
+                          <div className="space-y-1">
+                            {payload.map((entry) => (
+                              <div
+                                key={String(entry.dataKey)}
+                                className="flex items-center justify-between gap-4 text-xs"
+                              >
+                                <span className="inline-flex items-center gap-2 text-zinc-200">
+                                  <span
+                                    className="h-2.5 w-2.5 rounded-[3px]"
+                                    style={{ backgroundColor: entry.color }}
+                                  />
+                                  {entry.name}
+                                </span>
+                                <span className="font-mono-tech font-medium text-white">
+                                  {Number(entry.value).toFixed(3)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
                     }}
                   />
-                  <Bar dataKey="score" radius={[0, 8, 8, 0]} barSize={18}>
-                    {pathwayData.map((entry, idx) => (
-                      <Cell
-                        key={entry.name}
-                        fill={idx === 0 ? '#22C55E' : '#3F3F46'}
-                      />
-                    ))}
-                  </Bar>
+                  <Bar
+                    dataKey="primary"
+                    name="Pathway Impact"
+                    fill="#5B5CEB"
+                    radius={[6, 6, 6, 6]}
+                    barSize={11}
+                  />
+                  <Bar
+                    dataKey="secondary"
+                    name="Linked Gene Flow"
+                    fill="#93B4E8"
+                    radius={[6, 6, 6, 6]}
+                    barSize={11}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          {/* Right: Top Genes Bar Chart */}
+          {/* Right: Top Genes Horizontal Grouped Pill Bar Chart */}
           <div>
-            <div className="mb-4 flex items-baseline justify-between">
-              <h3 className="text-sm font-medium text-zinc-200">
+            <div className="mb-3 flex items-baseline justify-between">
+              <h3 className="text-base font-semibold tracking-tight text-white">
                 Top Mutated Genes
               </h3>
               <span className="font-mono-tech text-xs text-zinc-500">
                 {geneData.length} shown
               </span>
             </div>
-            <div className="h-[280px] w-full">
+            <div className="mb-4 flex items-center gap-5 text-xs text-zinc-300">
+              <span className="inline-flex items-center gap-2">
+                <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
+                Gene Impact
+              </span>
+              <span className="inline-flex items-center gap-2">
+                <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
+                Pathway Flow
+              </span>
+            </div>
+            <div className="h-[310px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={geneData}
                   layout="vertical"
-                  margin={{ top: 4, right: 24, left: 8, bottom: 4 }}
+                  barGap={4}
+                  barCategoryGap="24%"
+                  margin={{ top: 4, right: 20, left: 4, bottom: 8 }}
                 >
+                  <CartesianGrid
+                    horizontal={false}
+                    vertical={true}
+                    strokeDasharray="3 3"
+                    stroke="rgba(255,255,255,0.08)"
+                  />
                   <XAxis
                     type="number"
                     tick={{ fill: '#71717a', fontSize: 11 }}
-                    axisLine={false}
+                    axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
                     tickLine={false}
                   />
                   <YAxis
@@ -1397,23 +1487,51 @@ export function PathwayNetwork({ explain, loading }: Props) {
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.04)' }}
-                    contentStyle={{
-                      backgroundColor: '#09090b',
-                      border: '1px solid rgba(255,255,255,0.14)',
-                      borderRadius: '10px',
-                      fontSize: '12px',
-                      color: '#fff',
+                    cursor={{ fill: 'rgba(255,255,255,0.06)', rx: 10, ry: 10 }}
+                    content={({ active, payload, label }) => {
+                      if (!active || !payload?.length) return null;
+                      return (
+                        <div className="rounded-xl border border-white/10 bg-[#18181B] px-3 py-2 shadow-2xl">
+                          <p className="mb-1.5 text-[11px] font-medium text-zinc-400">
+                            {label}
+                          </p>
+                          <div className="space-y-1">
+                            {payload.map((entry) => (
+                              <div
+                                key={String(entry.dataKey)}
+                                className="flex items-center justify-between gap-4 text-xs"
+                              >
+                                <span className="inline-flex items-center gap-2 text-zinc-200">
+                                  <span
+                                    className="h-2.5 w-2.5 rounded-[3px]"
+                                    style={{ backgroundColor: entry.color }}
+                                  />
+                                  {entry.name}
+                                </span>
+                                <span className="font-mono-tech font-medium text-white">
+                                  {Number(entry.value).toFixed(3)}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      );
                     }}
                   />
-                  <Bar dataKey="score" radius={[0, 8, 8, 0]} barSize={18}>
-                    {geneData.map((entry, idx) => (
-                      <Cell
-                        key={entry.name}
-                        fill={idx === 0 ? '#38BDF8' : '#3F3F46'}
-                      />
-                    ))}
-                  </Bar>
+                  <Bar
+                    dataKey="primary"
+                    name="Gene Impact"
+                    fill="#5B5CEB"
+                    radius={[6, 6, 6, 6]}
+                    barSize={11}
+                  />
+                  <Bar
+                    dataKey="secondary"
+                    name="Pathway Flow"
+                    fill="#93B4E8"
+                    radius={[6, 6, 6, 6]}
+                    barSize={11}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </div>
