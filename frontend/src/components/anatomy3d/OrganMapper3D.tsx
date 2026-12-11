@@ -1,155 +1,532 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
-import { Info, MapPin } from 'lucide-react';
+import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { Eye, EyeOff, RotateCcw, Pause, Play, Crosshair } from 'lucide-react';
 
 interface Props {
   predictedOrigin: string | null;
   observedSite: string;
 }
 
-interface OrganAnchor {
+type SystemKey = 'skeletal' | 'respiratory' | 'digestive' | 'urogenital' | 'lymphatic';
+
+interface OrganSpec {
   label: string;
-  position: [number, number, number];
+  system: SystemKey;
+  /** Case-insensitive substrings matched against Z-Anatomy GLB mesh names */
+  meshKeywords: string[];
+  /** Fallback offset relative to normalized body center [x, y, z] if mesh not found */
+  fallbackPos: [number, number, number];
 }
 
-const ORGAN_COORDS: Record<string, OrganAnchor> = {
-  Brain: { label: 'Brain / CNS', position: [0, 1.55, 0.05] },
-  GBM: { label: 'Brain (GBM)', position: [0, 1.55, 0.05] },
-  LGG: { label: 'Brain (LGG)', position: [0, 1.55, 0.05] },
-  HNSC: { label: 'Head & Neck', position: [0, 1.18, 0.08] },
-  THCA: { label: 'Thyroid', position: [0, 1.05, 0.12] },
-  LUAD: { label: 'Lung (LUAD)', position: [-0.32, 0.62, 0.1] },
-  LUSC: { label: 'Lung (LUSC)', position: [0.32, 0.62, 0.1] },
-  BRCA: { label: 'Breast', position: [-0.28, 0.54, 0.28] },
-  ESCA: { label: 'Esophagus', position: [0, 0.56, 0.02] },
-  STAD: { label: 'Stomach', position: [0.16, 0.25, 0.15] },
-  LIHC: { label: 'Liver (LIHC)', position: [-0.26, 0.24, 0.16] },
-  Liver: { label: 'Liver Biopsy', position: [-0.26, 0.24, 0.16] },
-  PAAD: { label: 'Pancreas', position: [0.04, 0.14, 0.06] },
-  COAD: { label: 'Colon (COAD)', position: [-0.18, -0.14, 0.18] },
-  READ: { label: 'Rectum (READ)', position: [0, -0.34, 0.12] },
-  KIRC: { label: 'Kidney (KIRC)', position: [-0.24, 0.06, -0.14] },
-  KIRP: { label: 'Kidney (KIRP)', position: [0.24, 0.06, -0.14] },
-  BLCA: { label: 'Bladder', position: [0, -0.44, 0.16] },
-  PRAD: { label: 'Prostate', position: [0, -0.54, 0.14] },
-  OV: { label: 'Ovary', position: [0.22, -0.44, 0.1] },
-  UCEC: { label: 'Uterus', position: [0, -0.42, 0.08] },
-  SKCM: { label: 'Skin / Melanoma', position: [0.58, 0.42, 0.06] },
-  LymphNode: { label: 'Lymph Node', position: [0.22, 0.92, 0.14] },
-  Lung: { label: 'Lung Biopsy', position: [0.32, 0.62, 0.1] },
+const ORGAN_SPECS: Record<string, OrganSpec> = {
+  LUAD: {
+    label: 'Lung (LUAD)',
+    system: 'respiratory',
+    meshKeywords: ['lobe of right lung', 'lobe of left lung', 'bronchus'],
+    fallbackPos: [-0.14, 0.34, 0.04],
+  },
+  LUSC: {
+    label: 'Lung (LUSC)',
+    system: 'respiratory',
+    meshKeywords: ['lobe of left lung', 'lobe of right lung', 'trachea'],
+    fallbackPos: [0.14, 0.34, 0.04],
+  },
+  Lung: {
+    label: 'Lung',
+    system: 'respiratory',
+    meshKeywords: ['lobe of right lung', 'lobe of left lung'],
+    fallbackPos: [-0.14, 0.34, 0.04],
+  },
+  LIHC: {
+    label: 'Liver (LIHC)',
+    system: 'digestive',
+    meshKeywords: ['liver', 'segment of liver'],
+    fallbackPos: [-0.12, 0.14, 0.08],
+  },
+  Liver: {
+    label: 'Liver',
+    system: 'digestive',
+    meshKeywords: ['liver', 'segment of liver'],
+    fallbackPos: [-0.12, 0.14, 0.08],
+  },
+  STAD: {
+    label: 'Stomach (STAD)',
+    system: 'digestive',
+    meshKeywords: ['stomach'],
+    fallbackPos: [0.1, 0.12, 0.08],
+  },
+  PAAD: {
+    label: 'Pancreas (PAAD)',
+    system: 'digestive',
+    meshKeywords: ['pancreas', 'pancreatic'],
+    fallbackPos: [0.02, 0.08, 0.02],
+  },
+  COAD: {
+    label: 'Colon (COAD)',
+    system: 'digestive',
+    meshKeywords: ['colon'],
+    fallbackPos: [-0.1, -0.06, 0.09],
+  },
+  COADREAD: {
+    label: 'Colorectal (COADREAD)',
+    system: 'digestive',
+    meshKeywords: ['colon', 'sigmoid'],
+    fallbackPos: [-0.08, -0.08, 0.09],
+  },
+  READ: {
+    label: 'Rectum (READ)',
+    system: 'digestive',
+    meshKeywords: ['sigmoid colon'],
+    fallbackPos: [0.0, -0.18, 0.04],
+  },
+  ESCA: {
+    label: 'Esophagus (ESCA)',
+    system: 'digestive',
+    meshKeywords: ['oesophagus'],
+    fallbackPos: [0.0, 0.32, -0.02],
+  },
+  HNSC: {
+    label: 'Head & Neck (HNSC)',
+    system: 'respiratory',
+    meshKeywords: ['pharynx', 'tongue', 'parotid'],
+    fallbackPos: [0.0, 0.62, 0.05],
+  },
+  THCA: {
+    label: 'Thyroid (THCA)',
+    system: 'urogenital',
+    meshKeywords: ['thyroid gland'],
+    fallbackPos: [0.0, 0.52, 0.06],
+  },
+  KIRC: {
+    label: 'Kidney (KIRC)',
+    system: 'urogenital',
+    meshKeywords: ['left kidney', 'right kidney'],
+    fallbackPos: [-0.11, 0.04, -0.06],
+  },
+  KIRP: {
+    label: 'Kidney (KIRP)',
+    system: 'urogenital',
+    meshKeywords: ['right kidney', 'left kidney'],
+    fallbackPos: [0.11, 0.04, -0.06],
+  },
+  BLCA: {
+    label: 'Bladder (BLCA)',
+    system: 'urogenital',
+    meshKeywords: ['urinary bladder'],
+    fallbackPos: [0.0, -0.22, 0.08],
+  },
+  PRAD: {
+    label: 'Prostate (PRAD)',
+    system: 'urogenital',
+    meshKeywords: ['prostate'],
+    fallbackPos: [0.0, -0.27, 0.06],
+  },
+  OV: {
+    label: 'Ovary / Pelvis (OV)',
+    system: 'urogenital',
+    meshKeywords: ['urinary bladder', 'uterus', 'ovary'],
+    fallbackPos: [0.09, -0.22, 0.05],
+  },
+  UCEC: {
+    label: 'Uterus / Pelvis (UCEC)',
+    system: 'urogenital',
+    meshKeywords: ['urinary bladder', 'uterus'],
+    fallbackPos: [0.0, -0.21, 0.04],
+  },
+  GBM: {
+    label: 'Brain (GBM)',
+    system: 'skeletal',
+    meshKeywords: ['frontal bone', 'parietal bone'],
+    fallbackPos: [0.0, 0.78, 0.02],
+  },
+  LGG: {
+    label: 'Brain (LGG)',
+    system: 'skeletal',
+    meshKeywords: ['frontal bone', 'parietal bone'],
+    fallbackPos: [0.0, 0.78, 0.02],
+  },
+  Brain: {
+    label: 'Brain / CNS',
+    system: 'skeletal',
+    meshKeywords: ['frontal bone', 'parietal bone'],
+    fallbackPos: [0.0, 0.78, 0.02],
+  },
+  BRCA: {
+    label: 'Breast (BRCA)',
+    system: 'skeletal',
+    meshKeywords: ['sternum', 'rib'],
+    fallbackPos: [-0.14, 0.28, 0.16],
+  },
+  SKCM: {
+    label: 'Skin / Melanoma (SKCM)',
+    system: 'skeletal',
+    meshKeywords: ['clavicle', 'humerus'],
+    fallbackPos: [0.24, 0.28, 0.05],
+  },
+  LymphNode: {
+    label: 'Lymph Node',
+    system: 'lymphatic',
+    meshKeywords: ['cervical nodes', 'axillary nodes', 'thymus'],
+    fallbackPos: [0.1, 0.44, 0.06],
+  },
 };
 
-function resolveCoord(key: string): OrganAnchor {
-  if (ORGAN_COORDS[key]) return ORGAN_COORDS[key];
+function resolveOrganSpec(key: string): OrganSpec {
+  if (ORGAN_SPECS[key]) return ORGAN_SPECS[key];
   const upper = key.toUpperCase();
-  for (const [k, v] of Object.entries(ORGAN_COORDS)) {
+  for (const [k, v] of Object.entries(ORGAN_SPECS)) {
     if (upper.includes(k.toUpperCase())) return v;
   }
-  return { label: key || 'Unknown Site', position: [0.35, 0.1, 0.2] };
+  return {
+    label: key || 'Unknown Site',
+    system: 'digestive',
+    meshKeywords: [],
+    fallbackPos: [0.15, 0.05, 0.1],
+  };
 }
+
+function matchesKeywords(meshName: string, keywords: string[]): boolean {
+  if (!keywords.length || !meshName) return false;
+  const lower = meshName.toLowerCase();
+  return keywords.some((kw) => lower.includes(kw.toLowerCase()));
+}
+
+const SYSTEM_FILES: { key: SystemKey; label: string; url: string }[] = [
+  { key: 'skeletal', label: 'Skeleton', url: '/models/skeletal.glb' },
+  { key: 'respiratory', label: 'Lungs', url: '/models/respiratory.glb' },
+  { key: 'digestive', label: 'Digestive', url: '/models/digestive.glb' },
+  { key: 'urogenital', label: 'Urogenital', url: '/models/urogenital.glb' },
+  { key: 'lymphatic', label: 'Lymphatic', url: '/models/lymphatic.glb' },
+];
 
 export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const originLabelRef = useRef<HTMLDivElement | null>(null);
+  const biopsyLabelRef = useRef<HTMLDivElement | null>(null);
 
-  const originAnchor = predictedOrigin ? resolveCoord(predictedOrigin) : null;
-  const biopsyAnchor = resolveCoord(observedSite || 'Liver');
+  const [visibleSystems, setVisibleSystems] = useState<Record<SystemKey, boolean>>({
+    skeletal: true,
+    respiratory: true,
+    digestive: true,
+    urogenital: true,
+    lymphatic: false,
+  });
+  const [autoRotate, setAutoRotate] = useState(true);
+  const [loadedCount, setLoadedCount] = useState(0);
+  const [hoveredPart, setHoveredPart] = useState<string | null>(null);
+
+  const systemGroupsRef = useRef<Partial<Record<SystemKey, THREE.Group>>>({});
+  const controlsRef = useRef<OrbitControls | null>(null);
+  const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
+  const autoRotateRef = useRef(autoRotate);
+  autoRotateRef.current = autoRotate;
+
+  const originSpec = useMemo(
+    () => (predictedOrigin ? resolveOrganSpec(predictedOrigin) : null),
+    [predictedOrigin]
+  );
+  const biopsySpec = useMemo(
+    () => resolveOrganSpec(observedSite || 'Liver'),
+    [observedSite]
+  );
+
+  // Sync system visibility without reloading GLBs
+  useEffect(() => {
+    for (const { key } of SYSTEM_FILES) {
+      const grp = systemGroupsRef.current[key];
+      if (grp) grp.visible = visibleSystems[key];
+    }
+  }, [visibleSystems]);
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    const width = container.clientWidth || 640;
-    const height = container.clientHeight || 400;
+    let disposed = false;
+    const width = container.clientWidth || 800;
+    const height = container.clientHeight || 600;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x020617);
+    scene.background = new THREE.Color(0x000000);
 
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
-    camera.position.set(0, 0.45, 4.1);
+    const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 50);
+    camera.position.set(0.55, 0.25, 2.35);
+    cameraRef.current = camera;
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
     container.innerHTML = '';
     container.appendChild(renderer.domElement);
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.65);
-    scene.add(ambient);
-    const dirLight = new THREE.DirectionalLight(0x93c5fd, 1.1);
-    dirLight.position.set(2, 4, 3);
-    scene.add(dirLight);
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.07;
+    controls.enablePan = true;
+    controls.minDistance = 0.9;
+    controls.maxDistance = 4.5;
+    controls.target.set(0, 0.12, 0);
+    controlsRef.current = controls;
 
-    const bodyGroup = new THREE.Group();
-    scene.add(bodyGroup);
+    // Studio rim lighting for dark anatomical glass aesthetic
+    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
+    const keyLight = new THREE.DirectionalLight(0xe2e8f0, 1.35);
+    keyLight.position.set(2.5, 3.5, 3.0);
+    scene.add(keyLight);
 
-    const wireMat = new THREE.MeshStandardMaterial({
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+    rimLight.position.set(-2.5, 1.5, -2.5);
+    scene.add(rimLight);
+
+    const bottomFill = new THREE.DirectionalLight(0x10b981, 0.28);
+    bottomFill.position.set(0, -2.5, 1.5);
+    scene.add(bottomFill);
+
+    // Subtle floor grid ring for 3D spatial grounding
+    const gridRing = new THREE.PolarGridHelper(0.75, 12, 6, 64, 0x1e293b, 0x0f172a);
+    gridRing.position.set(0, -0.92, 0);
+    scene.add(gridRing);
+
+    const anatomyRoot = new THREE.Group();
+    scene.add(anatomyRoot);
+
+    const overlayGroup = new THREE.Group();
+    anatomyRoot.add(overlayGroup);
+
+    // Z-Anatomy models are ~1.7m tall in Y-up meters; center around Y=0.85 -> scale cleanly
+    const normalizedCenter = new THREE.Vector3(0, -0.88, 0);
+
+    const skeletalBaseMat = new THREE.MeshPhysicalMaterial({
+      color: 0x475569,
+      transparent: true,
+      opacity: 0.14,
+      roughness: 0.5,
+      metalness: 0.1,
+      depthWrite: false,
+    });
+
+    const organGlassMat = new THREE.MeshPhysicalMaterial({
       color: 0x334155,
       transparent: true,
       opacity: 0.28,
-      wireframe: true,
+      roughness: 0.35,
+      metalness: 0.08,
+      depthWrite: false,
     });
 
-    // Stylized anatomical silhouette (head, torso, pelvis)
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 18, 14), wireMat);
-    head.position.set(0, 1.55, 0);
-    bodyGroup.add(head);
+    const originMat = new THREE.MeshStandardMaterial({
+      color: 0x10b981,
+      emissive: 0x059669,
+      emissiveIntensity: 0.85,
+      roughness: 0.25,
+      metalness: 0.15,
+    });
 
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.36, 1.35, 20, 6), wireMat);
-    torso.position.set(0, 0.45, 0);
-    bodyGroup.add(torso);
+    const biopsyMat = new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.85,
+      roughness: 0.25,
+      metalness: 0.15,
+    });
 
-    const pelvis = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.26, 0.55, 18, 3), wireMat);
-    pelvis.position.set(0, -0.45, 0);
-    bodyGroup.add(pelvis);
+    const originPoints: THREE.Vector3[] = [];
+    const biopsyPoints: THREE.Vector3[] = [];
+    const interactiveMeshes: THREE.Mesh[] = [];
+    let travelerMesh: THREE.Mesh | null = null;
+    let activeCurve: THREE.QuadraticBezierCurve3 | null = null;
+    let originWorldAnchor = new THREE.Vector3(...(originSpec?.fallbackPos ?? [0, 0.3, 0]));
+    let biopsyWorldAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
 
-    // Observed biopsy marker (amber)
-    const biopsyMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.09, 20, 20),
-      new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xd97706, emissiveIntensity: 0.7 })
-    );
-    biopsyMesh.position.set(...biopsyAnchor.position);
-    bodyGroup.add(biopsyMesh);
+    const rebuildOverlay = () => {
+      overlayGroup.clear();
+      travelerMesh = null;
+      activeCurve = null;
 
-    // Predicted primary origin marker (emerald) + illustrative tropism arc
-    if (originAnchor) {
-      const originMesh = new THREE.Mesh(
-        new THREE.SphereGeometry(0.11, 24, 24),
-        new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.85 })
+      if (originPoints.length > 0) {
+        const avg = new THREE.Vector3();
+        originPoints.forEach((p) => avg.add(p));
+        avg.divideScalar(originPoints.length);
+        originWorldAnchor = avg;
+      } else if (originSpec) {
+        originWorldAnchor = new THREE.Vector3(...originSpec.fallbackPos);
+      }
+
+      if (biopsyPoints.length > 0) {
+        const avg = new THREE.Vector3();
+        biopsyPoints.forEach((p) => avg.add(p));
+        avg.divideScalar(biopsyPoints.length);
+        biopsyWorldAnchor = avg;
+      } else {
+        biopsyWorldAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
+      }
+
+      // Biopsy beacon sphere
+      const biopsyBeacon = new THREE.Mesh(
+        new THREE.SphereGeometry(0.022, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
       );
-      originMesh.position.set(...originAnchor.position);
-      bodyGroup.add(originMesh);
+      biopsyBeacon.position.copy(biopsyWorldAnchor);
+      overlayGroup.add(biopsyBeacon);
 
-      const start = new THREE.Vector3(...originAnchor.position);
-      const end = new THREE.Vector3(...biopsyAnchor.position);
-      const mid = start.clone().add(end).multiplyScalar(0.5);
-      mid.z += 0.45;
+      if (originSpec) {
+        const originBeacon = new THREE.Mesh(
+          new THREE.SphereGeometry(0.026, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0x34d399 })
+        );
+        originBeacon.position.copy(originWorldAnchor);
+        overlayGroup.add(originBeacon);
 
-      const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
-      const tube = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, 28, 0.018, 8, false),
-        new THREE.MeshStandardMaterial({
-          color: 0x38bdf8,
-          emissive: 0x0284c7,
-          emissiveIntensity: 0.6,
-          transparent: true,
-          opacity: 0.85,
-        })
+        // Metastatic tropism arc connecting Origin -> Biopsy
+        const mid = originWorldAnchor.clone().add(biopsyWorldAnchor).multiplyScalar(0.5);
+        const dist = originWorldAnchor.distanceTo(biopsyWorldAnchor);
+        mid.z += Math.max(0.18, dist * 0.42);
+
+        const curve = new THREE.QuadraticBezierCurve3(originWorldAnchor, mid, biopsyWorldAnchor);
+        activeCurve = curve;
+
+        const tube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 44, 0.006, 8, false),
+          new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.78,
+          })
+        );
+        overlayGroup.add(tube);
+
+        travelerMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(0.015, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+        );
+        overlayGroup.add(travelerMesh);
+      }
+    };
+
+    const loader = new GLTFLoader();
+    let doneCount = 0;
+
+    SYSTEM_FILES.forEach(({ key, url }) => {
+      loader.load(
+        url,
+        (gltf) => {
+          if (disposed) return;
+          const sysGroup = gltf.scene;
+          sysGroup.position.copy(normalizedCenter);
+          sysGroup.visible = visibleSystems[key];
+
+          sysGroup.traverse((obj) => {
+            if (!(obj instanceof THREE.Mesh)) return;
+            const name = obj.name || '';
+            const isOrigin = originSpec ? matchesKeywords(name, originSpec.meshKeywords) : false;
+            const isBiopsy = matchesKeywords(name, biopsySpec.meshKeywords);
+
+            if (isOrigin) {
+              obj.material = originMat;
+              obj.renderOrder = 2;
+              const box = new THREE.Box3().setFromObject(obj);
+              const center = new THREE.Vector3();
+              box.getCenter(center);
+              originPoints.push(center);
+            } else if (isBiopsy) {
+              obj.material = biopsyMat;
+              obj.renderOrder = 2;
+              const box = new THREE.Box3().setFromObject(obj);
+              const center = new THREE.Vector3();
+              box.getCenter(center);
+              biopsyPoints.push(center);
+            } else {
+              obj.material = key === 'skeletal' ? skeletalBaseMat : organGlassMat;
+            }
+
+            if (key !== 'skeletal') {
+              interactiveMeshes.push(obj);
+            }
+          });
+
+          anatomyRoot.add(sysGroup);
+          systemGroupsRef.current[key] = sysGroup;
+          doneCount += 1;
+          setLoadedCount(doneCount);
+          rebuildOverlay();
+        },
+        undefined,
+        () => {
+          if (disposed) return;
+          doneCount += 1;
+          setLoadedCount(doneCount);
+        }
       );
-      bodyGroup.add(tube);
-    }
+    });
+
+    // Raycaster for hover inspection
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      if (hits.length > 0 && hits[0].object.name) {
+        setHoveredPart(hits[0].object.name);
+      } else {
+        setHoveredPart(null);
+      }
+    };
+    renderer.domElement.addEventListener('pointermove', onPointerMove);
 
     let animId = 0;
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+
+    const projectToLabel = (worldPos: THREE.Vector3, el: HTMLDivElement | null) => {
+      if (!el) return;
+      projVec.copy(worldPos);
+      anatomyRoot.localToWorld(projVec);
+      projVec.project(camera);
+      if (projVec.z > 1) {
+        el.style.opacity = '0';
+        return;
+      }
+      const x = (projVec.x * 0.5 + 0.5) * container.clientWidth;
+      const y = (-projVec.y * 0.5 + 0.5) * container.clientHeight;
+      el.style.opacity = '1';
+      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -135%)`;
+    };
+
     const animate = () => {
       animId = requestAnimationFrame(animate);
-      bodyGroup.rotation.y += 0.0045;
+      const elapsed = clock.getElapsedTime();
+
+      if (autoRotateRef.current) {
+        anatomyRoot.rotation.y += 0.0028;
+      }
+
+      if (travelerMesh && activeCurve) {
+        const t = (elapsed * 0.42) % 1;
+        travelerMesh.position.copy(activeCurve.getPointAt(t));
+      }
+
+      controls.update();
       renderer.render(scene, camera);
+
+      // Project 2D labels AFTER render so labels never lag 1 frame behind camera
+      if (originSpec) {
+        projectToLabel(originWorldAnchor, originLabelRef.current);
+      }
+      projectToLabel(biopsyWorldAnchor, biopsyLabelRef.current);
     };
     animate();
 
     const handleResize = () => {
       if (!container) return;
-      const w = container.clientWidth || 640;
-      const h = container.clientHeight || 400;
+      const w = container.clientWidth || 800;
+      const h = container.clientHeight || 600;
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
@@ -157,65 +534,169 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     window.addEventListener('resize', handleResize);
 
     return () => {
+      disposed = true;
       cancelAnimationFrame(animId);
       window.removeEventListener('resize', handleResize);
+      renderer.domElement.removeEventListener('pointermove', onPointerMove);
+      controls.dispose();
       renderer.dispose();
     };
-  }, [originAnchor, biopsyAnchor]);
+  }, [originSpec, biopsySpec]);
+
+  const handleResetView = () => {
+    if (cameraRef.current && controlsRef.current) {
+      cameraRef.current.position.set(0.55, 0.25, 2.35);
+      controlsRef.current.target.set(0, 0.12, 0);
+      controlsRef.current.update();
+    }
+  };
+
+  const toggleSystem = (key: SystemKey) => {
+    setVisibleSystems((prev) => ({ ...prev, [key]: !prev[key] }));
+  };
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center gap-2 px-3.5 py-2 rounded-lg border border-sky-500/35 bg-sky-500/10 text-sky-200 text-xs">
-        <Info className="w-4 h-4 shrink-0 text-sky-400" />
-        <span>
-          <strong>Illustrative Anatomical Visualization:</strong> The 3D organ coordinates and metastatic
-          tropism arc are an illustrative clinical summary connecting the predicted primary site to the
-          observed biopsy site (not a spatial CT/MRI reconstruction).
-        </span>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div className="lg:col-span-2 rounded-xl border border-slate-800 bg-slate-900/60 p-3">
-          <div ref={mountRef} className="w-full h-[380px] rounded-lg overflow-hidden" />
-        </div>
-
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-4">
-          <div className="flex items-center gap-2">
-            <MapPin className="w-4 h-4 text-emerald-400" />
-            <h3 className="text-sm font-semibold text-slate-100">Spatial Mapping Legend</h3>
+    <div className="space-y-0">
+      <section className="px-3 py-10 sm:px-6 sm:py-12 space-y-8">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
+              01 · 3D Anatomy
+            </div>
+            <h2 className="mt-1.5 text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+              3D Organ Mapper
+            </h2>
+            <p className="mt-2 max-w-2xl text-sm text-zinc-400">
+              Real Z-Anatomy 3D human organs showing where the cancer likely started, where the biopsy was taken, and the path between them.
+            </p>
           </div>
 
-          <div className="space-y-3 text-xs">
-            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="flex items-center gap-2 text-emerald-300 font-semibold mb-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 inline-block" />
-                Predicted Primary Origin
-              </div>
-              <div className="text-slate-200 font-mono">
-                {predictedOrigin ? `${predictedOrigin} (${originAnchor?.label})` : 'Run prediction first'}
-              </div>
+          <div className="flex items-center gap-2 text-xs text-zinc-400">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1.5 font-mono">
+              {loadedCount < SYSTEM_FILES.length
+                ? `Loading 3D organs (${loadedCount}/${SYSTEM_FILES.length})...`
+                : 'Drag to orbit · Scroll to zoom'}
+            </span>
+          </div>
+        </div>
+
+        {/* Full-bleed dark 3D viewport */}
+        <div className="relative h-[580px] sm:h-[640px] w-full overflow-hidden rounded-2xl border border-white/[0.10] bg-black">
+          <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+
+          {/* Floating 2D pinned labels projected post-render */}
+          {originSpec && (
+            <div
+              ref={originLabelRef}
+              className="pointer-events-none absolute left-0 top-0 z-10 flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-medium text-emerald-300 backdrop-blur-md transition-opacity duration-150"
+              style={{ opacity: 0 }}
+            >
+              <span className="h-2 w-2 rounded-full bg-emerald-400" />
+              <span>Origin: {originSpec.label}</span>
+            </div>
+          )}
+
+          <div
+            ref={biopsyLabelRef}
+            className="pointer-events-none absolute left-0 top-0 z-10 flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-medium text-amber-300 backdrop-blur-md transition-opacity duration-150"
+            style={{ opacity: 0 }}
+          >
+            <span className="h-2 w-2 rounded-full bg-amber-400" />
+            <span>Biopsy: {biopsySpec.label}</span>
+          </div>
+
+          {/* Hovered anatomical structure indicator */}
+          {hoveredPart && (
+            <div className="pointer-events-none absolute right-4 top-4 z-10 flex items-center gap-2 rounded-full border border-white/[0.14] bg-black/85 px-3 py-1.5 text-xs text-zinc-200 backdrop-blur-md">
+              <Crosshair className="h-3.5 w-3.5 text-sky-400" />
+              <span>{hoveredPart}</span>
+            </div>
+          )}
+
+          {/* Layer & camera controls floating bottom-left */}
+          <div className="absolute bottom-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+              {SYSTEM_FILES.map(({ key, label }) => {
+                const active = visibleSystems[key];
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => toggleSystem(key)}
+                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors backdrop-blur-md ${
+                      active
+                        ? 'bg-white text-black'
+                        : 'bg-black/75 text-zinc-400 border border-white/[0.12] hover:text-white'
+                    }`}
+                  >
+                    {active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
+                    {label}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="flex items-center gap-2 text-amber-300 font-semibold mb-1">
-                <span className="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block" />
-                Observed Biopsy Site
-              </div>
-              <div className="text-slate-200 font-mono">{biopsyAnchor.label}</div>
-            </div>
-
-            <div className="p-3 rounded-lg bg-slate-950 border border-slate-800">
-              <div className="flex items-center gap-2 text-sky-300 font-semibold mb-1">
-                <span className="w-4 h-0.5 bg-sky-400 inline-block" />
-                Illustrative Tropism Route
-              </div>
-              <p className="text-slate-400">
-                Directional hypothesis arc from predicted primary tissue to sampled metastasis.
-              </p>
+            <div className="flex items-center gap-1.5 pointer-events-auto">
+              <button
+                type="button"
+                onClick={() => setAutoRotate((v) => !v)}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-black/75 px-3 py-1.5 text-xs text-zinc-300 backdrop-blur-md hover:text-white"
+              >
+                {autoRotate ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                {autoRotate ? 'Pause' : 'Spin'}
+              </button>
+              <button
+                type="button"
+                onClick={handleResetView}
+                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-black/75 px-3 py-1.5 text-xs text-zinc-300 backdrop-blur-md hover:text-white"
+              >
+                <RotateCcw className="h-3 w-3" />
+                Reset
+              </button>
             </div>
           </div>
         </div>
-      </div>
+
+        {/* Open 3-column summary strip below canvas */}
+        <div className="grid grid-cols-1 gap-6 border-t border-white/[0.10] pt-6 sm:grid-cols-3">
+          <div>
+            <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+              Predicted Primary Organ
+            </div>
+            <div className="mt-1.5 text-lg font-semibold text-white">
+              {originSpec ? originSpec.label : 'Run prediction first'}
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">
+              Highlighted in emerald inside the 3D anatomy model.
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 text-xs font-medium text-amber-400">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+              Observed Biopsy Site
+            </div>
+            <div className="mt-1.5 text-lg font-semibold text-white">{biopsySpec.label}</div>
+            <p className="mt-1 text-xs text-zinc-500">
+              Highlighted in amber where the tumor sample was collected.
+            </p>
+          </div>
+
+          <div>
+            <div className="flex items-center gap-2 text-xs font-medium text-sky-400">
+              <span className="h-0.5 w-4 bg-sky-400" />
+              Metastatic Tropism Route
+            </div>
+            <div className="mt-1.5 text-lg font-semibold text-white">
+              {originSpec ? `${originSpec.label.split(' ')[0]} → ${biopsySpec.label.split(' ')[0]}` : 'Awaiting prediction'}
+            </div>
+            <p className="mt-1 text-xs text-zinc-500">
+              Illustrative 3D arc connecting the likely primary tissue to the sampled site.
+            </p>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
