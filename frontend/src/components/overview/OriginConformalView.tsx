@@ -866,9 +866,9 @@ const PEAK_PALETTE = [
 function prettifyMetricKey(raw: string): string {
   return raw
     .replace(/_/g, ' ')
-    .replace(/\btop\s*1\b/i, 'Top-1 Accuracy')
-    .replace(/\btop\s*3\b/i, 'Top-3 Accuracy')
-    .replace(/\btop\s*5\b/i, 'Top-5 Accuracy')
+    .replace(/\btop\s*1\s*(acc|accuracy)?\b/i, 'Top-1 Accuracy')
+    .replace(/\btop\s*3\s*(acc|accuracy)?\b/i, 'Top-3 Accuracy')
+    .replace(/\btop\s*5\s*(acc|accuracy)?\b/i, 'Top-5 Accuracy')
     .replace(/\bauroc\b/i, 'ROC-AUC')
     .replace(/\bf1\b/i, 'F1 Score')
     .replace(/\b\w/g, (c) => c.toUpperCase());
@@ -1036,41 +1036,46 @@ function BenchmarkCard({
               points={crestLinePoints}
             />
 
-            {/* Gaussian Curves */}
-            {peakGeoms.map((g, i) => {
-              const isDimmed = hoveredIdx !== null && hoveredIdx !== i;
-              return (
-                <g
-                  key={g.key}
-                  onMouseEnter={() => setHoveredIdx(i)}
-                  onMouseLeave={() => setHoveredIdx(null)}
-                  className="cursor-pointer transition-opacity duration-200"
-                  style={{ opacity: isDimmed ? 0.3 : 1 }}
-                >
-                  <path d={g.areaD} fill={`url(#benchPeakGrad-${i})`} />
-                  <path
-                    d={g.lineD}
-                    fill="none"
-                    stroke={g.color}
-                    strokeWidth={hoveredIdx === i ? 2 : 1.35}
-                    strokeOpacity={0.9}
-                  />
-                  {/* Vertical drop stem */}
-                  <line
-                    x1={g.cx}
-                    y1={g.apexY}
-                    x2={g.cx}
-                    y2={baseLineY + 26}
-                    stroke={g.color}
-                    strokeOpacity={0.35}
-                    strokeWidth={1}
-                  />
-                  {/* Apex glowing dot */}
-                  <circle cx={g.cx} cy={g.apexY} r={8} fill={g.glow} />
-                  <circle cx={g.cx} cy={g.apexY} r={3.5} fill={g.color} stroke="#FFFFFF" strokeWidth={1} />
-                </g>
-              );
-            })}
+            {/* Gaussian Curves (drawn tallest-back to foreground with black occluder so lines never cut through) */}
+            {[...peakGeoms]
+              .map((g, origIdx) => ({ g, origIdx }))
+              .reverse()
+              .map(({ g, origIdx: i }) => {
+                const isDimmed = hoveredIdx !== null && hoveredIdx !== i;
+                return (
+                  <g
+                    key={g.key}
+                    onMouseEnter={() => setHoveredIdx(i)}
+                    onMouseLeave={() => setHoveredIdx(null)}
+                    className="cursor-pointer transition-opacity duration-200"
+                    style={{ opacity: isDimmed ? 0.3 : 1 }}
+                  >
+                    {/* Solid black occluder hides overlapping background strokes */}
+                    <path d={g.areaD} fill="#000000" />
+                    <path d={g.areaD} fill={`url(#benchPeakGrad-${i})`} />
+                    <path
+                      d={g.lineD}
+                      fill="none"
+                      stroke={g.color}
+                      strokeWidth={hoveredIdx === i ? 2 : 1.35}
+                      strokeOpacity={0.92}
+                    />
+                    {/* Vertical drop stem */}
+                    <line
+                      x1={g.cx}
+                      y1={g.apexY}
+                      x2={g.cx}
+                      y2={baseLineY + 26}
+                      stroke={g.color}
+                      strokeOpacity={0.35}
+                      strokeWidth={1}
+                    />
+                    {/* Apex glowing dot */}
+                    <circle cx={g.cx} cy={g.apexY} r={8} fill={g.glow} />
+                    <circle cx={g.cx} cy={g.apexY} r={3.5} fill={g.color} stroke="#FFFFFF" strokeWidth={1} />
+                  </g>
+                );
+              })}
 
             {/* Reflective base platform line */}
             <line

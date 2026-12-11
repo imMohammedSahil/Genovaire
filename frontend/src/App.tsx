@@ -261,8 +261,7 @@ export default function App() {
 
       {/* Main Content */}
       {showSetup ? (
-        <main className="mx-auto flex w-full max-w-[1760px] flex-1 flex-col px-4 py-8 pb-28 sm:px-6">
-          <main className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col px-4 py-8 pb-28 sm:px-8">
+        <main className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col px-4 py-8 pb-28 sm:px-8">
             <TumorSampleSetup
               demos={demos}
               selectedDemoId={selectedDemoId}
@@ -285,9 +284,8 @@ export default function App() {
               onViewResults={() => setShowSetup(false)}
             />
           </main>
-          ) : (
-          <main className="mx-auto flex w-full max-w-[1760px] flex-1 flex-col px-3 py-6 pb-28 sm:px-5">
-            <main className="mx-auto flex w-full max-w-[1540px] flex-1 flex-col px-4 py-6 pb-28 sm:px-8">
+      ) : (
+        <main className="mx-auto flex w-full max-w-[1540px] flex-1 flex-col px-4 py-6 pb-28 sm:px-8">
               <section className="min-w-0 flex-1">
                 {activeTab === 'overview' && (
                   <OriginConformalView
