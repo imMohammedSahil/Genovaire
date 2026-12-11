@@ -736,7 +736,8 @@ function OrbitalNetworkGraph({
     const scene = new THREE.Scene();
 
     const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 100);
-    let spherical = { theta: 0.45, phi: 1.25, radius: 13.5 };
+    const spherical = { theta: 0.45, phi: 1.25, radius: 13.5 };
+    const targetSpherical = { theta: 0.45, phi: 1.25, radius: 13.5 };
     const updateCameraPos = () => {
       camera.position.set(
         spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta),
@@ -744,6 +745,7 @@ function OrbitalNetworkGraph({
         spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta)
       );
       camera.lookAt(0, 0, 0);
+      camera.updateMatrixWorld(true);
     };
     updateCameraPos();
 
@@ -935,8 +937,9 @@ function OrbitalNetworkGraph({
     let currentHover: string | null = null;
 
     resetTriggerRef.current = () => {
-      spherical = { theta: 0.45, phi: 1.25, radius: 13.5 };
-      updateCameraPos();
+      targetSpherical.theta = 0.45;
+      targetSpherical.phi = 1.25;
+      targetSpherical.radius = 13.5;
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -957,12 +960,11 @@ function OrbitalNetworkGraph({
         if (Math.abs(dx) > 2 || Math.abs(dy) > 2) movedDuringDrag = true;
         prevX = e.clientX;
         prevY = e.clientY;
-        spherical.theta -= dx * 0.006;
-        spherical.phi = Math.max(
+        targetSpherical.theta -= dx * 0.006;
+        targetSpherical.phi = Math.max(
           0.25,
-          Math.min(Math.PI - 0.25, spherical.phi - dy * 0.006)
+          Math.min(Math.PI - 0.25, targetSpherical.phi - dy * 0.006)
         );
-        updateCameraPos();
         return;
       }
 
@@ -1000,11 +1002,10 @@ function OrbitalNetworkGraph({
 
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      spherical.radius = Math.max(
+      targetSpherical.radius = Math.max(
         6.5,
-        Math.min(22, spherical.radius + e.deltaY * 0.01)
+        Math.min(22, targetSpherical.radius + e.deltaY * 0.01)
       );
-      updateCameraPos();
     };
 
     const dom = renderer.domElement;
@@ -1031,9 +1032,15 @@ function OrbitalNetworkGraph({
       animId = requestAnimationFrame(animate);
 
       if (!isDragging && !currentHover) {
-        spherical.theta += 0.0014;
-        updateCameraPos();
+        targetSpherical.theta += 0.0014;
       }
+
+      // Smooth inertial damping so camera + projected labels move together without jitter
+      const damping = 0.16;
+      spherical.theta += (targetSpherical.theta - spherical.theta) * damping;
+      spherical.phi += (targetSpherical.phi - spherical.phi) * damping;
+      spherical.radius += (targetSpherical.radius - spherical.radius) * damping;
+      updateCameraPos();
 
       const activeFocus = currentHover ?? selectedIdRef.current;
 
@@ -1049,6 +1056,9 @@ function OrbitalNetworkGraph({
         }
       });
 
+      // Render 3D scene first so camera matrices are 100% synced before projecting 2D labels
+      renderer.render(scene, camera);
+
       // Project 3D node positions to 2D floating labels
       const w = container.clientWidth || 960;
       const h = container.clientHeight || 540;
@@ -1060,20 +1070,18 @@ function OrbitalNetworkGraph({
           labelEl.style.opacity = '0';
           return;
         }
-        const x = (tempVec.x * 0.5 + 0.5) * w;
-        const y = (-tempVec.y * 0.5 + 0.5) * h;
+        const x = (tempVec.x * 0.5 + 0.5) * w + 10;
+        const y = (-tempVec.y * 0.5 + 0.5) * h - 10;
         const dist = camera.position.distanceTo(node.position);
         const depthFade = Math.max(0.35, Math.min(1, 1.35 - dist / 22));
         const isActive = activeFocus === node.id;
-        labelEl.style.transform = `translate3d(${x + 10}px, ${y - 10}px, 0)`;
+        labelEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
         labelEl.style.opacity = activeFocus
           ? isActive
             ? '1'
             : '0.28'
           : `${depthFade}`;
       });
-
-      renderer.render(scene, camera);
     };
     animate();
 
@@ -1112,6 +1120,7 @@ function OrbitalNetworkGraph({
                 if (el) labelsRef.current.set(node.id, el);
                 else labelsRef.current.delete(node.id);
               }}
+              style={{ willChange: 'transform, opacity' }}
               className={`absolute left-0 top-0 select-none whitespace-nowrap transition-colors ${
                 isHighlighted
                   ? 'rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-black shadow-lg'
