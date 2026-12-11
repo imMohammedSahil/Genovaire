@@ -254,6 +254,8 @@ function PathwayWorkflowCanvas({
         {/* Stage 1: Gene Trigger Cards */}
         {geneLayout.map(({ item, x, y, w, h }) => {
           const isSelected = selectedId === item.id;
+          const isHovered = hoveredId === item.id;
+          const isFilled = isHovered || isSelected;
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
           return (
@@ -279,36 +281,64 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.32 : 1,
+                opacity: dimmed ? 0.3 : 1,
+                backgroundColor: isFilled ? '#38BDF8' : '#09090C',
+                borderColor: isFilled ? '#38BDF8' : 'rgba(255,255,255,0.14)',
               }}
-              className={`absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-opacity ${
-                isSelected
-                  ? 'border-sky-400/70 bg-[#0D1017]'
-                  : 'border-white/[0.14] bg-[#09090C]'
-              }`}
+              className="absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="h-2 w-2 shrink-0 rounded-full bg-sky-400" />
-                  <span className="truncate font-mono-tech text-xs font-semibold text-white">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      isFilled ? 'bg-black' : 'bg-sky-400'
+                    }`}
+                  />
+                  <span
+                    className={`truncate font-mono-tech text-xs font-semibold ${
+                      isFilled ? 'text-black' : 'text-white'
+                    }`}
+                  >
                     {item.label}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono-tech uppercase tracking-wider text-zinc-500">
+                <span
+                  className={`text-[10px] font-mono-tech uppercase tracking-wider ${
+                    isFilled ? 'text-black/70 font-semibold' : 'text-zinc-500'
+                  }`}
+                >
                   Gene
                 </span>
               </div>
 
-              <div className="rounded-lg border border-white/[0.07] bg-black/50 px-2.5 py-1.5 text-[11px] space-y-1">
+              <div
+                className={`rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1 ${
+                  isFilled
+                    ? 'border-black/15 bg-black/10'
+                    : 'border-white/[0.07] bg-black/50'
+                }`}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Impact</span>
-                  <span className="font-mono-tech text-sky-300">
+                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
+                    Impact
+                  </span>
+                  <span
+                    className={`font-mono-tech font-medium ${
+                      isFilled ? 'text-black' : 'text-sky-300'
+                    }`}
+                  >
                     {formatImpact(item.score)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Connections</span>
-                  <span className="font-mono-tech text-zinc-200">
+                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
+                    Connections
+                  </span>
+                  <span
+                    className={`font-mono-tech ${
+                      isFilled ? 'text-black font-medium' : 'text-zinc-200'
+                    }`}
+                  >
                     {countLinks(item.id)} pathways
                   </span>
                 </div>
@@ -320,6 +350,8 @@ function PathwayWorkflowCanvas({
         {/* Stage 2: Pathway Processor Cards */}
         {pathwayLayout.map(({ item, x, y, w, h }) => {
           const isSelected = selectedId === item.id;
+          const isHovered = hoveredId === item.id;
+          const isFilled = isHovered || isSelected;
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
           return (
@@ -345,36 +377,64 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.32 : 1,
+                opacity: dimmed ? 0.3 : 1,
+                backgroundColor: isFilled ? '#FFFFFF' : '#09090C',
+                borderColor: isFilled ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
               }}
-              className={`absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-opacity ${
-                isSelected
-                  ? 'border-white/70 bg-[#121218]'
-                  : 'border-white/[0.14] bg-[#09090C]'
-              }`}
+              className="absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="h-2 w-2 shrink-0 rounded-sm bg-zinc-200" />
-                  <span className="truncate text-xs font-semibold text-white">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-sm ${
+                      isFilled ? 'bg-black' : 'bg-zinc-200'
+                    }`}
+                  />
+                  <span
+                    className={`truncate text-xs font-semibold ${
+                      isFilled ? 'text-black' : 'text-white'
+                    }`}
+                  >
                     {item.label}
                   </span>
                 </div>
-                <span className="text-[10px] font-mono-tech uppercase tracking-wider text-zinc-500">
+                <span
+                  className={`text-[10px] font-mono-tech uppercase tracking-wider ${
+                    isFilled ? 'text-black/70 font-semibold' : 'text-zinc-500'
+                  }`}
+                >
                   Pathway
                 </span>
               </div>
 
-              <div className="rounded-lg border border-white/[0.07] bg-black/50 px-2.5 py-1.5 text-[11px] space-y-1">
+              <div
+                className={`rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1 ${
+                  isFilled
+                    ? 'border-black/15 bg-black/10'
+                    : 'border-white/[0.07] bg-black/50'
+                }`}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Signal Weight</span>
-                  <span className="font-mono-tech text-white">
+                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
+                    Signal Weight
+                  </span>
+                  <span
+                    className={`font-mono-tech font-medium ${
+                      isFilled ? 'text-black' : 'text-white'
+                    }`}
+                  >
                     {formatImpact(item.score)}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Active Links</span>
-                  <span className="font-mono-tech text-zinc-300">
+                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
+                    Active Links
+                  </span>
+                  <span
+                    className={`font-mono-tech ${
+                      isFilled ? 'text-black font-medium' : 'text-zinc-300'
+                    }`}
+                  >
                     {countLinks(item.id)} edges
                   </span>
                 </div>
@@ -386,6 +446,8 @@ function PathwayWorkflowCanvas({
         {/* Stage 3: Origin Decision Cards */}
         {originLayout.map(({ item, x, y, w, h }, idx) => {
           const isSelected = selectedId === item.id;
+          const isHovered = hoveredId === item.id;
+          const isFilled = isHovered || isSelected;
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
           const color = ORIGIN_COLORS[idx % ORIGIN_COLORS.length];
@@ -414,47 +476,73 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.32 : 1,
+                opacity: dimmed ? 0.3 : 1,
+                backgroundColor: isFilled ? color : '#0A0A0D',
+                borderColor: isFilled ? color : 'rgba(255,255,255,0.16)',
               }}
-              className={`absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-opacity ${
-                isSelected
-                  ? 'border-emerald-400/70 bg-[#0A130E]'
-                  : 'border-white/[0.16] bg-[#0A0A0D]'
-              }`}
+              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]"
-                    style={{ backgroundColor: color }}
+                    style={{ backgroundColor: isFilled ? '#000000' : color }}
                   />
-                  <span className="truncate text-xs font-semibold text-white">
+                  <span
+                    className={`truncate text-xs font-semibold ${
+                      isFilled ? 'text-black' : 'text-white'
+                    }`}
+                  >
                     {item.label}
                   </span>
                 </div>
                 <span
-                  className="rounded-full px-2 py-0.5 text-[10px] font-mono-tech uppercase"
-                  style={{
-                    color,
-                    backgroundColor: `${color}1A`,
-                  }}
+                  className="rounded-full px-2 py-0.5 text-[10px] font-mono-tech uppercase font-semibold"
+                  style={
+                    isFilled
+                      ? {
+                          color: '#000000',
+                          backgroundColor: 'rgba(0,0,0,0.14)',
+                        }
+                      : {
+                          color,
+                          backgroundColor: `${color}1A`,
+                        }
+                  }
                 >
                   {isPrimary ? 'Top Match' : 'Candidate'}
                 </span>
               </div>
 
-              <div className="rounded-lg border border-white/[0.07] bg-black/55 px-2.5 py-2 text-[11px] space-y-1">
+              <div
+                className={`rounded-lg border px-2.5 py-2 text-[11px] space-y-1 ${
+                  isFilled
+                    ? 'border-black/15 bg-black/10'
+                    : 'border-white/[0.07] bg-black/55'
+                }`}
+              >
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Origin Score</span>
-                  <span className="font-mono-tech font-medium" style={{ color }}>
+                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
+                    Origin Score
+                  </span>
+                  <span
+                    className="font-mono-tech font-medium"
+                    style={{ color: isFilled ? '#000000' : color }}
+                  >
                     {item.score !== undefined
                       ? `${(item.score * 100).toFixed(1)}%`
                       : 'Matched'}
                   </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-zinc-500">Input Pathways</span>
-                  <span className="font-mono-tech text-zinc-200">
+                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
+                    Input Pathways
+                  </span>
+                  <span
+                    className={`font-mono-tech ${
+                      isFilled ? 'text-black font-medium' : 'text-zinc-200'
+                    }`}
+                  >
                     {countLinks(item.id)} active
                   </span>
                 </div>
