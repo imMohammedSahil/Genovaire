@@ -325,7 +325,7 @@ export function TumorSampleSetup({
   return (
     <div className="mx-auto w-full max-w-[1320px] py-1">
       {/* Minimal Monochrome Hero */}
-      <section className="relative flex min-h-[calc(100vh-8rem)] flex-col items-center justify-center overflow-hidden">
+      <section className="relative flex min-h-[calc(100vh-2rem)] flex-col items-center justify-center overflow-hidden">
         {/* Subtle radial monochrome glow */}
         <div
           aria-hidden="true"
