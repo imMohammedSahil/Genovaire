@@ -2022,11 +2022,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
                           hoveredEndpoint}
                       </span>
                     </span>
-                  ) : (
-                    <span className="text-zinc-500">
-                      Hover a ribbon or node to isolate its signal path
-                    </span>
-                  )}
+                  ) : null}
                 </div>
               </div>
             </div>
