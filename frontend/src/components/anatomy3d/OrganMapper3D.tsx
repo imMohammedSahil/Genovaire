@@ -670,8 +670,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         {/* Open 3-column summary strip below canvas */}
         <div className="grid grid-cols-1 gap-6 border-t border-white/[0.10] pt-6 sm:grid-cols-3">
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-emerald-400">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+            <div className="text-xs font-medium text-emerald-400">
               Predicted Primary Organ
             </div>
             <div className="mt-1.5 text-lg font-semibold text-white">
@@ -683,8 +682,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           </div>
 
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-amber-400">
-              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+            <div className="text-xs font-medium text-amber-400">
               Observed Biopsy Site
             </div>
             <div className="mt-1.5 text-lg font-semibold text-white">{biopsySpec.label}</div>
@@ -694,8 +692,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           </div>
 
           <div>
-            <div className="flex items-center gap-2 text-xs font-medium text-sky-400">
-              <span className="h-0.5 w-4 bg-sky-400" />
+            <div className="text-xs font-medium text-sky-400">
               Metastatic Tropism Route
             </div>
             <div className="mt-1.5 text-lg font-semibold text-white">
