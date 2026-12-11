@@ -950,8 +950,8 @@ function BenchmarkCard({
 
   const buildGaussianArea = (cx: number, peakH: number, spread: number) => {
     const samples = 64;
-    const startX = Math.max(24, cx - spread * 2.5);
-    const endX = Math.min(width - 24, cx + spread * 2.5);
+    const startX = Math.max(24, cx - spread * 2.1);
+    const endX = Math.min(width - 24, cx + spread * 2.1);
     const pts: Array<[number, number]> = [];
     for (let s = 0; s <= samples; s++) {
       const x = startX + (s / samples) * (endX - startX);
@@ -967,7 +967,7 @@ function BenchmarkCard({
   const peakGeoms = peaks.map((p, i) => {
     const ratio = p.valuePct / maxVal;
     const peakH = 48 + Math.pow(ratio, 2.2) * (maxPeakH - 48);
-    const spread = i === n - 1 ? 78 : 54;
+    const spread = i === n - 1 ? 68 : 46;
     return {
       ...p,
       cx: centers[i],
@@ -1021,6 +1021,21 @@ function BenchmarkCard({
                   <stop offset="100%" stopColor={g.color} stopOpacity={0.04} />
                 </linearGradient>
               ))}
+              {peakGeoms.map((g, i) => (
+                <linearGradient
+                  key={`stroke-${g.key}`}
+                  id={`benchStrokeGrad-${i}`}
+                  x1="0"
+                  y1="0"
+                  x2="1"
+                  y2="0"
+                >
+                  <stop offset="0%" stopColor={g.color} stopOpacity={0} />
+                  <stop offset="18%" stopColor={g.color} stopOpacity={0.92} />
+                  <stop offset="82%" stopColor={g.color} stopOpacity={0.92} />
+                  <stop offset="100%" stopColor={g.color} stopOpacity={0} />
+                </linearGradient>
+              ))}
               <linearGradient id="benchPlatformGlow" x1="0" y1="0" x2="1" y2="0">
                 <stop offset="0%" stopColor="rgba(255,255,255,0.03)" />
                 <stop offset="50%" stopColor="rgba(255,255,255,0.32)" />
@@ -1056,9 +1071,8 @@ function BenchmarkCard({
                     <path
                       d={g.lineD}
                       fill="none"
-                      stroke={g.color}
+                      stroke={`url(#benchStrokeGrad-${i})`}
                       strokeWidth={hoveredIdx === i ? 2 : 1.35}
-                      strokeOpacity={0.92}
                     />
                     {/* Vertical drop stem */}
                     <line
