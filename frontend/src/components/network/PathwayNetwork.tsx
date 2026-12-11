@@ -1330,7 +1330,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
         <div className="mb-8 flex items-start gap-4">
           <span className="mt-1 font-mono-tech text-xs text-zinc-500">02</span>
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
               Top Pathways &amp; Driver Genes
             </h2>
             <p className="mt-1 text-sm text-zinc-400">
@@ -1342,24 +1342,6 @@ export function PathwayNetwork({ explain, loading }: Props) {
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
           {/* Left: Top Pathways Horizontal Grouped Pill Bar Chart */}
           <div>
-            <div className="mb-3 flex items-baseline justify-between">
-              <h3 className="text-base font-semibold tracking-tight text-white">
-                Most Active Cell Pathways
-              </h3>
-              <span className="font-mono-tech text-xs text-zinc-500">
-                {pathwayData.length} shown
-              </span>
-            </div>
-            <div className="mb-4 flex items-center gap-5 text-xs text-zinc-300">
-              <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
-                Pathway Impact
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
-                Linked Gene Flow
-              </span>
-            </div>
             <div className="h-[310px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -1472,28 +1454,30 @@ export function PathwayNetwork({ explain, loading }: Props) {
                 </BarChart>
               </ResponsiveContainer>
             </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                  Most Active Cell Pathways
+                </h3>
+                <span className="font-mono-tech text-xs text-zinc-500">
+                  · {pathwayData.length} shown
+                </span>
+              </div>
+              <div className="flex items-center gap-5 text-xs text-zinc-300">
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
+                  Pathway Impact
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
+                  Linked Gene Flow
+                </span>
+              </div>
+            </div>
           </div>
 
           {/* Right: Top Genes Horizontal Grouped Pill Bar Chart */}
           <div>
-            <div className="mb-3 flex items-baseline justify-between">
-              <h3 className="text-base font-semibold tracking-tight text-white">
-                Top Mutated Genes
-              </h3>
-              <span className="font-mono-tech text-xs text-zinc-500">
-                {geneData.length} shown
-              </span>
-            </div>
-            <div className="mb-4 flex items-center gap-5 text-xs text-zinc-300">
-              <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
-                Gene Impact
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
-                Pathway Flow
-              </span>
-            </div>
             <div className="h-[310px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
@@ -1605,6 +1589,26 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
+            </div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                  Top Mutated Genes
+                </h3>
+                <span className="font-mono-tech text-xs text-zinc-500">
+                  · {geneData.length} shown
+                </span>
+              </div>
+              <div className="flex items-center gap-5 text-xs text-zinc-300">
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
+                  Gene Impact
+                </span>
+                <span className="inline-flex items-center gap-2">
+                  <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
+                  Pathway Flow
+                </span>
+              </div>
             </div>
           </div>
         </div>
