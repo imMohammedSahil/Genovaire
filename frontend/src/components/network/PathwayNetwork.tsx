@@ -1156,6 +1156,11 @@ export function PathwayNetwork({ explain, loading }: Props) {
   const [hoveredPathwayIdx, setHoveredPathwayIdx] = useState<number | null>(null);
   const [hoveredGeneIdx, setHoveredGeneIdx] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [connectionFilter, setConnectionFilter] = useState<
+    'all' | 'gene_pathway' | 'pathway_origin'
+  >('all');
+  const [hoveredConnIdx, setHoveredConnIdx] = useState<number | null>(null);
+  const [hoveredEndpoint, setHoveredEndpoint] = useState<string | null>(null);
 
   useEffect(() => {
     setSelectedNode(null);
@@ -1215,11 +1220,6 @@ export function PathwayNetwork({ explain, loading }: Props) {
       isTop: idx === 0,
     };
   });
-
-  const sortedEdges = [...explain.cytoscape_edges]
-    .map((e) => e.data)
-    .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))
-    .slice(0, 12);
 
   const nodeLabelById = new Map(
     explain.cytoscape_nodes.map((n) => [n.data.id, n.data])
@@ -1625,56 +1625,413 @@ export function PathwayNetwork({ explain, loading }: Props) {
 
       {/* 03 · Strongest Signal Links */}
       <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-8 flex items-start gap-4">
-          <span className="mt-1 font-mono-tech text-xs text-zinc-500">03</span>
-          <div>
-            <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-              Strongest Signal Connections
-            </h2>
-            <p className="mt-1 text-sm text-zinc-400">
-              Individual gene-to-pathway and pathway-to-origin link weights.
-            </p>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
+              03
+            </span>
+            <div>
+              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                Strongest Signal Connections
+              </h2>
+              <p className="mt-1 text-sm text-zinc-400">
+                Weighted signal ribbons from mutated genes through cell pathways to cancer origins.
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {(
+              [
+                ['all', 'All Links'],
+                ['gene_pathway', 'Gene → Pathway'],
+                ['pathway_origin', 'Pathway → Origin'],
+              ] as const
+            ).map(([key, label]) => {
+              const active = connectionFilter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setConnectionFilter(key)}
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    active
+                      ? 'bg-white text-black'
+                      : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'
+                  }`}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-x-10 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sortedEdges.map((edge, idx) => {
-            const src = nodeLabelById.get(edge.source);
-            const tgt = nodeLabelById.get(edge.target);
-            const maxW = Math.max(
-              ...sortedEdges.map((x) => Math.abs(x.weight)),
-              0.001
-            );
-            const pct = Math.min(100, (Math.abs(edge.weight) / maxW) * 100);
+        {(() => {
+          const allRanked = [...explain.cytoscape_edges]
+            .map((e) => e.data)
+            .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight));
+
+          const filteredEdges = allRanked
+            .filter((edge) => {
+              if (connectionFilter === 'all') return true;
+              const srcType =
+                nodeLabelById.get(edge.source)?.type ??
+                (edge.source.startsWith('G:')
+                  ? 'gene'
+                  : edge.source.startsWith('P:')
+                  ? 'pathway'
+                  : 'origin');
+              const tgtType =
+                nodeLabelById.get(edge.target)?.type ??
+                (edge.target.startsWith('G:')
+                  ? 'gene'
+                  : edge.target.startsWith('P:')
+                  ? 'pathway'
+                  : 'origin');
+              if (connectionFilter === 'gene_pathway') {
+                return srcType === 'gene' || tgtType === 'pathway';
+              }
+              return srcType === 'pathway' && tgtType === 'origin';
+            })
+            .slice(0, 12);
+
+          if (filteredEdges.length === 0) {
             return (
-              <div
-                key={`${edge.source}-${edge.target}-${idx}`}
-                className="border-b border-white/[0.07] pb-3"
-              >
-                <div className="mb-1.5 flex items-center justify-between gap-2 text-xs">
-                  <span className="truncate text-zinc-200">
-                    <span className="font-medium text-white">
-                      {src?.label ?? edge.source}
-                    </span>{' '}
-                    <span className="text-zinc-500">→</span>{' '}
-                    <span className="text-zinc-300">
-                      {tgt?.label ?? edge.target}
-                    </span>
-                  </span>
-                  <span className="shrink-0 font-mono-tech text-zinc-400">
-                    {edge.weight.toFixed(3)}
-                  </span>
-                </div>
-                <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.07]">
-                  <div
-                    className="h-full rounded-full bg-zinc-200"
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
+              <div className="py-12 text-center text-sm text-zinc-500">
+                No connections match this filter for the current sample.
               </div>
             );
-          })}
-        </div>
+          }
+
+          const srcTotals = new Map<string, number>();
+          const tgtTotals = new Map<string, number>();
+          filteredEdges.forEach((edge) => {
+            const w = Math.abs(edge.weight);
+            srcTotals.set(edge.source, (srcTotals.get(edge.source) ?? 0) + w);
+            tgtTotals.set(edge.target, (tgtTotals.get(edge.target) ?? 0) + w);
+          });
+
+          const leftNodes = [...srcTotals.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .map(([id, total]) => ({
+              id,
+              total,
+              label:
+                nodeLabelById.get(id)?.label ?? id.replace(/^[GPC]:/, ''),
+              type:
+                nodeLabelById.get(id)?.type ??
+                (id.startsWith('G:')
+                  ? 'gene'
+                  : id.startsWith('P:')
+                  ? 'pathway'
+                  : 'origin'),
+            }));
+
+          const rightNodes = [...tgtTotals.entries()]
+            .sort((a, b) => b[1] - a[1])
+            .map(([id, total]) => ({
+              id,
+              total,
+              label:
+                nodeLabelById.get(id)?.label ?? id.replace(/^[GPC]:/, ''),
+              type:
+                nodeLabelById.get(id)?.type ??
+                (id.startsWith('G:')
+                  ? 'gene'
+                  : id.startsWith('P:')
+                  ? 'pathway'
+                  : 'origin'),
+            }));
+
+          const rowCount = Math.max(leftNodes.length, rightNodes.length, 4);
+          const svgHeight = Math.max(300, rowCount * 46 + 24);
+          const svgWidth = 960;
+          const leftX = 215;
+          const rightX = 745;
+
+          const layoutColumn = (
+            nodes: typeof leftNodes,
+            height: number
+          ): Map<string, { y: number; h: number }> => {
+            const map = new Map<string, { y: number; h: number }>();
+            const topPad = 18;
+            const usableH = height - topPad * 2;
+            const step = usableH / Math.max(1, nodes.length);
+            const maxTotal = Math.max(...nodes.map((n) => n.total), 0.001);
+            nodes.forEach((n, idx) => {
+              const barH = Math.max(
+                16,
+                Math.min(step - 10, (n.total / maxTotal) * (step - 8))
+              );
+              const centerY = topPad + step * idx + step / 2;
+              map.set(n.id, { y: centerY, h: barH });
+            });
+            return map;
+          };
+
+          const leftPos = layoutColumn(leftNodes, svgHeight);
+          const rightPos = layoutColumn(rightNodes, svgHeight);
+          const maxEdgeW = Math.max(
+            ...filteredEdges.map((e) => Math.abs(e.weight)),
+            0.001
+          );
+
+          const hasFocus = hoveredConnIdx !== null || hoveredEndpoint !== null;
+          const activeEdge =
+            hoveredConnIdx !== null ? filteredEdges[hoveredConnIdx] : null;
+
+          return (
+            <div>
+              <div className="w-full overflow-x-auto">
+                <svg
+                  viewBox={`0 0 ${svgWidth} ${svgHeight}`}
+                  className="h-auto min-w-[680px] w-full select-none"
+                >
+                  <defs>
+                    <linearGradient
+                      id="conn-gene-pathway"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="0%"
+                    >
+                      <stop offset="0%" stopColor="#5B5CEB" stopOpacity="0.9" />
+                      <stop offset="100%" stopColor="#93B4E8" stopOpacity="0.75" />
+                    </linearGradient>
+                    <linearGradient
+                      id="conn-pathway-origin"
+                      x1="0%"
+                      y1="0%"
+                      x2="100%"
+                      y2="0%"
+                    >
+                      <stop offset="0%" stopColor="#93B4E8" stopOpacity="0.85" />
+                      <stop offset="100%" stopColor="#E4E4E7" stopOpacity="0.9" />
+                    </linearGradient>
+                  </defs>
+
+                  {/* Ribbons */}
+                  {filteredEdges.map((edge, idx) => {
+                    const s = leftPos.get(edge.source);
+                    const t = rightPos.get(edge.target);
+                    if (!s || !t) return null;
+
+                    const wNorm = Math.abs(edge.weight) / maxEdgeW;
+                    const strokeW = 2 + wNorm * 12;
+                    const cpOffset = (rightX - leftX) * 0.44;
+                    const d = `M ${leftX + 10} ${s.y} C ${leftX + 10 + cpOffset} ${s.y}, ${
+                      rightX - 10 - cpOffset
+                    } ${t.y}, ${rightX - 10} ${t.y}`;
+
+                    const isPathwayOrigin =
+                      (nodeLabelById.get(edge.target)?.type ??
+                        (edge.target.startsWith('P:')
+                          ? 'pathway'
+                          : 'origin')) === 'origin';
+
+                    const isHighlighted =
+                      hoveredConnIdx === idx ||
+                      (hoveredEndpoint !== null &&
+                        (edge.source === hoveredEndpoint ||
+                          edge.target === hoveredEndpoint));
+
+                    const opacity = hasFocus
+                      ? isHighlighted
+                        ? 0.95
+                        : 0.1
+                      : 0.35 + wNorm * 0.5;
+
+                    return (
+                      <path
+                        key={`${edge.source}-${edge.target}-${idx}`}
+                        d={d}
+                        fill="none"
+                        stroke={
+                          isPathwayOrigin
+                            ? 'url(#conn-pathway-origin)'
+                            : 'url(#conn-gene-pathway)'
+                        }
+                        strokeWidth={isHighlighted ? strokeW + 2 : strokeW}
+                        strokeLinecap="round"
+                        opacity={opacity}
+                        style={{
+                          cursor: 'pointer',
+                          transition:
+                            'opacity 160ms ease, stroke-width 160ms ease',
+                        }}
+                        onMouseEnter={() => setHoveredConnIdx(idx)}
+                        onMouseLeave={() => setHoveredConnIdx(null)}
+                      />
+                    );
+                  })}
+
+                  {/* Left source nodes */}
+                  {leftNodes.map((node) => {
+                    const pos = leftPos.get(node.id);
+                    if (!pos) return null;
+                    const isNodeActive =
+                      hoveredEndpoint === node.id ||
+                      (activeEdge && activeEdge.source === node.id);
+                    const dimmed = hasFocus && !isNodeActive;
+                    const accent =
+                      node.type === 'gene' ? '#5B5CEB' : '#93B4E8';
+
+                    return (
+                      <g
+                        key={`left-${node.id}`}
+                        style={{
+                          cursor: 'pointer',
+                          opacity: dimmed ? 0.28 : 1,
+                          transition: 'opacity 160ms ease',
+                        }}
+                        onMouseEnter={() => setHoveredEndpoint(node.id)}
+                        onMouseLeave={() => setHoveredEndpoint(null)}
+                      >
+                        <rect
+                          x={leftX}
+                          y={pos.y - pos.h / 2}
+                          width={7}
+                          height={pos.h}
+                          rx={3.5}
+                          fill={accent}
+                        />
+                        <text
+                          x={leftX - 14}
+                          y={pos.y - 2}
+                          textAnchor="end"
+                          fill="#F4F4F5"
+                          fontSize="12"
+                          fontWeight="600"
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {node.label.length > 22
+                            ? `${node.label.slice(0, 20)}…`
+                            : node.label}
+                        </text>
+                        <text
+                          x={leftX - 14}
+                          y={pos.y + 12}
+                          textAnchor="end"
+                          fill="#71717A"
+                          fontSize="10"
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {node.type.toUpperCase()} · {node.total.toFixed(2)}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Right target nodes */}
+                  {rightNodes.map((node) => {
+                    const pos = rightPos.get(node.id);
+                    if (!pos) return null;
+                    const isNodeActive =
+                      hoveredEndpoint === node.id ||
+                      (activeEdge && activeEdge.target === node.id);
+                    const dimmed = hasFocus && !isNodeActive;
+                    const accent =
+                      node.type === 'origin' ? '#E4E4E7' : '#93B4E8';
+
+                    return (
+                      <g
+                        key={`right-${node.id}`}
+                        style={{
+                          cursor: 'pointer',
+                          opacity: dimmed ? 0.28 : 1,
+                          transition: 'opacity 160ms ease',
+                        }}
+                        onMouseEnter={() => setHoveredEndpoint(node.id)}
+                        onMouseLeave={() => setHoveredEndpoint(null)}
+                      >
+                        <rect
+                          x={rightX - 7}
+                          y={pos.y - pos.h / 2}
+                          width={7}
+                          height={pos.h}
+                          rx={3.5}
+                          fill={accent}
+                        />
+                        <text
+                          x={rightX + 14}
+                          y={pos.y - 2}
+                          textAnchor="start"
+                          fill="#F4F4F5"
+                          fontSize="12"
+                          fontWeight="600"
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {node.label.length > 22
+                            ? `${node.label.slice(0, 20)}…`
+                            : node.label}
+                        </text>
+                        <text
+                          x={rightX + 14}
+                          y={pos.y + 12}
+                          textAnchor="start"
+                          fill="#71717A"
+                          fontSize="10"
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {node.type.toUpperCase()} · {node.total.toFixed(2)}
+                        </text>
+                      </g>
+                    );
+                  })}
+                </svg>
+              </div>
+
+              {/* Bottom legend + active ribbon telemetry */}
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] pt-3">
+                <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#5B5CEB]" />
+                    Gene → Pathway
+                  </span>
+                  <span className="inline-flex items-center gap-2">
+                    <span className="h-2.5 w-2.5 rounded-full bg-[#93B4E8]" />
+                    Pathway → Origin
+                  </span>
+                  <span className="font-mono-tech text-zinc-500">
+                    · {filteredEdges.length} strongest links shown
+                  </span>
+                </div>
+
+                <div className="font-mono-tech text-xs text-zinc-300">
+                  {activeEdge ? (
+                    <span>
+                      {(
+                        nodeLabelById.get(activeEdge.source)?.label ??
+                        activeEdge.source
+                      )}{' '}
+                      <span className="text-zinc-500">→</span>{' '}
+                      {(
+                        nodeLabelById.get(activeEdge.target)?.label ??
+                        activeEdge.target
+                      )}{' '}
+                      <span className="ml-2 text-white">
+                        {activeEdge.weight.toFixed(3)}
+                      </span>
+                    </span>
+                  ) : hoveredEndpoint ? (
+                    <span>
+                      Focused:{' '}
+                      <span className="text-white">
+                        {nodeLabelById.get(hoveredEndpoint)?.label ??
+                          hoveredEndpoint}
+                      </span>
+                    </span>
+                  ) : (
+                    <span className="text-zinc-500">
+                      Hover a ribbon or node to isolate its signal path
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </section>
     </div>
   );
