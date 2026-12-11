@@ -259,33 +259,17 @@ export function ClonalTree({ evolve, loading }: Props) {
     <div className="space-y-6">
       {/* 01 · Luminous Clonal Evolution Tree */}
       <section className="px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
-              01
-            </span>
-            <div>
-              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Clonal Evolution Tree
-              </h2>
-              <p className="mt-1 text-sm text-zinc-400">
-                How the tumor branched from normal DNA into separate sampled sites.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="rounded-full border border-white/[0.12] px-3 py-1 font-mono-tech text-zinc-300">
-              {evolve.patient_id}
-            </span>
-            <span className="rounded-full border border-white/[0.12] px-3 py-1 font-mono-tech text-zinc-400">
-              {evolve.n_shared_sequenced_genes} shared genes
-            </span>
-            {evolve.is_synthetic_demo && (
-              <span className="rounded-full bg-amber-500/15 px-3 py-1 font-mono-tech text-amber-300">
-                Demo Lineage
-              </span>
-            )}
+        <div className="mb-8 flex items-start gap-4">
+          <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
+            01
+          </span>
+          <div>
+            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              Clonal Evolution Tree
+            </h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              How the tumor branched from normal DNA into separate sampled sites.
+            </p>
           </div>
         </div>
 
@@ -324,8 +308,8 @@ export function ClonalTree({ evolve, loading }: Props) {
                   x2="0%"
                   y2="0%"
                 >
-                  <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.1" />
-                  <stop offset="50%" stopColor="#93C5FD" stopOpacity="0.65" />
+                  <stop offset="0%" stopColor="#60A5FA" stopOpacity="0" />
+                  <stop offset="45%" stopColor="#93C5FD" stopOpacity="0.55" />
                   <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.95" />
                 </linearGradient>
               </defs>
@@ -351,29 +335,32 @@ export function ClonalTree({ evolve, loading }: Props) {
               {/* Root trunk entry filament */}
               {treeGeometry.branches
                 .filter((b) => b.isRoot)
-                .map((rootB) => (
-                  <g key="root-stem">
-                    <path
-                      d={`M ${rootB.x} ${treeGeometry.height} C ${rootB.x - 10} ${
-                        rootB.y + 38
-                      }, ${rootB.x + 8} ${rootB.y + 18}, ${rootB.x} ${rootB.y}`}
-                      fill="none"
-                      stroke="url(#trunk-aura)"
-                      strokeWidth={6}
-                      strokeLinecap="round"
-                      filter="url(#clonal-glow)"
-                    />
-                    <path
-                      d={`M ${rootB.x - 5} ${treeGeometry.height} C ${rootB.x - 14} ${
-                        rootB.y + 34
-                      }, ${rootB.x + 2} ${rootB.y + 16}, ${rootB.x} ${rootB.y}`}
-                      fill="none"
-                      stroke="#93C5FD"
-                      strokeWidth={1.2}
-                      opacity={0.55}
-                    />
-                  </g>
-                ))}
+                .map((rootB) => {
+                  const stemEndY = Math.min(treeGeometry.height - 14, rootB.y + 42);
+                  return (
+                    <g key="root-stem">
+                      <path
+                        d={`M ${rootB.x} ${stemEndY} C ${rootB.x - 10} ${
+                          rootB.y + 30
+                        }, ${rootB.x + 8} ${rootB.y + 15}, ${rootB.x} ${rootB.y}`}
+                        fill="none"
+                        stroke="url(#trunk-aura)"
+                        strokeWidth={6}
+                        strokeLinecap="round"
+                        filter="url(#clonal-glow)"
+                      />
+                      <path
+                        d={`M ${rootB.x - 5} ${stemEndY} C ${rootB.x - 14} ${
+                          rootB.y + 28
+                        }, ${rootB.x + 2} ${rootB.y + 14}, ${rootB.x} ${rootB.y}`}
+                        fill="none"
+                        stroke="url(#trunk-aura)"
+                        strokeWidth={1.2}
+                        opacity={0.55}
+                      />
+                    </g>
+                  );
+                })}
 
               {/* Flowing organic multi-strand clonal branches */}
               {treeGeometry.branches
