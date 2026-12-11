@@ -64,6 +64,10 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
   const [showSetup, setShowSetup] = useState<boolean>(true);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [activeTab, showSetup]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
