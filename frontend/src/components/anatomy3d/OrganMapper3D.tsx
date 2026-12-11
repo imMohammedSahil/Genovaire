@@ -252,7 +252,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     scene.background = new THREE.Color(0x000000);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 50);
-    camera.position.set(0.55, 0.25, 2.35);
+    camera.position.set(0.45, 0.18, 1.85);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -267,22 +267,27 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     controls.enableDamping = true;
     controls.dampingFactor = 0.07;
     controls.enablePan = true;
-    controls.minDistance = 0.9;
-    controls.maxDistance = 4.5;
-    controls.target.set(0, 0.12, 0);
+    controls.minDistance = 0.7;
+    controls.maxDistance = 4.2;
+    controls.target.set(0, 0.06, 0);
     controlsRef.current = controls;
 
-    // Studio rim lighting for dark anatomical glass aesthetic
-    scene.add(new THREE.AmbientLight(0xffffff, 0.55));
-    const keyLight = new THREE.DirectionalLight(0xe2e8f0, 1.35);
+    // Studio rim lighting for crisp dark anatomical visibility
+    scene.add(new THREE.AmbientLight(0xffffff, 1.0));
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.85));
+    const keyLight = new THREE.DirectionalLight(0xf1f5f9, 2.0);
     keyLight.position.set(2.5, 3.5, 3.0);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.75);
+    const frontFill = new THREE.DirectionalLight(0xe2e8f0, 0.9);
+    frontFill.position.set(0, 0.6, 3.0);
+    scene.add(frontFill);
+
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
     rimLight.position.set(-2.5, 1.5, -2.5);
     scene.add(rimLight);
 
-    const bottomFill = new THREE.DirectionalLight(0x10b981, 0.28);
+    const bottomFill = new THREE.DirectionalLight(0x10b981, 0.35);
     bottomFill.position.set(0, -2.5, 1.5);
     scene.add(bottomFill);
 
@@ -301,19 +306,23 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     const normalizedCenter = new THREE.Vector3(0, -0.88, 0);
 
     const skeletalBaseMat = new THREE.MeshPhysicalMaterial({
-      color: 0x475569,
+      color: 0x94a3b8,
+      emissive: 0x1e293b,
+      emissiveIntensity: 0.45,
       transparent: true,
-      opacity: 0.14,
-      roughness: 0.5,
-      metalness: 0.1,
+      opacity: 0.34,
+      roughness: 0.45,
+      metalness: 0.12,
       depthWrite: false,
     });
 
     const organGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x334155,
+      color: 0x64748b,
+      emissive: 0x0f172a,
+      emissiveIntensity: 0.35,
       transparent: true,
-      opacity: 0.28,
-      roughness: 0.35,
+      opacity: 0.48,
+      roughness: 0.28,
       metalness: 0.08,
       depthWrite: false,
     });
@@ -418,6 +427,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           const sysGroup = gltf.scene;
           sysGroup.position.copy(normalizedCenter);
           sysGroup.visible = visibleSystems[key];
+          sysGroup.updateMatrixWorld(true);
 
           sysGroup.traverse((obj) => {
             if (!(obj instanceof THREE.Mesh)) return;
@@ -545,8 +555,8 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
 
   const handleResetView = () => {
     if (cameraRef.current && controlsRef.current) {
-      cameraRef.current.position.set(0.55, 0.25, 2.35);
-      controlsRef.current.target.set(0, 0.12, 0);
+      cameraRef.current.position.set(0.45, 0.18, 1.85);
+      controlsRef.current.target.set(0, 0.06, 0);
       controlsRef.current.update();
     }
   };
