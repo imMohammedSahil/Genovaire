@@ -173,14 +173,14 @@ function PathwayWorkflowCanvas({
     >
       <div className="relative min-w-[960px]" style={{ height: `${H}px` }}>
         {/* Column stage pills */}
-        <div className="pointer-events-none absolute top-3.5 left-8 right-8 flex justify-between text-[11px] font-mono-tech uppercase tracking-widest text-zinc-500">
-          <span className="rounded-full border border-white/[0.10] bg-black/80 px-2.5 py-0.5 text-sky-300">
+        <div className="pointer-events-none absolute top-3.5 left-8 right-8 flex justify-between font-mono-tech text-xs font-semibold uppercase tracking-[0.14em]">
+          <span className="rounded-full border border-sky-400/35 bg-[#0A0D12]/90 px-3.5 py-1 text-sky-200 shadow-sm">
             01 · Mutated Genes
           </span>
-          <span className="rounded-full border border-white/[0.10] bg-black/80 px-2.5 py-0.5 text-zinc-300">
+          <span className="rounded-full border border-white/[0.22] bg-[#0B0B0E]/90 px-3.5 py-1 text-white shadow-sm">
             02 · Cell Pathways
           </span>
-          <span className="rounded-full border border-white/[0.10] bg-black/80 px-2.5 py-0.5 text-emerald-300">
+          <span className="rounded-full border border-emerald-400/35 bg-[#090F0D]/90 px-3.5 py-1 text-emerald-200 shadow-sm">
             03 · Cancer Origin
           </span>
         </div>
