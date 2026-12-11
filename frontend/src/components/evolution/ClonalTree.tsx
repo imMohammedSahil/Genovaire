@@ -58,6 +58,10 @@ export function ClonalTree({ evolve, loading }: Props) {
   const [hoveredCell, setHoveredCell] = useState<{ r: number; c: number } | null>(
     null
   );
+  const [mutationFilter, setMutationFilter] = useState<
+    'all' | 'truncal' | 'shared' | 'private'
+  >('all');
+  const [hoveredGene, setHoveredGene] = useState<string | null>(null);
 
   const treeGeometry = useMemo(() => {
     if (!evolve || evolve.nodes.length === 0) return null;
@@ -579,144 +583,290 @@ export function ClonalTree({ evolve, loading }: Props) {
 
       {/* 02 · Where Mutations Appeared */}
       <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-8 flex items-start gap-4">
-          <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
-            02
-          </span>
-          <div>
-            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-              Where Mutations Appeared
-            </h2>
-            <p className="mt-1 text-sm text-zinc-400">
-              Early trunk mutations shared everywhere vs. late changes unique to one site.
-            </p>
-          </div>
-        </div>
-
-        {/* Proportional timeline bar */}
-        <div className="mb-8">
-          <div className="flex h-3 w-full overflow-hidden rounded-full bg-white/[0.05]">
-            <div
-              className="h-full bg-[#34D399] transition-all duration-300"
-              style={{ width: `${(truncalCount / totalClassified) * 100}%` }}
-            />
-            <div
-              className="h-full bg-[#60A5FA] transition-all duration-300"
-              style={{ width: `${(sharedCount / totalClassified) * 100}%` }}
-            />
-            <div
-              className="h-full bg-[#A78BFA] transition-all duration-300"
-              style={{ width: `${(privateTotal / totalClassified) * 100}%` }}
-            />
-          </div>
-          <div className="mt-3 flex flex-wrap items-center gap-6 text-xs text-zinc-300">
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#34D399]" />
-              Truncal ({truncalCount})
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div className="flex items-start gap-4">
+            <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
+              02
             </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#60A5FA]" />
-              Shared Branch ({sharedCount})
-            </span>
-            <span className="inline-flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-[#A78BFA]" />
-              Site-Private ({privateTotal})
-            </span>
-          </div>
-        </div>
-
-        {/* Open 3-column decomposition */}
-        <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
-          {/* Truncal */}
-          <div className="border-t border-white/[0.08] pt-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                Truncal (All Sites)
-              </h3>
-              <span className="font-mono-tech text-xs text-[#34D399]">
-                {truncalCount}
-              </span>
+            <div>
+              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+                Where Mutations Appeared
+              </h2>
+              <p className="mt-1 text-sm text-zinc-400">
+                Early trunk mutations shared everywhere vs. late changes unique to one site.
+              </p>
             </div>
-            <div className="flex flex-wrap gap-2">
-              {evolve.truncal_mutations.length > 0 ? (
-                evolve.truncal_mutations.map((gene) => (
+          </div>
+
+          {/* Interactive clonal stage filter */}
+          <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            {(
+              [
+                { key: 'all', label: `All (${totalClassified})`, dot: '#E2E8F0' },
+                { key: 'truncal', label: `Truncal (${truncalCount})`, dot: '#34D399' },
+                { key: 'shared', label: `Shared (${sharedCount})`, dot: '#60A5FA' },
+                { key: 'private', label: `Unique (${privateTotal})`, dot: '#A78BFA' },
+              ] as const
+            ).map((tab) => {
+              const active = mutationFilter === tab.key;
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  onClick={() => setMutationFilter(tab.key)}
+                  className={`inline-flex items-center gap-2 rounded-full px-3 py-1.5 font-mono-tech transition-colors ${
+                    active
+                      ? 'bg-white/[0.12] text-white'
+                      : 'bg-white/[0.03] text-zinc-400 hover:bg-white/[0.07] hover:text-zinc-200'
+                  }`}
+                >
                   <span
-                    key={gene}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.05] px-2.5 py-1 font-mono-tech text-xs text-zinc-100"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#34D399]" />
-                    {gene}
-                  </span>
-                ))
-              ) : (
-                <span className="text-xs text-zinc-500">None detected</span>
+                    className="h-2 w-2 rounded-full"
+                    style={{ backgroundColor: tab.dot }}
+                  />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Proportional distribution strip + 40-cell clonal spectrum */}
+        <div className="mb-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <div className="flex h-3.5 w-full gap-1 overflow-hidden rounded-full bg-white/[0.04] p-0.5">
+              {truncalCount > 0 && (
+                <div
+                  className="h-full rounded-full bg-[#34D399] transition-all duration-300"
+                  style={{
+                    width: `${(truncalCount / totalClassified) * 100}%`,
+                    opacity:
+                      mutationFilter === 'all' || mutationFilter === 'truncal'
+                        ? 1
+                        : 0.2,
+                  }}
+                />
+              )}
+              {sharedCount > 0 && (
+                <div
+                  className="h-full rounded-full bg-[#60A5FA] transition-all duration-300"
+                  style={{
+                    width: `${(sharedCount / totalClassified) * 100}%`,
+                    opacity:
+                      mutationFilter === 'all' || mutationFilter === 'shared'
+                        ? 1
+                        : 0.2,
+                  }}
+                />
+              )}
+              {privateTotal > 0 && (
+                <div
+                  className="h-full rounded-full bg-[#A78BFA] transition-all duration-300"
+                  style={{
+                    width: `${(privateTotal / totalClassified) * 100}%`,
+                    opacity:
+                      mutationFilter === 'all' || mutationFilter === 'private'
+                        ? 1
+                        : 0.2,
+                  }}
+                />
               )}
             </div>
-          </div>
-
-          {/* Shared Branch */}
-          <div className="border-t border-white/[0.08] pt-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+            <div className="mt-3 flex flex-wrap items-center gap-6 text-xs text-zinc-400">
+              <span className="font-mono-tech">
+                <span className="text-[#34D399]">
+                  {Math.round((truncalCount / totalClassified) * 100)}%
+                </span>{' '}
+                Truncal
+              </span>
+              <span className="font-mono-tech">
+                <span className="text-[#60A5FA]">
+                  {Math.round((sharedCount / totalClassified) * 100)}%
+                </span>{' '}
                 Shared Branch
-              </h3>
-              <span className="font-mono-tech text-xs text-[#60A5FA]">
-                {sharedCount}
               </span>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {evolve.shared_branch_mutations.length > 0 ? (
-                evolve.shared_branch_mutations.map((gene) => (
-                  <span
-                    key={gene}
-                    className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.05] px-2.5 py-1 font-mono-tech text-xs text-zinc-100"
-                  >
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#60A5FA]" />
-                    {gene}
-                  </span>
-                ))
-              ) : (
-                <span className="text-xs text-zinc-500">None detected</span>
-              )}
+              <span className="font-mono-tech">
+                <span className="text-[#A78BFA]">
+                  {Math.round((privateTotal / totalClassified) * 100)}%
+                </span>{' '}
+                Site-Private
+              </span>
             </div>
           </div>
 
-          {/* Site-Private */}
-          <div className="border-t border-white/[0.08] pt-4">
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                Unique Per Site
-              </h3>
-              <span className="font-mono-tech text-xs text-[#A78BFA]">
-                {privateTotal}
-              </span>
-            </div>
-            <div className="space-y-3">
-              {Object.entries(evolve.private_mutations).map(([site, genes]) => (
-                <div key={site}>
-                  <div className="mb-1.5 text-xs font-medium text-zinc-300">
-                    {site}
-                  </div>
-                  <div className="flex flex-wrap gap-1.5">
-                    {genes.length > 0 ? (
-                      genes.map((gene) => (
-                        <span
-                          key={`${site}-${gene}`}
-                          className="inline-flex items-center gap-1.5 rounded-md bg-white/[0.05] px-2 py-0.5 font-mono-tech text-xs text-zinc-200"
-                        >
-                          <span className="h-1.5 w-1.5 rounded-full bg-[#A78BFA]" />
-                          {gene}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-xs text-zinc-500">None</span>
-                    )}
-                  </div>
-                </div>
-              ))}
-            </div>
+          {/* 40-tile proportional spectrum */}
+          <div className="flex flex-wrap items-center gap-1.5 lg:col-span-5 lg:justify-end">
+            {Array.from({ length: 40 }, (_, idx) => {
+              const tCut = Math.round((truncalCount / totalClassified) * 40);
+              const sCut =
+                tCut + Math.round((sharedCount / totalClassified) * 40);
+              const kind =
+                idx < tCut ? 'truncal' : idx < sCut ? 'shared' : 'private';
+              const color =
+                kind === 'truncal'
+                  ? '#34D399'
+                  : kind === 'shared'
+                    ? '#60A5FA'
+                    : '#A78BFA';
+              const dimmed =
+                mutationFilter !== 'all' && mutationFilter !== kind;
+              return (
+                <span
+                  key={idx}
+                  className="h-2.5 w-2.5 rounded-[3px] transition-opacity duration-200"
+                  style={{
+                    backgroundColor: color,
+                    opacity: dimmed ? 0.14 : 0.9,
+                  }}
+                />
+              );
+            })}
           </div>
         </div>
+
+        {/* Gene × Tumor Site OncoPrint Matrix */}
+        {(() => {
+          const rows: {
+            id: string;
+            gene: string;
+            kind: 'truncal' | 'shared' | 'private';
+            label: string;
+            color: string;
+            privateSite?: string;
+          }[] = [
+            ...evolve.truncal_mutations.map((gene) => ({
+              id: `truncal-${gene}`,
+              gene,
+              kind: 'truncal' as const,
+              label: 'Truncal',
+              color: '#34D399',
+            })),
+            ...evolve.shared_branch_mutations.map((gene) => ({
+              id: `shared-${gene}`,
+              gene,
+              kind: 'shared' as const,
+              label: 'Shared',
+              color: '#60A5FA',
+            })),
+            ...Object.entries(evolve.private_mutations).flatMap(
+              ([site, genes]) =>
+                genes.map((gene) => ({
+                  id: `private-${site}-${gene}`,
+                  gene,
+                  kind: 'private' as const,
+                  label: 'Unique',
+                  color: '#A78BFA',
+                  privateSite: site,
+                }))
+            ),
+          ].filter(
+            (r) => mutationFilter === 'all' || r.kind === mutationFilter
+          );
+
+          if (rows.length === 0) {
+            return (
+              <div className="border-t border-white/[0.08] py-8 text-sm text-zinc-500">
+                No mutations in this category.
+              </div>
+            );
+          }
+
+          return (
+            <div className="overflow-x-auto">
+              <div className="min-w-[640px]">
+                {/* Matrix Header */}
+                <div
+                  className="grid items-center gap-3 border-b border-white/[0.08] pb-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500"
+                  style={{
+                    gridTemplateColumns: `140px 100px repeat(${siteNames.length}, minmax(100px, 1fr))`,
+                  }}
+                >
+                  <div>Gene</div>
+                  <div>Origin Stage</div>
+                  {siteNames.map((site) => (
+                    <div key={site} className="text-center font-mono-tech text-zinc-300">
+                      {site}
+                    </div>
+                  ))}
+                </div>
+
+                {/* Matrix Rows */}
+                <div className="divide-y divide-white/[0.05]">
+                  {rows.map((row) => {
+                    const dimmed =
+                      hoveredGene !== null && hoveredGene !== row.id;
+                    return (
+                      <div
+                        key={row.id}
+                        onMouseEnter={() => setHoveredGene(row.id)}
+                        onMouseLeave={() => setHoveredGene(null)}
+                        className="grid items-center gap-3 py-3 transition-opacity duration-150"
+                        style={{
+                          gridTemplateColumns: `140px 100px repeat(${siteNames.length}, minmax(100px, 1fr))`,
+                          opacity: dimmed ? 0.25 : 1,
+                        }}
+                      >
+                        <div className="flex items-center gap-2 font-mono-tech text-xs font-medium text-white">
+                          <span
+                            className="h-2 w-2 rounded-full"
+                            style={{ backgroundColor: row.color }}
+                          />
+                          {row.gene}
+                        </div>
+
+                        <div>
+                          <span
+                            className="inline-block rounded-full px-2.5 py-0.5 font-mono-tech text-[11px]"
+                            style={{
+                              backgroundColor: `${row.color}18`,
+                              color: row.color,
+                            }}
+                          >
+                            {row.label}
+                          </span>
+                        </div>
+
+                        {row.kind === 'shared' ? (
+                          <div
+                            className="flex items-center justify-center rounded-lg py-2 font-mono-tech text-[11px]"
+                            style={{
+                              gridColumn: `span ${siteNames.length}`,
+                              backgroundColor: 'rgba(96, 165, 250, 0.14)',
+                              color: '#93C5FD',
+                            }}
+                          >
+                            Shared across multiple branches
+                          </div>
+                        ) : (
+                          siteNames.map((site) => {
+                            const present =
+                              row.kind === 'truncal' ||
+                              row.privateSite === site;
+                            return (
+                              <div key={site} className="px-1">
+                                <div
+                                  className="flex h-7 items-center justify-center rounded-md font-mono-tech text-[11px] transition-all"
+                                  style={{
+                                    backgroundColor: present
+                                      ? `${row.color}26`
+                                      : 'rgba(255,255,255,0.03)',
+                                    color: present ? row.color : 'rgba(255,255,255,0.18)',
+                                  }}
+                                >
+                                  {present ? 'Mutated' : '—'}
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
       </section>
 
       {/* 03 · Tumor Site Similarity Matrix */}
