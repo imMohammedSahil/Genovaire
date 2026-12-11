@@ -173,7 +173,6 @@ export default function App() {
               setActiveTab('overview');
               setShowSetup(true);
             }}
-            title="GENOVAIRE · Tumor Sample"
             className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform hover:scale-105 cursor-pointer"
           >
             <svg viewBox="0 0 24 27" className="h-6 w-6" fill="currentColor" aria-hidden="true">

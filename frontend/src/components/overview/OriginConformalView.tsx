@@ -230,9 +230,6 @@ export function OriginConformalView({
                 Most Likely Cancer Origin
               </h2>
             </div>
-            <span className="rounded-full border border-white/[0.12] bg-black px-3 py-0.5 font-mono-tech text-[11px] text-zinc-400">
-              {predictRes.sample_id}
-            </span>
           </div>
 
           <div className="flex flex-col gap-8 md:flex-row md:items-center">
@@ -280,9 +277,6 @@ export function OriginConformalView({
               Key Sample Metrics
             </h2>
           </div>
-          <span className="rounded-full border border-white/[0.12] bg-black px-2.5 py-0.5 font-mono-tech text-[10px] text-zinc-400">
-            α={predictRes.conformal_alpha.toFixed(2)} · {targetCoverage}%
-          </span>
         </div>
 
         <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
@@ -548,16 +542,6 @@ export function OriginConformalView({
                 Candidate Profile Radar
               </h2>
             </div>
-            <div className="flex items-center gap-4 text-xs font-mono-tech">
-              <span className="flex items-center gap-1.5 font-medium" style={{ color: confStyle.hex }}>
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: confStyle.hex }} />
-                #1 {topCode}
-              </span>
-              <span className="flex items-center gap-1.5 text-zinc-400">
-                <span className="h-2 w-2 rounded-full border border-zinc-400" />
-                #2 {secondCode}
-              </span>
-            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:items-center md:gap-12">
@@ -643,7 +627,6 @@ export function OriginConformalView({
                 Gene Saliency Telemetry
               </h2>
             </div>
-            <span className="text-xs text-zinc-400">Relative Impact %</span>
           </div>
 
           {explainRes && geneChartData.length > 0 ? (
@@ -1314,7 +1297,6 @@ function ShortlistWaffleMatrix({
                 key={idx}
                 onMouseEnter={() => setHoveredCode(cell.code)}
                 onMouseLeave={() => setHoveredCode(null)}
-                title={`${cell.label} (${cell.pct.toFixed(1)}%)`}
                 className="h-6 w-6 rounded-[6px] transition-opacity duration-150 cursor-pointer"
                 style={{
                   backgroundColor: cell.color,
@@ -1867,13 +1849,8 @@ function SmoothPolarRadar({
     angleFor(idx),
     radiusFor(d.primary),
   ]);
-  const secondaryPoints: [number, number][] = data.map((d, idx) => [
-    angleFor(idx),
-    radiusFor(d.secondary),
-  ]);
 
   const primaryPath = splineGenerator(primaryPoints) ?? '';
-  const secondaryPath = splineGenerator(secondaryPoints) ?? '';
 
   // Diagonal angle for concentric scale labels (between axis 1 and 2, bottom-right)
   const scaleAngle = (3 / 4) * Math.PI;
@@ -1995,16 +1972,6 @@ function SmoothPolarRadar({
             );
           })}
 
-          {/* #2 Secondary smooth organic curve */}
-          <path
-            d={secondaryPath}
-            fill="rgba(161,161,170,0.06)"
-            stroke="#71717A"
-            strokeWidth={1.5}
-            strokeDasharray="4 4"
-            className="pointer-events-none"
-          />
-
           {/* #1 Primary smooth organic curve */}
           <path
             d={primaryPath}
@@ -2017,21 +1984,6 @@ function SmoothPolarRadar({
           {/* Hovered axis value markers on the curves */}
           {hoveredIdx !== null && (
             <>
-              <circle
-                cx={
-                  Math.sin(angleFor(hoveredIdx)) *
-                  radiusFor(data[hoveredIdx].secondary)
-                }
-                cy={
-                  -Math.cos(angleFor(hoveredIdx)) *
-                  radiusFor(data[hoveredIdx].secondary)
-                }
-                r={3.5}
-                fill="#000000"
-                stroke="#A1A1AA"
-                strokeWidth={1.75}
-                className="pointer-events-none"
-              />
               <circle
                 cx={
                   Math.sin(angleFor(hoveredIdx)) *
