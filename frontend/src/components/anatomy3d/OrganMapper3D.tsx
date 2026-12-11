@@ -203,8 +203,6 @@ const SYSTEM_FILES: { key: SystemKey; label: string; url: string }[] = [
 
 export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   const mountRef = useRef<HTMLDivElement | null>(null);
-  const originLabelRef = useRef<HTMLDivElement | null>(null);
-  const biopsyLabelRef = useRef<HTMLDivElement | null>(null);
 
   const [visibleSystems, setVisibleSystems] = useState<Record<SystemKey, boolean>>({
     skeletal: true,
@@ -492,22 +490,6 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
 
     let animId = 0;
     const clock = new THREE.Clock();
-    const projVec = new THREE.Vector3();
-
-    const projectToLabel = (worldPos: THREE.Vector3, el: HTMLDivElement | null) => {
-      if (!el) return;
-      projVec.copy(worldPos);
-      anatomyRoot.localToWorld(projVec);
-      projVec.project(camera);
-      if (projVec.z > 1) {
-        el.style.opacity = '0';
-        return;
-      }
-      const x = (projVec.x * 0.5 + 0.5) * container.clientWidth;
-      const y = (-projVec.y * 0.5 + 0.5) * container.clientHeight;
-      el.style.opacity = '1';
-      el.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) translate(-50%, -135%)`;
-    };
 
     const animate = () => {
       animId = requestAnimationFrame(animate);
@@ -524,12 +506,6 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
 
       controls.update();
       renderer.render(scene, camera);
-
-      // Project 2D labels AFTER render so labels never lag 1 frame behind camera
-      if (originSpec) {
-        projectToLabel(originWorldAnchor, originLabelRef.current);
-      }
-      projectToLabel(biopsyWorldAnchor, biopsyLabelRef.current);
     };
     animate();
 
@@ -593,27 +569,6 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         {/* Full-bleed dark 3D viewport */}
         <div className="relative h-[580px] sm:h-[640px] w-full overflow-hidden rounded-2xl border border-white/[0.10] bg-black">
           <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
-
-          {/* Floating 2D pinned labels projected post-render */}
-          {originSpec && (
-            <div
-              ref={originLabelRef}
-              className="pointer-events-none absolute left-0 top-0 z-10 flex items-center gap-1.5 rounded-full border border-emerald-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-medium text-emerald-300 backdrop-blur-md transition-opacity duration-150"
-              style={{ opacity: 0 }}
-            >
-              <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <span>Origin: {originSpec.label}</span>
-            </div>
-          )}
-
-          <div
-            ref={biopsyLabelRef}
-            className="pointer-events-none absolute left-0 top-0 z-10 flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-black/80 px-2.5 py-1 text-[11px] font-medium text-amber-300 backdrop-blur-md transition-opacity duration-150"
-            style={{ opacity: 0 }}
-          >
-            <span className="h-2 w-2 rounded-full bg-amber-400" />
-            <span>Biopsy: {biopsySpec.label}</span>
-          </div>
 
           {/* Hovered anatomical structure indicator */}
           {hoveredPart && (
