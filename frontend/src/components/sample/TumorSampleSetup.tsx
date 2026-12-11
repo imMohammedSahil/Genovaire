@@ -325,38 +325,36 @@ export function TumorSampleSetup({
   return (
     <div className="mx-auto w-full max-w-[1320px] py-1">
       {/* Minimal Monochrome Hero */}
-      {!selectedCard && (
-        <section className="relative flex min-h-[calc(100vh-8rem)] flex-col items-center justify-center overflow-hidden">
-          {/* Subtle radial monochrome glow */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_50%,rgba(255,255,255,0.07),transparent_70%)]"
-          />
-          <h1 className="relative select-none bg-gradient-to-b from-white via-zinc-200 to-zinc-600 bg-clip-text text-center text-6xl font-semibold tracking-[-0.04em] text-transparent sm:text-8xl md:text-9xl">
-            Genovaire
-          </h1>
+      <section className="relative flex min-h-[calc(100vh-8rem)] flex-col items-center justify-center overflow-hidden">
+        {/* Subtle radial monochrome glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_50%,rgba(255,255,255,0.07),transparent_70%)]"
+        />
+        <h1 className="relative select-none bg-gradient-to-b from-white via-zinc-200 to-zinc-600 bg-clip-text text-center text-6xl font-semibold tracking-[-0.04em] text-transparent sm:text-8xl md:text-9xl">
+          Genovaire
+        </h1>
 
-          <button
-            type="button"
-            onClick={scrollToSample}
-            aria-label="Scroll to Tumor Sample setup"
-            className="group absolute bottom-10 flex flex-col items-center gap-2 text-zinc-500 transition-colors hover:text-zinc-200 cursor-pointer"
+        <button
+          type="button"
+          onClick={scrollToSample}
+          aria-label="Scroll to Tumor Sample setup"
+          className="group absolute bottom-10 flex flex-col items-center gap-2 text-zinc-500 transition-colors hover:text-zinc-200 cursor-pointer"
+        >
+          <span className="h-8 w-px bg-gradient-to-b from-transparent via-zinc-600 to-zinc-400 transition-all group-hover:h-10 group-hover:to-white" />
+          <svg
+            className="h-4 w-4 transition-transform group-hover:translate-y-0.5"
+            viewBox="0 0 16 16"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            <span className="h-8 w-px bg-gradient-to-b from-transparent via-zinc-600 to-zinc-400 transition-all group-hover:h-10 group-hover:to-white" />
-            <svg
-              className="h-4 w-4 transition-transform group-hover:translate-y-0.5"
-              viewBox="0 0 16 16"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M4 6l4 4 4-4" />
-            </svg>
-          </button>
-        </section>
-      )}
+            <path d="M4 6l4 4 4-4" />
+          </svg>
+        </button>
+      </section>
 
       <div id="tumor-sample-section" className="scroll-mt-24 space-y-5 pt-4">
       {/* Top Header */}
