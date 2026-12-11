@@ -88,7 +88,7 @@ function PathwayWorkflowCanvas({
 
   // Fixed SVG coordinate system (1120 x 540) aligned with 3-column card layout
   const W = 1120;
-  const H = 540;
+  const H = 580;
   const cardW = 248;
 
   const colX = {
@@ -104,7 +104,7 @@ function PathwayWorkflowCanvas({
     gap: number
   ) => {
     const totalH = items.length * cardH + Math.max(0, items.length - 1) * gap;
-    const startY = Math.max(24, (H - totalH) / 2);
+    const startY = Math.max(62, 48 + (H - 48 - totalH) / 2);
     return items.map((item, idx) => {
       const y = startY + idx * (cardH + gap);
       return {
@@ -288,20 +288,13 @@ function PathwayWorkflowCanvas({
               className="absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-full ${
-                      isFilled ? 'bg-black' : 'bg-sky-400'
-                    }`}
-                  />
-                  <span
-                    className={`truncate font-mono-tech text-xs font-semibold ${
-                      isFilled ? 'text-black' : 'text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
+                <span
+                  className={`truncate font-mono-tech text-xs font-semibold ${
+                    isFilled ? 'text-black' : 'text-white'
+                  }`}
+                >
+                  {item.label}
+                </span>
                 <span
                   className={`text-[10px] font-mono-tech uppercase tracking-wider ${
                     isFilled ? 'text-black/70 font-semibold' : 'text-zinc-500'
@@ -384,20 +377,13 @@ function PathwayWorkflowCanvas({
               className="absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className={`h-2 w-2 shrink-0 rounded-sm ${
-                      isFilled ? 'bg-black' : 'bg-zinc-200'
-                    }`}
-                  />
-                  <span
-                    className={`truncate text-xs font-semibold ${
-                      isFilled ? 'text-black' : 'text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
+                <span
+                  className={`truncate text-xs font-semibold ${
+                    isFilled ? 'text-black' : 'text-white'
+                  }`}
+                >
+                  {item.label}
+                </span>
                 <span
                   className={`text-[10px] font-mono-tech uppercase tracking-wider ${
                     isFilled ? 'text-black/70 font-semibold' : 'text-zinc-500'
@@ -483,19 +469,13 @@ function PathwayWorkflowCanvas({
               className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150"
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="h-2.5 w-2.5 shrink-0 rotate-45 rounded-[2px]"
-                    style={{ backgroundColor: isFilled ? '#000000' : color }}
-                  />
-                  <span
-                    className={`truncate text-xs font-semibold ${
-                      isFilled ? 'text-black' : 'text-white'
-                    }`}
-                  >
-                    {item.label}
-                  </span>
-                </div>
+                <span
+                  className={`truncate text-xs font-semibold ${
+                    isFilled ? 'text-black' : 'text-white'
+                  }`}
+                >
+                  {item.label}
+                </span>
                 <span
                   className="rounded-full px-2 py-0.5 text-[10px] font-mono-tech uppercase font-semibold"
                   style={
