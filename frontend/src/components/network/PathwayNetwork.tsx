@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import cytoscape from 'cytoscape';
+import * as THREE from 'three';
 import { ExplainResponse } from '../../api/client';
 import {
   BarChart,
@@ -555,125 +555,608 @@ function PathwayWorkflowCanvas({
   );
 }
 
+interface OrbitalNodeData {
+  id: string;
+  label: string;
+  type: 'gene' | 'pathway' | 'origin';
+  score?: number;
+  position: THREE.Vector3;
+  radius: number;
+  style: 'core' | 'bright' | 'matte' | 'dotted';
+}
+
+function createGlowTexture(): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(
+    size / 2,
+    size / 2,
+    4,
+    size / 2,
+    size / 2,
+    size / 2
+  );
+  grad.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+  grad.addColorStop(0.28, 'rgba(226, 232, 240, 0.35)');
+  grad.addColorStop(0.6, 'rgba(148, 163, 184, 0.08)');
+  grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
+function createDottedSphere(radius: number, pointCount = 320): THREE.Points {
+  const positions = new Float32Array(pointCount * 3);
+  const phi = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < pointCount; i++) {
+    const y = 1 - (i / (pointCount - 1)) * 2;
+    const r = Math.sqrt(Math.max(0, 1 - y * y));
+    const theta = phi * i;
+    positions[i * 3] = Math.cos(theta) * r * radius;
+    positions[i * 3 + 1] = y * radius;
+    positions[i * 3 + 2] = Math.sin(theta) * r * radius;
+  }
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const mat = new THREE.PointsMaterial({
+    color: 0xd4d4d8,
+    size: 0.045,
+    transparent: true,
+    opacity: 0.72,
+    sizeAttenuation: true,
+  });
+  return new THREE.Points(geom, mat);
+}
+
 /**
- * Interactive Cytoscape graph fallback / toggle for pan, zoom, and free node inspection.
+ * Interactive 3D orbital sphere constellation graph inspired by monochrome
+ * spatial knowledge networks: central origin core, orbiting pathways & genes,
+ * solid/dashed signal vectors, and dotted wireframe spheres.
  */
-function CytoscapeEvidenceCanvas({
+function OrbitalNetworkGraph({
   explain,
+  selectedId,
   onSelect,
 }: {
   explain: ExplainResponse;
+  selectedId: string | null;
   onSelect: (node: SelectedNodeInfo | null) => void;
 }) {
-  const containerRef = useRef<HTMLDivElement | null>(null);
+  const mountRef = useRef<HTMLDivElement | null>(null);
+  const labelsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [hoveredNode, setHoveredNode] = useState<string | null>(null);
+  const resetTriggerRef = useRef<(() => void) | null>(null);
+  const selectedIdRef = useRef<string | null>(selectedId);
+  selectedIdRef.current = selectedId;
 
-  useEffect(() => {
-    if (!containerRef.current) return;
+  const graphData = useMemo(() => {
+    const rawNodes = explain.cytoscape_nodes ?? [];
+    const rawEdges = explain.cytoscape_edges ?? [];
 
-    const elements = [
-      ...explain.cytoscape_nodes.map((n) => ({ data: { ...n.data } })),
-      ...explain.cytoscape_edges.map((e, idx) => ({
-        data: { id: `e-${idx}`, ...e.data },
-      })),
-    ];
+    const origins = rawNodes
+      .filter((n) => n.data.type === 'origin')
+      .sort((a, b) => (b.data.score ?? 0) - (a.data.score ?? 0));
+    const pathways = rawNodes
+      .filter((n) => n.data.type === 'pathway')
+      .sort((a, b) => (b.data.score ?? 0) - (a.data.score ?? 0))
+      .slice(0, 7);
+    const genes = rawNodes
+      .filter((n) => n.data.type === 'gene')
+      .sort((a, b) => (b.data.score ?? 0) - (a.data.score ?? 0))
+      .slice(0, 10);
 
-    const cy = cytoscape({
-      container: containerRef.current,
-      elements,
-      style: [
-        {
-          selector: 'node',
-          style: {
-            label: 'data(label)',
-            color: '#f4f4f5',
-            'font-size': '11px',
-            'font-weight': 600,
-            'text-valign': 'bottom',
-            'text-margin-y': 6,
-            'text-outline-color': '#000000',
-            'text-outline-width': 2,
-            width: 30,
-            height: 30,
-          },
-        },
-        {
-          selector: 'node[type="gene"]',
-          style: {
-            'background-color': '#38bdf8',
-            'border-color': '#bae6fd',
-            'border-width': 2,
-            shape: 'ellipse',
-          },
-        },
-        {
-          selector: 'node[type="pathway"]',
-          style: {
-            'background-color': '#e4e4e7',
-            'border-color': '#ffffff',
-            'border-width': 2,
-            shape: 'round-rectangle',
-            width: 36,
-            height: 30,
-          },
-        },
-        {
-          selector: 'node[type="origin"]',
-          style: {
-            'background-color': '#22c55e',
-            'border-color': '#bbf7d0',
-            'border-width': 3,
-            shape: 'diamond',
-            width: 46,
-            height: 46,
-          },
-        },
-        {
-          selector: 'edge',
-          style: {
-            width: 'mapData(weight, 0, 1, 1.5, 4.5)',
-            'line-color': '#52525b',
-            'target-arrow-color': '#a1a1aa',
-            'target-arrow-shape': 'triangle',
-            'curve-style': 'bezier',
-            opacity: 0.8,
-          },
-        },
-        {
-          selector: 'node:selected',
-          style: {
-            'border-color': '#f59e0b',
-            'border-width': 4,
-          },
-        },
-      ],
-      layout: {
-        name: 'breadthfirst',
-        directed: true,
-        padding: 32,
-        spacingFactor: 1.3,
-      },
-    });
+    const nodes: OrbitalNodeData[] = [];
+    const goldenAngle = Math.PI * (3 - Math.sqrt(5));
 
-    cy.on('tap', 'node', (evt) => {
-      const d = evt.target.data();
-      onSelect({
-        id: d.id,
-        label: d.label,
-        type: d.type,
-        score: typeof d.score === 'number' ? d.score : undefined,
+    // Primary predicted origin at center (0, 0, 0)
+    const primaryOrigin =
+      origins.find((o) => o.data.label === explain.predicted_origin) ??
+      origins[0];
+    if (primaryOrigin) {
+      nodes.push({
+        id: primaryOrigin.data.id,
+        label: primaryOrigin.data.label,
+        type: 'origin',
+        score: primaryOrigin.data.score,
+        position: new THREE.Vector3(0, 0, 0),
+        radius: 0.72,
+        style: 'core',
+      });
+    }
+
+    // Pathways in inner 3D spherical shell (r = 3.2 - 3.9)
+    pathways.forEach((p, i) => {
+      const t = (i + 0.5) / Math.max(1, pathways.length);
+      const y = 1 - 2 * t;
+      const rSlice = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = goldenAngle * i * 1.4 + 0.5;
+      const shellR = 3.25 + (i % 2) * 0.45;
+      const score = p.data.score ?? 0.2;
+      nodes.push({
+        id: p.data.id,
+        label: p.data.label,
+        type: 'pathway',
+        score: p.data.score,
+        position: new THREE.Vector3(
+          Math.cos(theta) * rSlice * shellR * 1.15,
+          y * shellR * 0.72,
+          Math.sin(theta) * rSlice * shellR
+        ),
+        radius: Math.min(0.46, Math.max(0.22, 0.22 + score * 0.35)),
+        style: i < 2 ? 'bright' : i % 2 === 0 ? 'matte' : 'dotted',
       });
     });
 
-    return () => {
-      cy.destroy();
+    // Genes in outer 3D spherical shell (r = 5.4 - 6.6)
+    genes.forEach((g, i) => {
+      const t = (i + 0.5) / Math.max(1, genes.length);
+      const y = 1 - 2 * t;
+      const rSlice = Math.sqrt(Math.max(0, 1 - y * y));
+      const theta = goldenAngle * (i + 3) * 1.7;
+      const shellR = 5.4 + (i % 3) * 0.48;
+      const score = g.data.score ?? 0.15;
+      nodes.push({
+        id: g.data.id,
+        label: g.data.label,
+        type: 'gene',
+        score: g.data.score,
+        position: new THREE.Vector3(
+          Math.cos(theta) * rSlice * shellR * 1.25,
+          y * shellR * 0.68,
+          Math.sin(theta) * rSlice * shellR
+        ),
+        radius: Math.min(0.44, Math.max(0.16, 0.16 + score * 0.45)),
+        style: i < 3 ? 'bright' : i % 2 === 0 ? 'dotted' : 'matte',
+      });
+    });
+
+    // Secondary candidate origins as outer dotted spheres
+    origins
+      .filter((o) => o.data.id !== primaryOrigin?.data.id)
+      .slice(0, 3)
+      .forEach((o, i) => {
+        const angle = (i / 3) * Math.PI * 2 + 1.1;
+        const shellR = 6.2;
+        nodes.push({
+          id: o.data.id,
+          label: o.data.label,
+          type: 'origin',
+          score: o.data.score,
+          position: new THREE.Vector3(
+            Math.cos(angle) * shellR,
+            (i - 1) * 1.4,
+            Math.sin(angle) * shellR * 0.7
+          ),
+          radius: 0.34,
+          style: 'dotted',
+        });
+      });
+
+    const nodeMap = new Map(nodes.map((n) => [n.id, n]));
+    const edges = rawEdges
+      .map((e) => e.data)
+      .filter((e) => nodeMap.has(e.source) && nodeMap.has(e.target));
+
+    return { nodes, nodeMap, edges };
+  }, [explain]);
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const width = container.clientWidth || 960;
+    const height = container.clientHeight || 540;
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(46, width / height, 0.1, 100);
+    let spherical = { theta: 0.45, phi: 1.25, radius: 13.5 };
+    const updateCameraPos = () => {
+      camera.position.set(
+        spherical.radius * Math.sin(spherical.phi) * Math.sin(spherical.theta),
+        spherical.radius * Math.cos(spherical.phi),
+        spherical.radius * Math.sin(spherical.phi) * Math.cos(spherical.theta)
+      );
+      camera.lookAt(0, 0, 0);
     };
-  }, [explain, onSelect]);
+    updateCameraPos();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(width, height);
+    container.appendChild(renderer.domElement);
+
+    // Subtle studio lighting for pearl-white & matte-grey 3D spheres
+    scene.add(new THREE.AmbientLight(0xffffff, 0.45));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 1.4);
+    keyLight.position.set(6, 8, 8);
+    scene.add(keyLight);
+    const rimLight = new THREE.DirectionalLight(0x94a3b8, 0.65);
+    rimLight.position.set(-7, -4, -6);
+    scene.add(rimLight);
+
+    const rootGroup = new THREE.Group();
+    scene.add(rootGroup);
+
+    // Subtle background starfield dust
+    const starCount = 240;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 32;
+      starPos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      starPos[i * 3 + 2] = (Math.random() - 0.5) * 26;
+    }
+    const starGeom = new THREE.BufferGeometry();
+    starGeom.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    const starMat = new THREE.PointsMaterial({
+      color: 0xffffff,
+      size: 0.045,
+      transparent: true,
+      opacity: 0.38,
+    });
+    scene.add(new THREE.Points(starGeom, starMat));
+
+    const glowTexture = createGlowTexture();
+    const hitMeshes: THREE.Mesh[] = [];
+    const nodeGroups = new Map<string, THREE.Group>();
+
+    // Build 3D node spheres
+    graphData.nodes.forEach((node) => {
+      const group = new THREE.Group();
+      group.position.copy(node.position);
+
+      if (node.style === 'core') {
+        const coreMat = new THREE.MeshStandardMaterial({
+          color: 0xf8fafc,
+          emissive: 0xffffff,
+          emissiveIntensity: 0.25,
+          roughness: 0.22,
+          metalness: 0.08,
+        });
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(node.radius, 40, 40),
+          coreMat
+        );
+        mesh.userData = { node };
+        group.add(mesh);
+        hitMeshes.push(mesh);
+
+        const spriteMat = new THREE.SpriteMaterial({
+          map: glowTexture,
+          color: 0xffffff,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+        });
+        const halo = new THREE.Sprite(spriteMat);
+        halo.scale.set(node.radius * 5.2, node.radius * 5.2, 1);
+        group.add(halo);
+      } else if (node.style === 'bright') {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0xffffff,
+          emissive: 0xe2e8f0,
+          emissiveIntensity: 0.32,
+          roughness: 0.18,
+          metalness: 0.05,
+        });
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(node.radius, 32, 32),
+          mat
+        );
+        mesh.userData = { node };
+        group.add(mesh);
+        hitMeshes.push(mesh);
+
+        const halo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: glowTexture,
+            color: 0xffffff,
+            transparent: true,
+            opacity: 0.45,
+            depthWrite: false,
+          })
+        );
+        halo.scale.set(node.radius * 4.2, node.radius * 4.2, 1);
+        group.add(halo);
+      } else if (node.style === 'dotted') {
+        const dotted = createDottedSphere(node.radius);
+        group.add(dotted);
+        // Invisible hit sphere for smooth picking
+        const hitMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(node.radius * 1.15, 16, 16),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        hitMesh.userData = { node };
+        group.add(hitMesh);
+        hitMeshes.push(hitMesh);
+      } else {
+        const mat = new THREE.MeshStandardMaterial({
+          color: 0x71717a,
+          roughness: 0.45,
+          metalness: 0.12,
+          transparent: true,
+          opacity: 0.82,
+        });
+        const mesh = new THREE.Mesh(
+          new THREE.SphereGeometry(node.radius, 28, 28),
+          mat
+        );
+        mesh.userData = { node };
+        group.add(mesh);
+        hitMeshes.push(mesh);
+      }
+
+      rootGroup.add(group);
+      nodeGroups.set(node.id, group);
+    });
+
+    // Build 3D edge lines (solid white for strong links, dashed for secondary)
+    const maxWeight = Math.max(
+      ...graphData.edges.map((e) => Math.abs(e.weight || 0)),
+      0.001
+    );
+    const edgeObjects: Array<{
+      line: THREE.Line;
+      source: string;
+      target: string;
+      baseOpacity: number;
+    }> = [];
+
+    graphData.edges.forEach((edge) => {
+      const src = graphData.nodeMap.get(edge.source);
+      const tgt = graphData.nodeMap.get(edge.target);
+      if (!src || !tgt) return;
+
+      const geom = new THREE.BufferGeometry().setFromPoints([
+        src.position.clone(),
+        tgt.position.clone(),
+      ]);
+      const norm = Math.abs(edge.weight || 0) / maxWeight;
+      const isStrong = norm >= 0.42;
+
+      const mat = isStrong
+        ? new THREE.LineBasicMaterial({
+            color: 0xf4f4f5,
+            transparent: true,
+            opacity: 0.78,
+          })
+        : new THREE.LineDashedMaterial({
+            color: 0xa1a1aa,
+            dashSize: 0.14,
+            gapSize: 0.12,
+            transparent: true,
+            opacity: 0.42,
+          });
+
+      const line = new THREE.Line(geom, mat);
+      if (!isStrong) line.computeLineDistances();
+      rootGroup.add(line);
+      edgeObjects.push({
+        line,
+        source: edge.source,
+        target: edge.target,
+        baseOpacity: isStrong ? 0.78 : 0.42,
+      });
+    });
+
+    // Interaction state (drag orbit + wheel zoom + hover/click raycast)
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2(-99, -99);
+    let isDragging = false;
+    let movedDuringDrag = false;
+    let prevX = 0;
+    let prevY = 0;
+    let currentHover: string | null = null;
+
+    resetTriggerRef.current = () => {
+      spherical = { theta: 0.45, phi: 1.25, radius: 13.5 };
+      updateCameraPos();
+    };
+
+    const onPointerDown = (e: PointerEvent) => {
+      isDragging = true;
+      movedDuringDrag = false;
+      prevX = e.clientX;
+      prevY = e.clientY;
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+
+      if (isDragging) {
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        if (Math.abs(dx) > 2 || Math.abs(dy) > 2) movedDuringDrag = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        spherical.theta -= dx * 0.006;
+        spherical.phi = Math.max(
+          0.25,
+          Math.min(Math.PI - 0.25, spherical.phi - dy * 0.006)
+        );
+        updateCameraPos();
+        return;
+      }
+
+      raycaster.setFromCamera(pointer, camera);
+      const hits = raycaster.intersectObjects(hitMeshes, false);
+      const hitNode = hits[0]?.object?.userData?.node as
+        | OrbitalNodeData
+        | undefined;
+      const nextId = hitNode?.id ?? null;
+      if (nextId !== currentHover) {
+        currentHover = nextId;
+        setHoveredNode(nextId);
+        renderer.domElement.style.cursor = nextId ? 'pointer' : 'grab';
+      }
+    };
+
+    const onPointerUp = () => {
+      if (!movedDuringDrag) {
+        raycaster.setFromCamera(pointer, camera);
+        const hits = raycaster.intersectObjects(hitMeshes, false);
+        const hitNode = hits[0]?.object?.userData?.node as
+          | OrbitalNodeData
+          | undefined;
+        if (hitNode) {
+          onSelect({
+            id: hitNode.id,
+            label: hitNode.label,
+            type: hitNode.type,
+            score: hitNode.score,
+          });
+        }
+      }
+      isDragging = false;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      spherical.radius = Math.max(
+        6.5,
+        Math.min(22, spherical.radius + e.deltaY * 0.01)
+      );
+      updateCameraPos();
+    };
+
+    const dom = renderer.domElement;
+    dom.style.cursor = 'grab';
+    dom.addEventListener('pointerdown', onPointerDown);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    dom.addEventListener('wheel', onWheel, { passive: false });
+
+    const onResize = () => {
+      if (!container) return;
+      const w = container.clientWidth || 960;
+      const h = container.clientHeight || 540;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    };
+    window.addEventListener('resize', onResize);
+
+    let animId = 0;
+    const tempVec = new THREE.Vector3();
+
+    const animate = () => {
+      animId = requestAnimationFrame(animate);
+
+      if (!isDragging && !currentHover) {
+        spherical.theta += 0.0014;
+        updateCameraPos();
+      }
+
+      const activeFocus = currentHover ?? selectedIdRef.current;
+
+      // Update edge opacities based on active node
+      edgeObjects.forEach((eo) => {
+        const mat = eo.line.material as THREE.Material;
+        if (!activeFocus) {
+          mat.opacity = eo.baseOpacity;
+        } else if (eo.source === activeFocus || eo.target === activeFocus) {
+          mat.opacity = 1;
+        } else {
+          mat.opacity = 0.1;
+        }
+      });
+
+      // Project 3D node positions to 2D floating labels
+      const w = container.clientWidth || 960;
+      const h = container.clientHeight || 540;
+      graphData.nodes.forEach((node) => {
+        const labelEl = labelsRef.current.get(node.id);
+        if (!labelEl) return;
+        tempVec.copy(node.position).project(camera);
+        if (tempVec.z > 1) {
+          labelEl.style.opacity = '0';
+          return;
+        }
+        const x = (tempVec.x * 0.5 + 0.5) * w;
+        const y = (-tempVec.y * 0.5 + 0.5) * h;
+        const dist = camera.position.distanceTo(node.position);
+        const depthFade = Math.max(0.35, Math.min(1, 1.35 - dist / 22));
+        const isActive = activeFocus === node.id;
+        labelEl.style.transform = `translate3d(${x + 10}px, ${y - 10}px, 0)`;
+        labelEl.style.opacity = activeFocus
+          ? isActive
+            ? '1'
+            : '0.28'
+          : `${depthFade}`;
+      });
+
+      renderer.render(scene, camera);
+    };
+    animate();
+
+    return () => {
+      cancelAnimationFrame(animId);
+      dom.removeEventListener('pointerdown', onPointerDown);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+      dom.removeEventListener('wheel', onWheel);
+      window.removeEventListener('resize', onResize);
+      glowTexture.dispose();
+      renderer.dispose();
+      if (dom.parentNode === container) container.removeChild(dom);
+    };
+  }, [graphData, onSelect]);
 
   return (
     <div
-      ref={containerRef}
-      className="h-[540px] w-full rounded-2xl border border-white/[0.10] bg-[#040406]"
-    />
+      className="relative h-[560px] w-full overflow-hidden rounded-2xl border border-white/[0.10]"
+      style={{
+        background:
+          'radial-gradient(circle at 50% 48%, #0E1522 0%, #05070B 52%, #000000 100%)',
+      }}
+    >
+      <div ref={mountRef} className="h-full w-full" />
+
+      {/* Projected 3D-to-2D Floating Node Labels */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        {graphData.nodes.map((node) => {
+          const isHighlighted =
+            hoveredNode === node.id || selectedId === node.id;
+          return (
+            <div
+              key={node.id}
+              ref={(el) => {
+                if (el) labelsRef.current.set(node.id, el);
+                else labelsRef.current.delete(node.id);
+              }}
+              className={`absolute left-0 top-0 select-none whitespace-nowrap transition-colors ${
+                isHighlighted
+                  ? 'rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-black shadow-lg'
+                  : node.style === 'core'
+                  ? 'text-xs font-semibold tracking-tight text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]'
+                  : 'text-[11px] font-medium text-zinc-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]'
+              }`}
+            >
+              {node.label}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Minimal HUD Controls */}
+      <div className="pointer-events-none absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-[11px] font-mono-tech text-zinc-500">
+        <span>Drag to orbit · Scroll to zoom · Click sphere to inspect</span>
+        <button
+          type="button"
+          onClick={() => resetTriggerRef.current?.()}
+          className="pointer-events-auto rounded-full border border-white/[0.14] bg-black/75 px-3 py-1 text-zinc-300 transition-colors hover:bg-white hover:text-black"
+        >
+          Reset View
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -788,7 +1271,11 @@ export function PathwayNetwork({ explain, loading }: Props) {
             onHover={setHoveredId}
           />
         ) : (
-          <CytoscapeEvidenceCanvas explain={explain} onSelect={setSelectedNode} />
+          <OrbitalNetworkGraph
+            explain={explain}
+            selectedId={selectedNode?.id ?? null}
+            onSelect={setSelectedNode}
+          />
         )}
 
         {/* Selected Node Detail Strip */}
