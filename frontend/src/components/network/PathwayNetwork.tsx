@@ -9,6 +9,7 @@ import {
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
+  Cell,
 } from 'recharts';
 
 interface Props {
@@ -1143,6 +1144,8 @@ function OrbitalNetworkGraph({
 export function PathwayNetwork({ explain, loading }: Props) {
   const [viewMode, setViewMode] = useState<'workflow' | 'graph'>('workflow');
   const [selectedNode, setSelectedNode] = useState<SelectedNodeInfo | null>(null);
+  const [hoveredPathwayIdx, setHoveredPathwayIdx] = useState<number | null>(null);
+  const [hoveredGeneIdx, setHoveredGeneIdx] = useState<number | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1365,6 +1368,14 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   barGap={4}
                   barCategoryGap="24%"
                   margin={{ top: 4, right: 20, left: 4, bottom: 8 }}
+                  onMouseMove={(state) => {
+                    const idx =
+                      typeof state?.activeTooltipIndex === 'number'
+                        ? state.activeTooltipIndex
+                        : null;
+                    setHoveredPathwayIdx(idx);
+                  }}
+                  onMouseLeave={() => setHoveredPathwayIdx(null)}
                 >
                   <CartesianGrid
                     horizontal={false}
@@ -1387,7 +1398,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.06)', rx: 10, ry: 10 }}
+                    cursor={false}
                     content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null;
                       return (
@@ -1424,14 +1435,40 @@ export function PathwayNetwork({ explain, loading }: Props) {
                     fill="#5B5CEB"
                     radius={[6, 6, 6, 6]}
                     barSize={11}
-                  />
+                  >
+                    {pathwayData.map((entry, idx) => {
+                      const dimmed =
+                        hoveredPathwayIdx !== null && hoveredPathwayIdx !== idx;
+                      return (
+                        <Cell
+                          key={entry.name}
+                          fill={dimmed ? '#3F3F46' : '#5B5CEB'}
+                          fillOpacity={dimmed ? 0.35 : 1}
+                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
+                        />
+                      );
+                    })}
+                  </Bar>
                   <Bar
                     dataKey="secondary"
                     name="Linked Gene Flow"
                     fill="#93B4E8"
                     radius={[6, 6, 6, 6]}
                     barSize={11}
-                  />
+                  >
+                    {pathwayData.map((entry, idx) => {
+                      const dimmed =
+                        hoveredPathwayIdx !== null && hoveredPathwayIdx !== idx;
+                      return (
+                        <Cell
+                          key={entry.name}
+                          fill={dimmed ? '#52525B' : '#93B4E8'}
+                          fillOpacity={dimmed ? 0.3 : 1}
+                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
+                        />
+                      );
+                    })}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1465,6 +1502,14 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   barGap={4}
                   barCategoryGap="24%"
                   margin={{ top: 4, right: 20, left: 4, bottom: 8 }}
+                  onMouseMove={(state) => {
+                    const idx =
+                      typeof state?.activeTooltipIndex === 'number'
+                        ? state.activeTooltipIndex
+                        : null;
+                    setHoveredGeneIdx(idx);
+                  }}
+                  onMouseLeave={() => setHoveredGeneIdx(null)}
                 >
                   <CartesianGrid
                     horizontal={false}
@@ -1487,7 +1532,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.06)', rx: 10, ry: 10 }}
+                    cursor={false}
                     content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null;
                       return (
@@ -1524,14 +1569,40 @@ export function PathwayNetwork({ explain, loading }: Props) {
                     fill="#5B5CEB"
                     radius={[6, 6, 6, 6]}
                     barSize={11}
-                  />
+                  >
+                    {geneData.map((entry, idx) => {
+                      const dimmed =
+                        hoveredGeneIdx !== null && hoveredGeneIdx !== idx;
+                      return (
+                        <Cell
+                          key={entry.name}
+                          fill={dimmed ? '#3F3F46' : '#5B5CEB'}
+                          fillOpacity={dimmed ? 0.35 : 1}
+                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
+                        />
+                      );
+                    })}
+                  </Bar>
                   <Bar
                     dataKey="secondary"
                     name="Pathway Flow"
                     fill="#93B4E8"
                     radius={[6, 6, 6, 6]}
                     barSize={11}
-                  />
+                  >
+                    {geneData.map((entry, idx) => {
+                      const dimmed =
+                        hoveredGeneIdx !== null && hoveredGeneIdx !== idx;
+                      return (
+                        <Cell
+                          key={entry.name}
+                          fill={dimmed ? '#52525B' : '#93B4E8'}
+                          fillOpacity={dimmed ? 0.3 : 1}
+                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
+                        />
+                      );
+                    })}
+                  </Bar>
                 </BarChart>
               </ResponsiveContainer>
             </div>
