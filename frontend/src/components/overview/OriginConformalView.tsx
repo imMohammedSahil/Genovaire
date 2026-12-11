@@ -7,11 +7,6 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
-  PolarAngleAxis,
-  PolarGrid,
-  PolarRadiusAxis,
-  Radar,
-  RadarChart,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -566,75 +561,13 @@ export function OriginConformalView({
           </div>
 
           <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:items-center md:gap-12">
-            {/* Left: Enhanced Circular Radar */}
-            <div className="h-[320px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <RadarChart cx="50%" cy="50%" outerRadius="74%" data={radarData}>
-                  <defs>
-                    <radialGradient id="radarPrimaryFill" cx="50%" cy="50%" r="50%">
-                      <stop offset="0%" stopColor={confStyle.hex} stopOpacity={0.08} />
-                      <stop offset="100%" stopColor={confStyle.hex} stopOpacity={0.34} />
-                    </radialGradient>
-                  </defs>
-                  <PolarGrid
-                    gridType="circle"
-                    stroke="rgba(255,255,255,0.12)"
-                    radialLines={true}
-                  />
-                  <PolarAngleAxis
-                    dataKey="axis"
-                    tick={{ fill: '#E4E4E7', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                  />
-                  <PolarRadiusAxis
-                    angle={90}
-                    domain={[0, 100]}
-                    ticks={[25, 50, 75, 100]}
-                    tick={{ fill: '#52525B', fontSize: 9, fontFamily: 'JetBrains Mono, monospace' }}
-                    axisLine={false}
-                  />
-                  <Radar
-                    name={topCode}
-                    dataKey="primary"
-                    stroke={confStyle.hex}
-                    fill="url(#radarPrimaryFill)"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: '#000000', stroke: confStyle.hex, strokeWidth: 2 }}
-                    activeDot={{ r: 6, fill: confStyle.hex, stroke: '#FFFFFF', strokeWidth: 2 }}
-                  />
-                  <Radar
-                    name={secondCode}
-                    dataKey="secondary"
-                    stroke="#A1A1AA"
-                    fill="#A1A1AA"
-                    fillOpacity={0.08}
-                    strokeDasharray="4 4"
-                    strokeWidth={1.75}
-                    dot={{ r: 3, fill: '#000000', stroke: '#A1A1AA', strokeWidth: 1.5 }}
-                  />
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null;
-                      const row = payload[0].payload as {
-                        axis: string;
-                        primary: number;
-                        secondary: number;
-                      };
-                      return (
-                        <div className="rounded-xl border border-white/[0.15] bg-[#111114] px-3 py-2 text-xs shadow-xl">
-                          <div className="font-semibold text-white">{row.axis}</div>
-                          <div className="mt-1 font-mono-tech text-[11px]" style={{ color: confStyle.hex }}>
-                            {topCode}: {row.primary}%
-                          </div>
-                          <div className="font-mono-tech text-[11px] text-zinc-400">
-                            {secondCode}: {row.secondary}%
-                          </div>
-                        </div>
-                      );
-                    }}
-                  />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
+            {/* Left: Smooth Organic Polar Spline Radar */}
+            <SmoothPolarRadar
+              data={radarData}
+              primaryCode={topCode}
+              secondaryCode={secondCode}
+              accentHex={confStyle.hex}
+            />
 
             {/* Right: Head-to-Head Axis Breakdown */}
             <div className="mx-auto w-full max-w-xl space-y-5">
@@ -1890,6 +1823,246 @@ function PathwayAlluvialFlow({
           })}
         </g>
       </svg>
+    </div>
+  );
+}
+
+
+interface RadarAxisDatum {
+  axis: string;
+  primary: number;
+  secondary: number;
+}
+
+function SmoothPolarRadar({
+  data,
+  primaryCode,
+  secondaryCode,
+  accentHex,
+}: {
+  data: RadarAxisDatum[];
+  primaryCode: string;
+  secondaryCode: string;
+  accentHex: string;
+}) {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
+  const size = 340;
+  const cx = size / 2;
+  const cy = size / 2;
+  const maxR = 112;
+  const rings = [25, 50, 75, 100];
+  const n = data.length || 1;
+
+  const angleFor = (idx: number) => (idx / n) * Math.PI * 2;
+  const radiusFor = (val: number) => (Math.max(0, Math.min(100, val)) / 100) * maxR;
+
+  const splineGenerator = d3
+    .lineRadial<[number, number]>()
+    .angle((d) => d[0])
+    .radius((d) => d[1])
+    .curve(d3.curveCatmullRomClosed.alpha(0.5));
+
+  const primaryPoints: [number, number][] = data.map((d, idx) => [
+    angleFor(idx),
+    radiusFor(d.primary),
+  ]);
+  const secondaryPoints: [number, number][] = data.map((d, idx) => [
+    angleFor(idx),
+    radiusFor(d.secondary),
+  ]);
+
+  const primaryPath = splineGenerator(primaryPoints) ?? '';
+  const secondaryPath = splineGenerator(secondaryPoints) ?? '';
+
+  // Diagonal angle for concentric scale labels (between axis 1 and 2, bottom-right)
+  const scaleAngle = (3 / 4) * Math.PI;
+  const hoveredDatum = hoveredIdx !== null ? data[hoveredIdx] : null;
+
+  return (
+    <div className="relative flex h-[340px] w-full items-center justify-center">
+      <svg
+        viewBox={`0 0 ${size} ${size}`}
+        className="h-full w-full max-w-[360px] overflow-visible"
+      >
+        <defs>
+          <linearGradient id="smoothRadarFill" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={accentHex} stopOpacity={0.14} />
+            <stop offset="100%" stopColor={accentHex} stopOpacity={0.42} />
+          </linearGradient>
+          <linearGradient id="smoothRadarStroke" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={accentHex} stopOpacity={0.45} />
+            <stop offset="100%" stopColor={accentHex} stopOpacity={1} />
+          </linearGradient>
+        </defs>
+
+        <g transform={`translate(${cx}, ${cy})`}>
+          {/* Outer subtle polar disc */}
+          <circle
+            cx={0}
+            cy={0}
+            r={maxR}
+            fill="rgba(255,255,255,0.025)"
+            stroke="rgba(255,255,255,0.12)"
+            strokeWidth={1}
+          />
+
+          {/* Inner concentric rings */}
+          {rings.slice(0, -1).map((tick) => (
+            <circle
+              key={tick}
+              cx={0}
+              cy={0}
+              r={(tick / 100) * maxR}
+              fill="none"
+              stroke="rgba(255,255,255,0.08)"
+              strokeWidth={1}
+            />
+          ))}
+
+          {/* Scale numbers tucked along diagonal */}
+          {rings.map((tick) => {
+            const r = (tick / 100) * maxR;
+            const lx = Math.sin(scaleAngle) * r;
+            const ly = -Math.cos(scaleAngle) * r;
+            return (
+              <text
+                key={`scale-${tick}`}
+                x={lx + 4}
+                y={ly + 3}
+                fill="#52525B"
+                fontSize={9}
+                fontFamily="JetBrains Mono, monospace"
+              >
+                {tick}
+              </text>
+            );
+          })}
+
+          {/* Radial spokes + outer tip dots + labels */}
+          {data.map((d, idx) => {
+            const theta = angleFor(idx);
+            const sx = Math.sin(theta) * maxR;
+            const sy = -Math.cos(theta) * maxR;
+            const lx = Math.sin(theta) * (maxR + 22);
+            const ly = -Math.cos(theta) * (maxR + 22);
+            const isHovered = hoveredIdx === idx;
+
+            const anchor =
+              Math.abs(Math.sin(theta)) < 0.2
+                ? 'middle'
+                : Math.sin(theta) > 0
+                ? 'start'
+                : 'end';
+
+            return (
+              <g
+                key={d.axis}
+                className="cursor-pointer"
+                onMouseEnter={() => setHoveredIdx(idx)}
+                onMouseLeave={() => setHoveredIdx(null)}
+              >
+                <line
+                  x1={0}
+                  y1={0}
+                  x2={sx}
+                  y2={sy}
+                  stroke={
+                    isHovered ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.10)'
+                  }
+                  strokeWidth={isHovered ? 1.5 : 1}
+                />
+                {/* Outer spoke tip dot */}
+                <circle
+                  cx={sx}
+                  cy={sy}
+                  r={isHovered ? 4.5 : 3.2}
+                  fill={accentHex}
+                  opacity={isHovered ? 1 : 0.85}
+                />
+                <text
+                  x={lx}
+                  y={ly + 3}
+                  textAnchor={anchor}
+                  fill={isHovered ? '#FFFFFF' : '#A1A1AA'}
+                  fontSize={11}
+                  fontWeight={isHovered ? 600 : 500}
+                  fontFamily="JetBrains Mono, monospace"
+                >
+                  {d.axis}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* #2 Secondary smooth organic curve */}
+          <path
+            d={secondaryPath}
+            fill="rgba(161,161,170,0.06)"
+            stroke="#71717A"
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+            className="pointer-events-none"
+          />
+
+          {/* #1 Primary smooth organic curve */}
+          <path
+            d={primaryPath}
+            fill="url(#smoothRadarFill)"
+            stroke="url(#smoothRadarStroke)"
+            strokeWidth={2.5}
+            className="pointer-events-none"
+          />
+
+          {/* Hovered axis value markers on the curves */}
+          {hoveredIdx !== null && (
+            <>
+              <circle
+                cx={
+                  Math.sin(angleFor(hoveredIdx)) *
+                  radiusFor(data[hoveredIdx].secondary)
+                }
+                cy={
+                  -Math.cos(angleFor(hoveredIdx)) *
+                  radiusFor(data[hoveredIdx].secondary)
+                }
+                r={3.5}
+                fill="#000000"
+                stroke="#A1A1AA"
+                strokeWidth={1.75}
+                className="pointer-events-none"
+              />
+              <circle
+                cx={
+                  Math.sin(angleFor(hoveredIdx)) *
+                  radiusFor(data[hoveredIdx].primary)
+                }
+                cy={
+                  -Math.cos(angleFor(hoveredIdx)) *
+                  radiusFor(data[hoveredIdx].primary)
+                }
+                r={4.5}
+                fill="#000000"
+                stroke={accentHex}
+                strokeWidth={2.25}
+                className="pointer-events-none"
+              />
+            </>
+          )}
+        </g>
+      </svg>
+
+      {hoveredDatum && (
+        <div className="pointer-events-none absolute top-2 right-2 rounded-xl border border-white/[0.14] bg-[#0B0B0E]/95 px-3 py-2 text-xs shadow-xl">
+          <div className="font-semibold text-white">{hoveredDatum.axis}</div>
+          <div className="mt-1 font-mono-tech text-[11px]" style={{ color: accentHex }}>
+            {primaryCode}: {hoveredDatum.primary}%
+          </div>
+          <div className="font-mono-tech text-[11px] text-zinc-400">
+            {secondaryCode}: {hoveredDatum.secondary}%
+          </div>
+        </div>
+      )}
     </div>
   );
 }
