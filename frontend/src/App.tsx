@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
+import { Monitor, Smartphone } from 'lucide-react';
 import {
   api,
   DemoSingleBiopsy,
@@ -79,6 +80,7 @@ export default function App() {
   const [benchmarkSummary, setBenchmarkSummary] = useState<Record<string, unknown> | null>(null);
   const [serverInput, setServerInput] = useState<string>(() => getApiBase());
   const [serverSaved, setServerSaved] = useState<boolean>(false);
+  const [phonePreview, setPhonePreview] = useState<boolean>(false);
 
   useEffect(() => {
     (async () => {
@@ -172,7 +174,10 @@ export default function App() {
   return (
     <div className="min-h-screen bg-black text-[#F5F5F7] flex flex-col">
       {/* Floating Dark Capsule Top Navbar */}
-      <header className="sticky top-0 z-40 px-4 pt-3 pb-2 bg-gradient-to-b from-black via-black/85 to-transparent">
+      <header
+        className="sticky top-0 z-40 px-4 pb-2 bg-gradient-to-b from-black via-black/85 to-transparent"
+        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+      >
         <div className="mx-auto flex w-fit max-w-full items-center gap-2 sm:gap-5 rounded-full border border-white/[0.14] bg-[#111114]/95 p-1.5 pr-4 shadow-[0_12px_36px_rgba(0,0,0,0.85)] backdrop-blur-xl">
           {/* Left White Circle Brand Mark */}
           <button
@@ -267,8 +272,31 @@ export default function App() {
               );
             })}
           </nav>
+
+          {/* Desktop-only Phone View Preview Toggle */}
+          <button
+            type="button"
+            onClick={() => setPhonePreview((v) => !v)}
+            title="Toggle Mobile Phone Preview"
+            className={`hidden md:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+              phonePreview
+                ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
+                : 'border-white/[0.12] bg-white/[0.05] text-zinc-300 hover:bg-white hover:text-black'
+            }`}
+          >
+            {phonePreview ? <Monitor className="h-3.5 w-3.5" /> : <Smartphone className="h-3.5 w-3.5" />}
+            <span>{phonePreview ? 'Desktop View' : 'Phone View'}</span>
+          </button>
         </div>
       </header>
+
+      <div
+        className={
+          phonePreview
+            ? 'mx-auto my-3 flex w-[390px] max-w-full h-[780px] max-h-[84vh] flex-col overflow-y-auto overflow-x-hidden rounded-[40px] border-[10px] border-zinc-800 bg-black shadow-[0_24px_80px_rgba(0,0,0,0.95)] ring-1 ring-white/15'
+            : 'flex flex-1 flex-col'
+        }
+      >
 
       {/* Main Content */}
       {showSetup ? (
@@ -342,6 +370,7 @@ export default function App() {
               </section>
             </main>
       )}
+      </div>
           </div>
           );
 }

@@ -289,7 +289,7 @@ export function ClonalTree({ evolve, loading }: Props) {
             <svg
               viewBox={`0 0 ${treeGeometry.width} ${treeGeometry.height}`}
               preserveAspectRatio="xMidYMid meet"
-              className="mx-auto h-[calc(100vh-210px)] max-h-[680px] min-w-[760px] w-full select-none"
+              className="mx-auto h-auto w-full sm:h-[calc(100vh-210px)] max-h-[680px] select-none"
             >
               <defs>
                 <filter
@@ -774,7 +774,7 @@ export function ClonalTree({ evolve, loading }: Props) {
 
           return (
             <div className="overflow-x-auto">
-              <div className="min-w-[640px]">
+              <div className="w-full">
                 {/* Matrix Header */}
                 <div
                   className="grid items-center gap-3 border-b border-white/[0.08] pb-3 text-[11px] font-medium uppercase tracking-wider text-zinc-500"

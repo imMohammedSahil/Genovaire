@@ -583,7 +583,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         </div>
 
         {/* Full-bleed dark 3D viewport */}
-        <div className="relative h-[580px] sm:h-[640px] w-full overflow-hidden rounded-2xl border border-white/[0.10] bg-black">
+        <div className="relative h-[400px] sm:h-[640px] w-full overflow-hidden rounded-2xl border border-white/[0.10] bg-black">
           <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
 
           {/* Hovered anatomical structure indicator */}

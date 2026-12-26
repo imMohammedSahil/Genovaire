@@ -49,6 +49,8 @@ function PathwayWorkflowCanvas({
   onHover: (id: string | null) => void;
 }) {
   const activeId = hoveredId ?? selectedId;
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [canvasScale, setCanvasScale] = useState<number>(1);
 
   const { geneNodes, pathwayNodes, originNodes, edges } = useMemo(() => {
     const rawNodes = explain.cytoscape_nodes ?? [];
@@ -91,6 +93,19 @@ function PathwayWorkflowCanvas({
   const W = 1120;
   const H = 580;
   const cardW = 248;
+
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const update = () => {
+      const cw = el.clientWidth;
+      if (cw > 0) setCanvasScale(Math.min(1, cw / W));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   const colX = {
     gene: 32,
@@ -165,14 +180,23 @@ function PathwayWorkflowCanvas({
 
   return (
     <div
-      className="relative w-full overflow-x-auto rounded-2xl border border-white/[0.10] bg-[#040406]"
+      ref={wrapRef}
+      className="relative w-full overflow-hidden rounded-2xl border border-white/[0.10] bg-[#040406]"
       style={{
+        height: `${Math.round(H * canvasScale)}px`,
         backgroundImage:
           'radial-gradient(circle, rgba(255,255,255,0.11) 1px, transparent 1px)',
         backgroundSize: '20px 20px',
       }}
     >
-      <div className="relative min-w-[960px]" style={{ height: `${H}px` }}>
+      <div
+        className="relative origin-top-left"
+        style={{
+          width: `${W}px`,
+          height: `${H}px`,
+          transform: `scale(${canvasScale})`,
+        }}
+      >
         {/* Column stage pills */}
         <div className="pointer-events-none absolute top-3.5 left-8 right-8 flex justify-between font-mono-tech text-xs font-semibold uppercase tracking-[0.14em]">
           <span className="rounded-full border border-sky-400/35 bg-[#0A0D12]/90 px-3.5 py-1 text-sky-200 shadow-sm">
@@ -1170,7 +1194,7 @@ function OrbitalNetworkGraph({
 
   return (
     <div
-      className="relative h-[560px] w-full overflow-hidden rounded-2xl border border-white/[0.10]"
+      className="relative h-[380px] sm:h-[560px] w-full overflow-hidden rounded-2xl border border-white/[0.10]"
       style={{
         background:
           'radial-gradient(circle at 50% 48%, #0E1522 0%, #05070B 52%, #000000 100%)',
@@ -1856,7 +1880,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
               <div className="w-full overflow-x-auto">
                 <svg
                   viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                  className="h-auto min-w-[680px] w-full select-none"
+                  className="h-auto w-full select-none"
                 >
                   <defs>
                     <linearGradient

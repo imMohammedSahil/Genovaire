@@ -888,7 +888,7 @@ function BenchmarkCard({
 
       {/* Glowing Overlapping Gaussian Peaks Stage */}
       <div className="w-full overflow-x-auto">
-        <div className="min-w-[680px]">
+        <div className="w-full">
           <svg
             viewBox={`0 0 ${width} ${height}`}
             className="w-full select-none overflow-visible"
@@ -1600,7 +1600,7 @@ function PathwayAlluvialFlow({
     <div className="w-full overflow-x-auto">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full min-w-[760px] select-none overflow-visible"
+        className="w-full select-none overflow-visible"
         role="img"
         aria-label="Alluvial flow from mutated genes through cell pathways to predicted cancer origins"
       >
