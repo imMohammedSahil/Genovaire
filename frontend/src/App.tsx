@@ -6,7 +6,9 @@ import {
   EvolveRequest,
   EvolveResponse,
   ExplainResponse,
+  getApiBase,
   PredictResponse,
+  setApiBase,
 } from './api/client';
 import { TumorSampleSetup } from './components/sample/TumorSampleSetup';
 import { OriginConformalView } from './components/overview/OriginConformalView';
@@ -75,6 +77,8 @@ export default function App() {
   const [explainRes, setExplainRes] = useState<ExplainResponse | null>(null);
   const [evolveRes, setEvolveRes] = useState<EvolveResponse | null>(null);
   const [benchmarkSummary, setBenchmarkSummary] = useState<Record<string, unknown> | null>(null);
+  const [serverInput, setServerInput] = useState<string>(() => getApiBase());
+  const [serverSaved, setServerSaved] = useState<boolean>(false);
 
   useEffect(() => {
     (async () => {
@@ -149,6 +153,10 @@ export default function App() {
       setPredictRes(pred);
       setExplainRes(exp);
       setShowSetup(false);
+
+      if (!benchmarkSummary) {
+        api.benchmarkSummary().then(setBenchmarkSummary).catch(() => null);
+      }
 
       if (evolutionDemo && !evolveRes) {
         const evo = await api.evolve(evolutionDemo);
@@ -286,6 +294,31 @@ export default function App() {
               hasResults={Boolean(predictRes)}
               onViewResults={() => setShowSetup(false)}
             />
+            <div className="mx-auto mt-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-2.5 text-xs text-zinc-400">
+              <span className="font-mono-tech text-[11px] text-zinc-500">Backend API:</span>
+              <input
+                type="text"
+                value={serverInput}
+                onChange={(e) => {
+                  setServerInput(e.target.value);
+                  setServerSaved(false);
+                }}
+                placeholder="http://10.248.221.181:8000/api/v1"
+                className="min-w-[200px] flex-1 rounded-lg border border-white/[0.1] bg-black/50 px-2.5 py-1 font-mono-tech text-[11px] text-zinc-200 outline-none focus:border-white/30"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setApiBase(serverInput);
+                  setServerInput(getApiBase());
+                  setServerSaved(true);
+                  window.location.reload();
+                }}
+                className="rounded-lg border border-white/[0.14] bg-white/10 px-3 py-1 font-medium text-white transition-colors hover:bg-white hover:text-black cursor-pointer"
+              >
+                {serverSaved ? 'Saved' : 'Save & Connect'}
+              </button>
+            </div>
           </main>
       ) : (
         <main className="mx-auto flex w-full max-w-[1540px] flex-1 flex-col px-4 py-6 pb-28 sm:px-8">

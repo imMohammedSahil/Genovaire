@@ -187,138 +187,111 @@ export function OriginConformalView({
 
   return (
     <div className="space-y-2 pb-12">
-      {/* Coverage / Uncertainty Notice */}
-      {(predictRes.abstain || predictRes.low_panel_coverage) && (
-        <div
-          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border px-5 py-3.5 text-xs ${
-            predictRes.abstain
-              ? 'border-red-500/30 bg-red-500/[0.06] text-red-300'
-              : 'border-amber-500/30 bg-amber-500/[0.06] text-amber-300'
-          }`}
-        >
-          <div className="flex items-center gap-3">
-            <span
-              className={`h-2 w-2 shrink-0 rounded-full ${
-                predictRes.abstain ? 'bg-red-400' : 'bg-amber-400'
-              }`}
-            />
-            <div>
-              <span className="font-semibold">
-                {predictRes.abstain ? 'Uncertain Match' : 'Limited Gene Panel'}
-              </span>
-              <span className="ml-2 text-zinc-200">
-                {predictRes.abstain
-                  ? 'These mutations match more than one cancer type. Check the safe shortlist below.'
-                  : `Only ${pctCompleteness}% of reference genes were tested, so confidence is lower.`}
-              </span>
-            </div>
-          </div>
-          <span className="shrink-0 rounded-full border border-white/[0.15] bg-black/50 px-2.5 py-0.5 font-mono-tech text-[11px] text-zinc-200">
-            {pctCompleteness}% tested
-          </span>
-        </div>
-      )}
-
-      {/* 01 · Origin Telemetry & Confidence Dial */}
-      <section className="px-4 py-8 sm:px-8 sm:py-10">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
-                01
-              </span>
-              <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                Most Likely Cancer Origin
-              </h2>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-8 md:flex-row md:items-center">
-            <NightingalePetalChart items={petalItems} />
-
-            <div className="min-w-0 space-y-4">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h3 className="text-xl sm:text-2xl font-medium tracking-tight text-zinc-100">
-                  {getCancerLabel(predictRes.top_prediction)}
-                </h3>
-                <span className="rounded-md border border-white/[0.12] bg-white/[0.04] px-2.5 py-0.5 font-mono-tech text-xs font-medium text-zinc-300">
-                  {predictRes.top_prediction}
+      {/* 01 & 02 · Origin Telemetry + Key Sample Metrics (Side-by-Side) */}
+      <section className="px-4 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+          {/* Left: 01 · Most Likely Cancer Origin */}
+          <div className="lg:col-span-6">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
+                  01
                 </span>
+                <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                  Most Likely Cancer Origin
+                </h2>
               </div>
+            </div>
 
-              <div className="flex flex-wrap gap-6 pt-1 text-xs">
-                <div className="flex items-center gap-2 text-zinc-300">
-                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: confStyle.hex }} />
-                  <span>Top Match:</span>
-                  <span className="font-mono-tech font-semibold text-white">{topPctNum}%</span>
+            <div className="flex flex-col gap-8 sm:flex-row sm:items-center">
+              <NightingalePetalChart items={petalItems} />
+
+              <div className="min-w-0 space-y-5">
+                <div className="flex flex-wrap items-center gap-3">
+                  <h3 className="text-2xl sm:text-3xl font-medium tracking-tight text-zinc-100">
+                    {getCancerLabel(predictRes.top_prediction)}
+                  </h3>
+                  <span className="rounded-md border border-white/[0.12] bg-white/[0.04] px-3 py-1 font-mono-tech text-xs font-medium text-zinc-300">
+                    {predictRes.top_prediction}
+                  </span>
                 </div>
-                <div className="flex items-center gap-2 text-zinc-300">
-                  <span className="h-2 w-2 rounded-full bg-zinc-200" />
-                  <span>Signal Clarity:</span>
-                  <span className="font-mono-tech font-semibold text-white">{clarityPct}%</span>
-                </div>
-                <div className="flex items-center gap-2 text-zinc-300">
-                  <span className="h-2 w-2 rounded-full bg-sky-400" />
-                  <span>Genes Tested:</span>
-                  <span className="font-mono-tech font-semibold text-white">{pctCompleteness}%</span>
+
+                <div className="flex flex-col gap-3 pt-1 text-sm">
+                  <div className="flex items-center gap-2 text-zinc-300">
+                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: confStyle.hex }} />
+                    <span>Top Match:</span>
+                    <span className="font-mono-tech font-semibold text-white">{topPctNum}%</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-zinc-300">
+                    <span className="h-2 w-2 rounded-full bg-zinc-200" />
+                    <span>Signal Clarity:</span>
+                    <span className="font-mono-tech font-semibold text-white">{clarityPct}%</span>
+                  </div>
+                  <div className="flex items-center gap-2 text-zinc-300">
+                    <span className="h-2 w-2 rounded-full bg-sky-400" />
+                    <span>Genes Tested:</span>
+                    <span className="font-mono-tech font-semibold text-white">{pctCompleteness}%</span>
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-      </section>
 
-      {/* 02 · Key Sample Metrics */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
-              02
-            </span>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-              Key Sample Metrics
-            </h2>
+          {/* Right: 02 · Key Sample Metrics */}
+          <div className="lg:col-span-6 lg:border-l lg:border-white/[0.08] lg:pl-10">
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
+                  02
+                </span>
+                <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+                  Key Sample Metrics
+                </h2>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-x-6 gap-y-8">
+              <MetricArcGauge
+                title="Safe Shortlist"
+                value={`${predictRes.conformal_set.length}`}
+                unit={predictRes.conformal_set.length === 1 ? 'origin' : 'origins'}
+                subtitle={`${targetCoverage}% guarantee`}
+                percent={Math.max(
+                  14,
+                  Math.min(100, Math.round((1 / Math.max(1, predictRes.conformal_set.length)) * 100))
+                )}
+                color="#34D399"
+              />
+              <MetricArcGauge
+                title="Signal Clarity"
+                value={`${clarityPct}%`}
+                subtitle={`entropy ${predictRes.entropy_ratio.toFixed(3)}`}
+                percent={clarityPct}
+                color="#38BDF8"
+              />
+              <MetricArcGauge
+                title="Genes Observed"
+                value={`${pctCompleteness}%`}
+                subtitle={`${predictRes.observed_genes_count}/${predictRes.total_canonical_genes} genes`}
+                percent={pctCompleteness}
+                color="#E4E4E7"
+              />
+              <MetricArcGauge
+                title="Inference Speed"
+                value={`${predictRes.inference_ms.toFixed(1)}`}
+                unit="ms"
+                subtitle={confStyle.label}
+                percent={Math.max(18, Math.min(100, Math.round(100 - (predictRes.inference_ms / 150) * 100)))}
+                color="#FBBF24"
+              />
+            </div>
           </div>
-        </div>
-
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-4">
-          <MetricArcGauge
-            title="Safe Shortlist"
-            value={`${predictRes.conformal_set.length}`}
-            unit={predictRes.conformal_set.length === 1 ? 'origin' : 'origins'}
-            subtitle={`${targetCoverage}% guarantee`}
-            percent={Math.max(
-              14,
-              Math.min(100, Math.round((1 / Math.max(1, predictRes.conformal_set.length)) * 100))
-            )}
-            color="#34D399"
-          />
-          <MetricArcGauge
-            title="Signal Clarity"
-            value={`${clarityPct}%`}
-            subtitle={`entropy ${predictRes.entropy_ratio.toFixed(3)}`}
-            percent={clarityPct}
-            color="#38BDF8"
-          />
-          <MetricArcGauge
-            title="Genes Observed"
-            value={`${pctCompleteness}%`}
-            subtitle={`${predictRes.observed_genes_count}/${predictRes.total_canonical_genes} genes`}
-            percent={pctCompleteness}
-            color="#E4E4E7"
-          />
-          <MetricArcGauge
-            title="Inference Speed"
-            value={`${predictRes.inference_ms.toFixed(1)}`}
-            unit="ms"
-            subtitle={confStyle.label}
-            percent={Math.max(18, Math.min(100, Math.round(100 - (predictRes.inference_ms / 150) * 100)))}
-            color="#FBBF24"
-          />
         </div>
       </section>
 
       {/* 03 · Safe Shortlist */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <section className="mt-40 border-t border-white/[0.08] px-3 py-4 sm:px-6 sm:py-5">
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
               03
@@ -339,8 +312,8 @@ export function OriginConformalView({
       </section>
 
       {/* 04 · Conformal Probability Curve + Cutoff Threshold */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
-          <div className="mb-6">
+      <section className="border-t border-white/[0.08] px-3 py-4 sm:px-6 sm:py-5">
+          <div className="mb-3">
             <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
               04
             </span>
@@ -349,7 +322,7 @@ export function OriginConformalView({
             </h2>
 
             {/* 3-stat summary row */}
-            <div className="mt-5 flex flex-wrap items-baseline gap-x-10 gap-y-3">
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-10 gap-y-2">
               <div>
                 <div className="text-xs text-zinc-400">Top Match</div>
                 <div className="mt-0.5 text-2xl font-bold tracking-tight text-white">
@@ -371,7 +344,7 @@ export function OriginConformalView({
             </div>
           </div>
 
-          <div className="h-[260px] w-full">
+          <div className="h-[195px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={curveData} margin={{ top: 28, right: 24, left: -8, bottom: 4 }}>
                 <defs>
@@ -1072,11 +1045,11 @@ interface PetalItem {
 function NightingalePetalChart({ items }: { items: PetalItem[] }) {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
 
-  const size = 320;
+  const size = 420;
   const cx = size / 2;
   const cy = size / 2;
-  const innerR = 28;
-  const outerR = 148;
+  const innerR = 36;
+  const outerR = 196;
   const n = Math.max(items.length, 1);
   const maxPct = Math.max(...items.map((d) => d.pct), 1);
 
@@ -1198,7 +1171,7 @@ function MetricArcGauge({
 
   return (
     <div className="flex flex-col items-center text-center">
-      <div className="relative h-[112px] w-[176px]">
+      <div className="relative h-[144px] w-[224px]">
         <svg viewBox="0 0 180 112" className="h-full w-full overflow-visible">
           <g transform="translate(90, 92)">
             {Array.from({ length: totalSegments }).map((_, idx) => {
@@ -1217,16 +1190,16 @@ function MetricArcGauge({
           </g>
         </svg>
         <div className="pointer-events-none absolute inset-x-0 bottom-1 flex items-baseline justify-center">
-          <span className="font-mono-tech text-2xl font-bold tabular-nums text-white">
+          <span className="font-mono-tech text-3xl font-bold tabular-nums text-white">
             {value}
           </span>
-          {unit && <span className="ml-1 text-xs font-normal text-zinc-400">{unit}</span>}
+          {unit && <span className="ml-1 text-sm font-normal text-zinc-400">{unit}</span>}
         </div>
       </div>
-      <div className="mt-1.5 text-[11px] font-medium uppercase tracking-wider text-zinc-300">
+      <div className="mt-2 text-xs font-medium uppercase tracking-wider text-zinc-300">
         {title}
       </div>
-      <div className="mt-0.5 text-[11px] text-zinc-500">{subtitle}</div>
+      <div className="mt-0.5 text-xs text-zinc-500">{subtitle}</div>
     </div>
   );
 }
@@ -1289,7 +1262,7 @@ function ShortlistWaffleMatrix({
     <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:items-center md:gap-12">
       {/* 10x10 Waffle Matrix */}
       <div className="flex justify-center">
-        <div className="grid w-fit shrink-0 grid-cols-10 gap-2">
+        <div className="grid w-fit shrink-0 grid-cols-10 gap-1.5">
           {cells.map((cell, idx) => {
             const isDimmed = hoveredCode !== null && hoveredCode !== cell.code;
             return (
@@ -1297,7 +1270,7 @@ function ShortlistWaffleMatrix({
                 key={idx}
                 onMouseEnter={() => setHoveredCode(cell.code)}
                 onMouseLeave={() => setHoveredCode(null)}
-                className="h-6 w-6 rounded-[6px] transition-opacity duration-150 cursor-pointer"
+                className="h-5 w-5 rounded-[5px] transition-opacity duration-150 cursor-pointer"
                 style={{
                   backgroundColor: cell.color,
                   opacity: isDimmed ? 0.22 : 1,

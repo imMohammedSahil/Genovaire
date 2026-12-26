@@ -262,8 +262,8 @@ export function ClonalTree({ evolve, loading }: Props) {
   return (
     <div className="space-y-6">
       {/* 01 · Luminous Clonal Evolution Tree */}
-      <section className="px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-8 flex items-start gap-4">
+      <section className="px-3 pt-20 pb-4 sm:px-6 sm:pt-24 sm:pb-4">
+        <div className="mb-2 flex items-start gap-4">
           <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
             01
           </span>
@@ -288,7 +288,8 @@ export function ClonalTree({ evolve, loading }: Props) {
           <div className="w-full overflow-x-auto">
             <svg
               viewBox={`0 0 ${treeGeometry.width} ${treeGeometry.height}`}
-              className="h-auto min-w-[760px] w-full select-none"
+              preserveAspectRatio="xMidYMid meet"
+              className="mx-auto h-[calc(100vh-210px)] max-h-[680px] min-w-[760px] w-full select-none"
             >
               <defs>
                 <filter

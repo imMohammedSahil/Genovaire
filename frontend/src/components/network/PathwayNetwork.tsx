@@ -202,18 +202,21 @@ function PathwayWorkflowCanvas({
               tgt.inX - dx
             } ${tgt.inY}, ${tgt.inX} ${tgt.inY}`;
 
-            const isHighlighted =
-              !activeId ||
-              edge.source === activeId ||
-              edge.target === activeId;
+            const isOutgoing = Boolean(activeId && edge.source === activeId);
+            const isIncoming = Boolean(activeId && edge.target === activeId);
+            const isHighlighted = !activeId || isOutgoing || isIncoming;
             const normW = Math.min(1, Math.abs(edge.weight || 0) / maxEdgeWeight);
 
             const originColor = originColorMap.get(edge.target);
-            const strokeColor = originColor
+            const strokeColor = activeId
+              ? isOutgoing
+                ? '#22C55E'
+                : isIncoming
+                ? '#EF4444'
+                : '#3F3F46'
+              : originColor
               ? originColor
-              : isHighlighted
-              ? '#E4E4E7'
-              : '#3F3F46';
+              : '#E4E4E7';
 
             return (
               <g
@@ -888,6 +891,7 @@ function OrbitalNetworkGraph({
       source: string;
       target: string;
       baseOpacity: number;
+      baseColor: number;
     }> = [];
 
     graphData.edges.forEach((edge) => {
@@ -924,6 +928,7 @@ function OrbitalNetworkGraph({
         source: edge.source,
         target: edge.target,
         baseOpacity: isStrong ? 0.78 : 0.42,
+        baseColor: isStrong ? 0xf4f4f5 : 0xa1a1aa,
       });
     });
 
@@ -1044,16 +1049,81 @@ function OrbitalNetworkGraph({
 
       const activeFocus = currentHover ?? selectedIdRef.current;
 
-      // Update edge opacities based on active node
+      // Update edge colors & opacities based on active node (Green = outgoing, Red = incoming)
+      const outgoingNeighbors = new Set<string>();
+      const incomingNeighbors = new Set<string>();
       edgeObjects.forEach((eo) => {
-        const mat = eo.line.material as THREE.Material;
+        const mat = eo.line.material as THREE.LineBasicMaterial | THREE.LineDashedMaterial;
         if (!activeFocus) {
+          mat.color.setHex(eo.baseColor);
           mat.opacity = eo.baseOpacity;
-        } else if (eo.source === activeFocus || eo.target === activeFocus) {
+        } else if (eo.source === activeFocus) {
+          mat.color.setHex(0x22c55e); // Emerald Green (outgoing)
           mat.opacity = 1;
+          outgoingNeighbors.add(eo.target);
+        } else if (eo.target === activeFocus) {
+          mat.color.setHex(0xef4444); // Coral Red (incoming)
+          mat.opacity = 1;
+          incomingNeighbors.add(eo.source);
         } else {
-          mat.opacity = 0.1;
+          mat.color.setHex(eo.baseColor);
+          mat.opacity = 0.08;
         }
+      });
+
+      // Tint node spheres & halos for selected/connected nodes
+      graphData.nodes.forEach((node) => {
+        const grp = nodeGroups.get(node.id);
+        if (!grp) return;
+        const isSelf = activeFocus === node.id;
+        const isOut = outgoingNeighbors.has(node.id);
+        const isIn = incomingNeighbors.has(node.id);
+
+        grp.children.forEach((child) => {
+          if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
+            if (!activeFocus) {
+              const baseHex = node.style === 'core' ? 0xf8fafc : node.style === 'bright' ? 0xffffff : 0x71717a;
+              const baseEmissive = node.style === 'core' ? 0xffffff : node.style === 'bright' ? 0xe2e8f0 : 0x000000;
+              child.material.color.setHex(baseHex);
+              child.material.emissive.setHex(baseEmissive);
+              child.material.emissiveIntensity = node.style === 'core' ? 0.25 : node.style === 'bright' ? 0.32 : 0;
+            } else if (isSelf) {
+              const selfHex = node.type === 'gene' ? 0xef4444 : 0x22c55e;
+              child.material.color.setHex(selfHex);
+              child.material.emissive.setHex(selfHex);
+              child.material.emissiveIntensity = 0.75;
+            } else if (isOut) {
+              child.material.color.setHex(0x22c55e);
+              child.material.emissive.setHex(0x22c55e);
+              child.material.emissiveIntensity = 0.55;
+            } else if (isIn) {
+              child.material.color.setHex(0xef4444);
+              child.material.emissive.setHex(0xef4444);
+              child.material.emissiveIntensity = 0.55;
+            } else {
+              child.material.color.setHex(0x3f3f46);
+              child.material.emissive.setHex(0x000000);
+              child.material.emissiveIntensity = 0;
+            }
+          } else if (child instanceof THREE.Sprite && child.material instanceof THREE.SpriteMaterial) {
+            if (!activeFocus) {
+              child.material.color.setHex(0xffffff);
+              child.material.opacity = node.style === 'core' ? 0.85 : 0.45;
+            } else if (isSelf) {
+              child.material.color.setHex(node.type === 'gene' ? 0xef4444 : 0x22c55e);
+              child.material.opacity = 0.95;
+            } else if (isOut) {
+              child.material.color.setHex(0x22c55e);
+              child.material.opacity = 0.75;
+            } else if (isIn) {
+              child.material.color.setHex(0xef4444);
+              child.material.opacity = 0.75;
+            } else {
+              child.material.color.setHex(0xffffff);
+              child.material.opacity = 0.08;
+            }
+          }
+        });
       });
 
       // Render 3D scene first so camera matrices are 100% synced before projecting 2D labels
@@ -1335,7 +1405,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
       </section>
 
       {/* 02 · Pathway & Gene Impact Comparison */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
+      <section className="min-h-[calc(100vh-5rem)] flex flex-col justify-center border-t border-white/[0.08] px-3 py-8 sm:px-6 sm:py-10">
         <div className="mb-8 flex items-start gap-4">
           <span className="mt-1 font-mono-tech text-xs text-zinc-500">02</span>
           <div>
@@ -1624,7 +1694,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
       </section>
 
       {/* 03 · Strongest Signal Links */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
+      <section className="mt-24 border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div className="flex items-start gap-4">
             <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">

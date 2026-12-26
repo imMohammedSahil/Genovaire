@@ -99,7 +99,8 @@ export interface EvolveResponse {
 
 export interface DemoSingleBiopsy {
   sample_id: string;
-  label: string;
+  label?: string;
+  description?: string;
   observed_site?: string;
   mutations: Record<string, number>;
   sequenced_genes?: string[] | null;
@@ -117,10 +118,38 @@ export interface HealthResponse {
   n_classes: number;
 }
 
-const API_BASE = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE || 'http://localhost:8000/api/v1';
+const API_STORAGE_KEY = 'genovaire_api_base';
+const DEFAULT_NATIVE_API_BASE = 'http://10.248.221.181:8000/api/v1';
+
+function isCapacitorNative(): boolean {
+  if (typeof window === 'undefined') return false;
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor;
+  return Boolean(cap?.isNativePlatform?.());
+}
+
+export function getApiBase(): string {
+  if (typeof window !== 'undefined') {
+    const saved = window.localStorage.getItem(API_STORAGE_KEY)?.trim();
+    if (saved) return saved.replace(/\/+$/, '');
+  }
+  const envBase = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_BASE;
+  if (envBase) return envBase.replace(/\/+$/, '');
+  return isCapacitorNative() ? DEFAULT_NATIVE_API_BASE : '/api/v1';
+}
+
+export function setApiBase(url: string): void {
+  if (typeof window === 'undefined') return;
+  const cleaned = url.trim().replace(/\/+$/, '');
+  if (!cleaned) {
+    window.localStorage.removeItem(API_STORAGE_KEY);
+  } else {
+    const normalized = cleaned.endsWith('/api/v1') ? cleaned : `${cleaned}/api/v1`;
+    window.localStorage.setItem(API_STORAGE_KEY, normalized);
+  }
+}
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${getApiBase()}${path}`, {
     headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
     ...init,
   });
