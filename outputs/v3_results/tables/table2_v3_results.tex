@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\caption{Genovaire v3 5-Fold Patient-Level CV with Rich Zero-Leakage Multimodal Features (MSK-IMPACT 2017, $n=10{,}376$, 28 classes).}
+\label{tab:v3_cv}
+\begin{tabular}{lcccc}
+\hline
+\textbf{Model} & \textbf{Top-1} & \textbf{Top-3} & \textbf{Macro-F1} & \textbf{AUROC} \\
+\hline
+LightGBM\_v3\_genomic\_only & $0.6661 \pm 0.0051$ & $0.8219 \pm 0.0032$ & $0.5344 \pm 0.0105$ & $0.9439 \pm 0.0007$ \\
+LightGBM\_v3\_plus\_sex & $0.6819 \pm 0.0037$ & $0.8368 \pm 0.0017$ & $0.5444 \pm 0.0064$ & $0.9504 \pm 0.0015$ \\
+XGBoost\_v3\_plus\_sex & $0.6788 \pm 0.0076$ & $0.8368 \pm 0.0033$ & $0.5443 \pm 0.0143$ & $0.9536 \pm 0.0008$ \\
+MAPNet\_v21\_exp\_logit\_adj & $0.5060 \pm 0.0156$ & $0.6897 \pm 0.0106$ & $0.3237 \pm 0.0176$ & $0.8894 \pm 0.0061$ \\
+Ensemble\_v3 & $0.6824 \pm 0.0037$ & $0.8416 \pm 0.0036$ & $0.5392 \pm 0.0082$ & $0.9531 \pm 0.0025$ \\
+\hline
+\end{tabular}
+\end{table}

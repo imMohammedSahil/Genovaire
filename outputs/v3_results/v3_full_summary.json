@@ -1,0 +1,365 @@
+{
+  "n_features_genomic_only": 1092,
+  "n_features_rich_plus_sex": 1093,
+  "fold0_ensemble_weights_nn_lgb_xgb": [
+    0.2,
+    0.5,
+    0.30000000000000004
+  ],
+  "cv_5fold_mean_std": {
+    "LightGBM_v3_genomic_only": {
+      "top1_acc": {
+        "mean": 0.66608,
+        "std": 0.005079074718883342
+      },
+      "top3_acc": {
+        "mean": 0.8218799999999999,
+        "std": 0.0032429924452579244
+      },
+      "macro_f1": {
+        "mean": 0.5344000000000001,
+        "std": 0.010487611739571596
+      },
+      "macro_auroc": {
+        "mean": 0.9439,
+        "std": 0.0006708203932499085
+      }
+    },
+    "LightGBM_v3_plus_sex": {
+      "top1_acc": {
+        "mean": 0.6818599999999999,
+        "std": 0.0036534914807619537
+      },
+      "top3_acc": {
+        "mean": 0.83682,
+        "std": 0.001673917560694071
+      },
+      "macro_f1": {
+        "mean": 0.54442,
+        "std": 0.006436769376014647
+      },
+      "macro_auroc": {
+        "mean": 0.95038,
+        "std": 0.0015352524222419985
+      }
+    },
+    "XGBoost_v3_plus_sex": {
+      "top1_acc": {
+        "mean": 0.6787799999999999,
+        "std": 0.0076103219379997375
+      },
+      "top3_acc": {
+        "mean": 0.83682,
+        "std": 0.00333871232663134
+      },
+      "macro_f1": {
+        "mean": 0.54426,
+        "std": 0.014252999684276955
+      },
+      "macro_auroc": {
+        "mean": 0.9536200000000001,
+        "std": 0.0007661592523751061
+      }
+    },
+    "MAPNet_v21_exp_logit_adj": {
+      "top1_acc": {
+        "mean": 0.506,
+        "std": 0.015628979493236266
+      },
+      "top3_acc": {
+        "mean": 0.6897,
+        "std": 0.010615319119084457
+      },
+      "macro_f1": {
+        "mean": 0.32374,
+        "std": 0.017607611990272835
+      },
+      "macro_auroc": {
+        "mean": 0.8894400000000001,
+        "std": 0.006083831029869245
+      }
+    },
+    "Ensemble_v3": {
+      "top1_acc": {
+        "mean": 0.68238,
+        "std": 0.0036731457907357465
+      },
+      "top3_acc": {
+        "mean": 0.84156,
+        "std": 0.003590682386399584
+      },
+      "macro_f1": {
+        "mean": 0.5392,
+        "std": 0.008153220222709565
+      },
+      "macro_auroc": {
+        "mean": 0.9530800000000001,
+        "std": 0.0024993999279826935
+      }
+    }
+  },
+  "selective_prediction_ensemble_v3": {
+    "by_coverage": {
+      "100pct": {
+        "n_samples": 1483,
+        "coverage": 1.0,
+        "min_conf": 0.1217921652037006,
+        "top1_acc": 0.6898179366149697,
+        "top3_acc": 0.8415374241402562,
+        "macro_f1": 0.5605006587164555
+      },
+      "85pct": {
+        "n_samples": 1261,
+        "coverage": 0.8503034389750506,
+        "min_conf": 0.3046697658102584,
+        "top1_acc": 0.7668517049960349,
+        "top3_acc": 0.8961141950832673,
+        "macro_f1": 0.6226134042743535
+      },
+      "75pct": {
+        "n_samples": 1112,
+        "coverage": 0.7498314227916386,
+        "min_conf": 0.410947203855434,
+        "top1_acc": 0.8219424460431655,
+        "top3_acc": 0.9253597122302158,
+        "macro_f1": 0.6625256225985928
+      },
+      "65pct": {
+        "n_samples": 964,
+        "coverage": 0.6500337154416723,
+        "min_conf": 0.5099266633783689,
+        "top1_acc": 0.8661825726141079,
+        "top3_acc": 0.9398340248962656,
+        "macro_f1": 0.6882424831708847
+      },
+      "50pct": {
+        "n_samples": 742,
+        "coverage": 0.5003371544167229,
+        "min_conf": 0.7002563460507281,
+        "top1_acc": 0.9339622641509434,
+        "top3_acc": 0.9703504043126685,
+        "macro_f1": 0.6625779922071777
+      },
+      "40pct": {
+        "n_samples": 593,
+        "coverage": 0.3998651382333109,
+        "min_conf": 0.7799868033116302,
+        "top1_acc": 0.9612141652613828,
+        "top3_acc": 0.9831365935919055,
+        "macro_f1": 0.557453045770681
+      }
+    },
+    "by_threshold": {
+      "p>=0.50": {
+        "n_samples": 982,
+        "coverage": 0.6621712744436952,
+        "top1_acc": 0.8615071283095723,
+        "top3_acc": 0.9378818737270875,
+        "macro_f1": 0.693989022669771
+      },
+      "p>=0.60": {
+        "n_samples": 851,
+        "coverage": 0.5738368172623062,
+        "top1_acc": 0.900117508813161,
+        "top3_acc": 0.954171562867215,
+        "macro_f1": 0.6672047826720002
+      },
+      "p>=0.70": {
+        "n_samples": 742,
+        "coverage": 0.5003371544167229,
+        "top1_acc": 0.9339622641509434,
+        "top3_acc": 0.9703504043126685,
+        "macro_f1": 0.6625779922071777
+      },
+      "p>=0.80": {
+        "n_samples": 544,
+        "coverage": 0.3668240053944707,
+        "top1_acc": 0.96875,
+        "top3_acc": 0.9852941176470589,
+        "macro_f1": 0.5370425170342213
+      },
+      "p>=0.90": {
+        "n_samples": 335,
+        "coverage": 0.22589345920431558,
+        "top1_acc": 0.9850746268656716,
+        "top3_acc": 0.9940298507462687,
+        "macro_f1": 0.31502023829909415
+      }
+    }
+  },
+  "conformal_90_ensemble_v3": {
+    "Global_APS": {
+      "coverage": 0.9406608226567768,
+      "worst_group_coverage": 0.8799019607843137,
+      "coverage_gap": 0.0938375350140056,
+      "per_freq_group_coverage": {
+        "rare": 0.8861788617886179,
+        "medium": 0.8799019607843137,
+        "common": 0.9737394957983193
+      },
+      "mean_set_size": 5.252865812542145
+    },
+    "Mondrian_APS": {
+      "coverage": 0.9770734996628456,
+      "target_coverage": 0.9,
+      "mean_set_size": 11.21712744436952,
+      "abstention_rate": 0.0,
+      "worst_group_coverage": 0.9362745098039216,
+      "coverage_gap": 0.059523809523809534,
+      "per_freq_group_coverage": {
+        "rare": 0.967479674796748,
+        "medium": 0.9362745098039216,
+        "common": 0.9957983193277311
+      },
+      "per_freq_group_set_size": {
+        "rare": 16.796747967479675,
+        "medium": 13.70343137254902,
+        "common": 9.430672268907562
+      },
+      "per_panel_bin_coverage": {
+        "panel_0.70-1.01": 0.9770734996628456
+      }
+    },
+    "Mondrian_RAPS": {
+      "coverage": 0.9096426163182738,
+      "target_coverage": 0.9,
+      "mean_set_size": 10.115306810519218,
+      "abstention_rate": 0.0,
+      "worst_group_coverage": 0.8872549019607843,
+      "coverage_gap": 0.08022477283596374,
+      "per_freq_group_coverage": {
+        "rare": 0.967479674796748,
+        "medium": 0.8872549019607843,
+        "common": 0.9117647058823529
+      },
+      "per_freq_group_set_size": {
+        "rare": 12.951219512195122,
+        "medium": 11.617647058823529,
+        "common": 9.105042016806722
+      },
+      "per_panel_bin_coverage": {
+        "panel_0.70-1.01": 0.9096426163182738
+      }
+    }
+  },
+  "cup_cohort_v3": {
+    "n_cup_samples": 184,
+    "mean_max_prob": 0.5290427313253325,
+    "high_conf_pct_ge_070": 27.717391304347828,
+    "mean_conformal_set_size": 13.157608695652174,
+    "top_predicted_origins": [
+      {
+        "cancer_type": "Non-Small Cell Lung Cancer",
+        "count": 61,
+        "pct": 33.2
+      },
+      {
+        "cancer_type": "Breast Cancer",
+        "count": 25,
+        "pct": 13.6
+      },
+      {
+        "cancer_type": "Pancreatic Cancer",
+        "count": 16,
+        "pct": 8.7
+      },
+      {
+        "cancer_type": "Hepatobiliary Cancer",
+        "count": 12,
+        "pct": 6.5
+      },
+      {
+        "cancer_type": "Esophagogastric Cancer",
+        "count": 12,
+        "pct": 6.5
+      },
+      {
+        "cancer_type": "Colorectal Cancer",
+        "count": 7,
+        "pct": 3.8
+      },
+      {
+        "cancer_type": "Skin Cancer, Non-Melanoma",
+        "count": 6,
+        "pct": 3.3
+      },
+      {
+        "cancer_type": "Soft Tissue Sarcoma",
+        "count": 6,
+        "pct": 3.3
+      },
+      {
+        "cancer_type": "Prostate Cancer",
+        "count": 4,
+        "pct": 2.2
+      },
+      {
+        "cancer_type": "Bladder Cancer",
+        "count": 4,
+        "pct": 2.2
+      }
+    ]
+  },
+  "top_15_features": [
+    {
+      "feature": "clin_sample_coverage",
+      "importance": 11131
+    },
+    {
+      "feature": "seg_abs_std",
+      "importance": 9746
+    },
+    {
+      "feature": "log_mean_depth",
+      "importance": 9741
+    },
+    {
+      "feature": "seg_fga",
+      "importance": 7986
+    },
+    {
+      "feature": "seg_abs_mean",
+      "importance": 7477
+    },
+    {
+      "feature": "vaf_max",
+      "importance": 7229
+    },
+    {
+      "feature": "clin_tumor_purity",
+      "importance": 7131
+    },
+    {
+      "feature": "vaf_median",
+      "importance": 6697
+    },
+    {
+      "feature": "seg_log_cnt",
+      "importance": 6317
+    },
+    {
+      "feature": "vaf_mean",
+      "importance": 6131
+    },
+    {
+      "feature": "vaf_std",
+      "importance": 5938
+    },
+    {
+      "feature": "chr6_loss",
+      "importance": 4792
+    },
+    {
+      "feature": "chr1_gain",
+      "importance": 4172
+    },
+    {
+      "feature": "chr17_gain",
+      "importance": 3786
+    },
+    {
+      "feature": "chr1_loss",
+      "importance": 3762
+    }
+  ]
+}
