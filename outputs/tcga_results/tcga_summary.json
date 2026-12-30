@@ -1,0 +1,181 @@
+{
+  "n_samples": 9875,
+  "n_classes": 33,
+  "classes": [
+    "acute myeloid leukemia",
+    "adrenocortical cancer",
+    "bladder urothelial carcinoma",
+    "brain lower grade glioma",
+    "breast invasive carcinoma",
+    "cervical & endocervical cancer",
+    "cholangiocarcinoma",
+    "colon adenocarcinoma",
+    "diffuse large B-cell lymphoma",
+    "esophageal carcinoma",
+    "glioblastoma multiforme",
+    "head & neck squamous cell carcinoma",
+    "kidney chromophobe",
+    "kidney clear cell carcinoma",
+    "kidney papillary cell carcinoma",
+    "liver hepatocellular carcinoma",
+    "lung adenocarcinoma",
+    "lung squamous cell carcinoma",
+    "mesothelioma",
+    "ovarian serous cystadenocarcinoma",
+    "pancreatic adenocarcinoma",
+    "pheochromocytoma & paraganglioma",
+    "prostate adenocarcinoma",
+    "rectum adenocarcinoma",
+    "sarcoma",
+    "skin cutaneous melanoma",
+    "stomach adenocarcinoma",
+    "testicular germ cell tumor",
+    "thymoma",
+    "thyroid carcinoma",
+    "uterine carcinosarcoma",
+    "uterine corpus endometrioid carcinoma",
+    "uveal melanoma"
+  ],
+  "k_rna": 1200,
+  "k_snv": 300,
+  "elapsed_sec": 1687.8,
+  "fold_weights_mlp_lgb_xgb": [
+    [
+      0.05,
+      0.095,
+      0.855
+    ],
+    [
+      0.44999999999999996,
+      0.44000000000000006,
+      0.10999999999999999
+    ],
+    [
+      0.3,
+      0.49,
+      0.20999999999999994
+    ],
+    [
+      0.3,
+      0.13999999999999999,
+      0.5599999999999999
+    ],
+    [
+      0.75,
+      0.0,
+      0.25
+    ]
+  ],
+  "cv_5fold_mean_std": {
+    "LGBM_RNA_only": {
+      "top1_acc": {
+        "mean": 0.9509873417721518,
+        "std": 0.006428585416953432
+      },
+      "top3_acc": {
+        "mean": 0.9948354430379747,
+        "std": 0.0010976953614521032
+      },
+      "macro_f1": {
+        "mean": 0.9250006558832174,
+        "std": 0.007316170888300495
+      },
+      "macro_auroc": {
+        "mean": 0.9984762786847075,
+        "std": 0.0003382122446825011
+      },
+      "rare_class_f1": {
+        "mean": 0.9090164201880334,
+        "std": 0.008090610367481805
+      }
+    },
+    "LGBM_RNA_plus_SNV": {
+      "top1_acc": {
+        "mean": 0.9505822784810128,
+        "std": 0.005845854135644205
+      },
+      "top3_acc": {
+        "mean": 0.9949367088607595,
+        "std": 0.0012402479710294457
+      },
+      "macro_f1": {
+        "mean": 0.92584131715027,
+        "std": 0.00481505000589276
+      },
+      "macro_auroc": {
+        "mean": 0.9984330925420405,
+        "std": 0.0003423990221906148
+      },
+      "rare_class_f1": {
+        "mean": 0.9105457270021959,
+        "std": 0.005033650357575078
+      }
+    },
+    "XGB_RNA_plus_SNV": {
+      "top1_acc": {
+        "mean": 0.952506329113924,
+        "std": 0.005106147740953374
+      },
+      "top3_acc": {
+        "mean": 0.9957468354430379,
+        "std": 0.0014141002575968477
+      },
+      "macro_f1": {
+        "mean": 0.9267084684807516,
+        "std": 0.00419025666572178
+      },
+      "macro_auroc": {
+        "mean": 0.9987342732628324,
+        "std": 0.00020427698431106035
+      },
+      "rare_class_f1": {
+        "mean": 0.9112693305514267,
+        "std": 0.0053861691874981235
+      }
+    },
+    "MLP_RNA_plus_SNV": {
+      "top1_acc": {
+        "mean": 0.9463291139240505,
+        "std": 0.003141689530630588
+      },
+      "top3_acc": {
+        "mean": 0.9955443037974684,
+        "std": 0.0014934563244306204
+      },
+      "macro_f1": {
+        "mean": 0.9209740328003371,
+        "std": 0.008255670706761373
+      },
+      "macro_auroc": {
+        "mean": 0.9983168306989467,
+        "std": 0.00037106639878740493
+      },
+      "rare_class_f1": {
+        "mean": 0.9052638322517973,
+        "std": 0.012575662626213107
+      }
+    },
+    "Ensemble_TCGA_multiomics": {
+      "top1_acc": {
+        "mean": 0.9534177215189873,
+        "std": 0.00417529683606851
+      },
+      "top3_acc": {
+        "mean": 0.9971645569620252,
+        "std": 0.0005773040127084109
+      },
+      "macro_f1": {
+        "mean": 0.9290452498197442,
+        "std": 0.003185173992879142
+      },
+      "macro_auroc": {
+        "mean": 0.9987640799305488,
+        "std": 0.0002902527851431402
+      },
+      "rare_class_f1": {
+        "mean": 0.9145433252772722,
+        "std": 0.005577091169275689
+      }
+    }
+  }
+}
