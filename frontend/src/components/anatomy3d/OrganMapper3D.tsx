@@ -208,7 +208,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     skeletal: true,
     respiratory: true,
     digestive: true,
-    urogenital: true,
+    urogenital: false,
     lymphatic: false,
   });
   const [autoRotate, setAutoRotate] = useState(true);
