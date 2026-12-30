@@ -40,6 +40,17 @@ def _normalize_sbs(ref: str, alt: str) -> int:
     return SBS_TO_IDX.get(f"{ref}>{alt}", -1)
 
 
+# Standard GRCh37/hg19 centromere midpoint positions (bp) for p/q arm CNA
+_HG19_CENTROMERE = {
+    "1": 123_400_000, "2": 93_900_000, "3": 90_900_000, "4": 50_000_000,
+    "5": 48_800_000, "6": 59_800_000, "7": 60_100_000, "8": 45_200_000,
+    "9": 43_000_000, "10": 39_800_000, "11": 53_400_000, "12": 35_500_000,
+    "13": 17_700_000, "14": 17_200_000, "15": 19_000_000, "16": 36_800_000,
+    "17": 25_100_000, "18": 18_500_000, "19": 26_200_000, "20": 28_100_000,
+    "21": 12_000_000, "22": 15_000_000, "X": 61_000_000,
+}
+
+
 def build_msk_v3_tabular_features(
     msk_dir: str,
     sample_ids: List[str],
@@ -54,6 +65,11 @@ def build_msk_v3_tabular_features(
     include_smoking: bool = False,
     forced_sv_genes: List[str] | None = None,
     forced_mh_genes: List[str] | None = None,
+    drop_depth_proxies: bool = False,
+    include_hotspots: bool = False,
+    hotspot_min_count: int = 15,
+    forced_hotspots: List[str] | None = None,
+    include_arm_cna: bool = False,
 ) -> Tuple[np.ndarray, List[str]]:
     """Build full rich tabular feature matrix (N x F) aligned strictly to `sample_ids`."""
     base = Path(msk_dir)
@@ -101,7 +117,7 @@ def build_msk_v3_tabular_features(
     maf_cols = [
         "Hugo_Symbol", "Tumor_Sample_Barcode", "Variant_Classification",
         "Variant_Type", "Reference_Allele", "Tumor_Seq_Allele2",
-        "t_ref_count", "t_alt_count",
+        "t_ref_count", "t_alt_count", "HGVSp_Short", "cDNA_change",
     ]
     maf = pd.read_csv(
         base / "data_mutations.txt",
@@ -193,8 +209,40 @@ def build_msk_v3_tabular_features(
     blocks.append(np.hstack([sbs_frac, np.log1p(sbs_mat), tstv[:, None]]))
     feat_names.extend([f"frac_sbs_{c}" for c in SBS_CLASSES] + [f"log_sbs_{c}" for c in SBS_CLASSES] + ["sbs_tstv"])
 
+    # Optional: recurrent amino-acid hotspots (Hugo_Symbol:HGVSp_Short) & TERT promoter cDNA changes
+    if include_hotspots:
+        gene_norm = maf["Hugo_Symbol"].astype(str).map(normalize_gene_symbol)
+        hgvsp = maf["HGVSp_Short"].fillna("").astype(str).str.strip() if "HGVSp_Short" in maf.columns else pd.Series("", index=maf.index)
+        cdna = maf["cDNA_change"].fillna("").astype(str).str.strip() if "cDNA_change" in maf.columns else pd.Series("", index=maf.index)
+        key_arr = np.where(
+            (hgvsp != "") & (hgvsp != ".") & (hgvsp != "p.?"),
+            gene_norm + ":" + hgvsp,
+            np.where(
+                (gene_norm == "TERT") & (cdna != "") & (cdna != "."),
+                gene_norm + ":" + cdna,
+                "",
+            ),
+        )
+        key_series = pd.Series(key_arr, index=maf.index)
+        valid_hs = key_series != ""
+        if forced_hotspots is not None:
+            hs_list = list(forced_hotspots)
+        else:
+            vc_hs = key_series[valid_hs].value_counts()
+            hs_list = vc_hs[vc_hs >= hotspot_min_count].index.tolist()
+        if hs_list:
+            hs_map = {h: idx_h for idx_h, h in enumerate(hs_list)}
+            hs_mat = np.zeros((n, len(hs_list)), dtype=np.float32)
+            mapped = key_series.map(hs_map)
+            ok_hs = mapped.notna().to_numpy()
+            if ok_hs.any():
+                hs_mat[si_all[ok_hs], mapped.to_numpy()[ok_hs].astype(np.int64)] = 1.0
+            blocks.append(hs_mat)
+            feat_names.extend([f"hs_{h}" for h in hs_list])
+
     # Tumor VAF summary statistics per sample
-    vaf_feats = np.full((n, 5), np.nan, dtype=np.float32)
+    vaf_n_cols = 4 if drop_depth_proxies else 5
+    vaf_feats = np.full((n, vaf_n_cols), np.nan, dtype=np.float32)
     if "t_ref_count" in maf.columns and "t_alt_count" in maf.columns:
         t_ref = pd.to_numeric(maf["t_ref_count"], errors="coerce").to_numpy(dtype=np.float64)
         t_alt = pd.to_numeric(maf["t_alt_count"], errors="coerce").to_numpy(dtype=np.float64)
@@ -212,10 +260,14 @@ def build_msk_v3_tabular_features(
             vaf_feats[idx_v, 1] = grp.std().fillna(0.0).to_numpy(dtype=np.float32)
             vaf_feats[idx_v, 2] = grp.max().to_numpy(dtype=np.float32)
             vaf_feats[idx_v, 3] = grp.median().to_numpy(dtype=np.float32)
-            d_mean = vaf_df.groupby("si")["depth"].mean()
-            vaf_feats[d_mean.index.to_numpy(), 4] = np.log1p(d_mean.to_numpy(dtype=np.float32))
+            if not drop_depth_proxies:
+                d_mean = vaf_df.groupby("si")["depth"].mean()
+                vaf_feats[d_mean.index.to_numpy(), 4] = np.log1p(d_mean.to_numpy(dtype=np.float32))
     blocks.append(vaf_feats)
-    feat_names.extend(["vaf_mean", "vaf_std", "vaf_max", "vaf_median", "log_mean_depth"])
+    vaf_names = ["vaf_mean", "vaf_std", "vaf_max", "vaf_median"]
+    if not drop_depth_proxies:
+        vaf_names.append("log_mean_depth")
+    feat_names.extend(vaf_names)
 
     # 5. Copy-number segment features (FGA + per-chromosome gain/loss burden)
     chroms = [str(c) for c in range(1, 23)] + ["X"]
@@ -267,6 +319,47 @@ def build_msk_v3_tabular_features(
     for c in chroms:
         feat_names.extend([f"chr{c}_gain", f"chr{c}_loss"])
 
+    # Optional: hg19 p/q chromosome-arm CNA gain/loss burden + extreme seg.mean fractions
+    if include_arm_cna and seg_path.exists():
+        arms = [f"{c}{a}" for c in chroms for a in ("p", "q")]
+        a2i = {a: k for k, a in enumerate(arms)}
+        arm_feats = np.full((n, 2 * len(arms) + 4), np.nan, dtype=np.float32)
+        if not seg.empty:
+            idx_s_all = np.unique(seg["si"].to_numpy(dtype=np.int64))
+            arm_feats[idx_s_all, :] = 0.0
+            mid_pos = 0.5 * (
+                pd.to_numeric(seg["loc.start"], errors="coerce").fillna(0.0)
+                + pd.to_numeric(seg["loc.end"], errors="coerce").fillna(0.0)
+            )
+            cent = seg["chrom_clean"].map(_HG19_CENTROMERE).fillna(0.0)
+            arm_label = seg["chrom_clean"] + np.where(mid_pos < cent, "p", "q")
+            seg_arm = seg.copy()
+            seg_arm["arm"] = arm_label
+            seg_arm = seg_arm[seg_arm["arm"].isin(a2i)]
+            if not seg_arm.empty:
+                seg_arm["ai"] = seg_arm["arm"].map(a2i).to_numpy(dtype=np.int64)
+                ag = seg_arm.groupby(["si", "ai"])[["len", "gain_len", "loss_len"]].sum().reset_index()
+                si_a = ag["si"].to_numpy(dtype=np.int64)
+                ai_a = ag["ai"].to_numpy(dtype=np.int64)
+                denom_a = np.maximum(ag["len"].to_numpy(dtype=np.float64), 1.0)
+                arm_feats[si_a, 2 * ai_a] = (ag["gain_len"].to_numpy(dtype=np.float64) / denom_a).astype(np.float32)
+                arm_feats[si_a, 2 * ai_a + 1] = (ag["loss_len"].to_numpy(dtype=np.float64) / denom_a).astype(np.float32)
+            # Extreme amp/del length fractions + quantiles
+            seg["hi_amp_len"] = seg["len"] * (seg["seg.mean"] >= 0.8).astype(np.float64)
+            seg["hi_del_len"] = seg["len"] * (seg["seg.mean"] <= -0.8).astype(np.float64)
+            sg2 = seg.groupby("si")
+            idx_g2 = sg2["len"].sum().index.to_numpy()
+            tl2 = np.maximum(sg2["len"].sum().to_numpy(dtype=np.float64), 1.0)
+            base_off = 2 * len(arms)
+            arm_feats[idx_g2, base_off] = (sg2["hi_amp_len"].sum().to_numpy(dtype=np.float64) / tl2).astype(np.float32)
+            arm_feats[idx_g2, base_off + 1] = (sg2["hi_del_len"].sum().to_numpy(dtype=np.float64) / tl2).astype(np.float32)
+            arm_feats[idx_g2, base_off + 2] = sg2["seg.mean"].quantile(0.90).to_numpy(dtype=np.float32)
+            arm_feats[idx_g2, base_off + 3] = sg2["seg.mean"].quantile(0.10).to_numpy(dtype=np.float32)
+        blocks.append(arm_feats)
+        for a in arms:
+            feat_names.extend([f"arm_{a}_gain", f"arm_{a}_loss"])
+        feat_names.extend(["seg_hi_amp_fga", "seg_hi_del_fga", "seg_mean_q90", "seg_mean_q10"])
+
     # 6. SV summary counts & class breakdown
     sv_cats = ["DELETION", "DUPLICATION", "INVERSION", "TRANSLOCATION"]
     sv_sum = np.zeros((n, 1 + len(sv_cats)), dtype=np.float32)
@@ -293,7 +386,8 @@ def build_msk_v3_tabular_features(
     clin_s = clin_s.set_index("SAMPLE_ID").reindex(sample_ids)
     safe_clin_cols: List[np.ndarray] = []
     safe_clin_names: List[str] = []
-    for col in ("TUMOR_PURITY", "TMB_NONSYNONYMOUS", "SAMPLE_COVERAGE"):
+    clin_cols = ("TUMOR_PURITY", "TMB_NONSYNONYMOUS") if drop_depth_proxies else ("TUMOR_PURITY", "TMB_NONSYNONYMOUS", "SAMPLE_COVERAGE")
+    for col in clin_cols:
         if col in clin_s.columns:
             vals = pd.to_numeric(clin_s[col], errors="coerce").to_numpy(dtype=np.float32)
             safe_clin_cols.append(vals)

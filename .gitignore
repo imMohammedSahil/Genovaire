@@ -19,6 +19,7 @@ data/raw/
 .DS_Store
 Thumbs.db
 *.tmp
+catboost_info/
 
 # Office lock files
 ~$*.docx
