@@ -119,7 +119,7 @@ export interface HealthResponse {
 }
 
 const API_STORAGE_KEY = 'genovaire_api_base';
-const DEFAULT_NATIVE_API_BASE = 'http://10.248.221.181:8000/api/v1';
+const DEFAULT_NATIVE_API_BASE = 'https://itssahil-genovaire-api.hf.space/api/v1';
 
 function isCapacitorNative(): boolean {
   if (typeof window === 'undefined') return false;
