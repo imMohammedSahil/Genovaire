@@ -148,8 +148,61 @@ export function setApiBase(url: string): void {
   }
 }
 
+const GRADIO_ENDPOINT_MAP: Record<string, string> = {
+  '/health': 'health',
+  '/cohorts/demo': 'cohorts_demo',
+  '/benchmark/summary': 'benchmark_summary',
+  '/predict': 'predict',
+  '/explain': 'explain',
+  '/evolve': 'evolve',
+};
+
+async function callGradioEndpoint<T>(spaceOrigin: string, apiName: string, payload?: unknown): Promise<T> {
+  const dataArgs = payload !== undefined ? [payload] : [];
+  const initRes = await fetch(`${spaceOrigin}/gradio_api/call/${apiName}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: dataArgs }),
+  });
+  if (!initRes.ok) {
+    const text = await initRes.text();
+    throw new Error(`API ${initRes.status}: ${text || initRes.statusText}`);
+  }
+  const { event_id } = (await initRes.json()) as { event_id: string };
+  const streamRes = await fetch(`${spaceOrigin}/gradio_api/call/${apiName}/${event_id}`);
+  if (!streamRes.ok) {
+    const text = await streamRes.text();
+    throw new Error(`API ${streamRes.status}: ${text || streamRes.statusText}`);
+  }
+  const sseText = await streamRes.text();
+  const lines = sseText.split(/\r?\n/);
+  let currentEvent = '';
+  for (const line of lines) {
+    if (line.startsWith('event:')) {
+      currentEvent = line.slice(6).trim();
+    } else if (line.startsWith('data:')) {
+      const rawData = line.slice(5).trim();
+      if (currentEvent === 'error') {
+        throw new Error(`API error: ${rawData}`);
+      }
+      if (currentEvent === 'complete') {
+        const parsed = JSON.parse(rawData) as [T];
+        return parsed[0];
+      }
+    }
+  }
+  throw new Error(`Unexpected Gradio API response for ${apiName}`);
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${getApiBase()}${path}`, {
+  const base = getApiBase();
+  if (base.includes('.hf.space')) {
+    const spaceOrigin = base.replace(/\/api\/v1$/, '');
+    const apiName = GRADIO_ENDPOINT_MAP[path] || path.replace(/^\/+/, '').replace(/\//g, '_');
+    const payload = init?.body ? JSON.parse(String(init.body)) : undefined;
+    return callGradioEndpoint<T>(spaceOrigin, apiName, payload);
+  }
+  const res = await fetch(`${base}${path}`, {
     headers: { 'Content-Type': 'application/json', ...(init?.headers || {}) },
     ...init,
   });
