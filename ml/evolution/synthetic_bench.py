@@ -83,3 +83,48 @@ def evaluate_synthetic_benchmark(n_trials: int = 30, noise_rate: float = 0.02, d
         "edge_recall": float(np.mean(recalls)),
         "edge_f1": float(np.mean(f1s)),
     }
+
+
+def evaluate_bootstrap_calibration(
+    n_trials: int = 40,
+    n_bootstrap: int = 100,
+    noise_rate: float = 0.04,
+    dropout_rate: float = 0.15,
+) -> Dict[str, float]:
+    """Evaluate how well bootstrap edge confidence separates true vs spurious edges."""
+    from sklearn.metrics import roc_auc_score
+
+    true_confs: List[float] = []
+    false_confs: List[float] = []
+    f1s: List[float] = []
+    for t in range(n_trials):
+        sim = generate_synthetic_lineage(noise_rate=noise_rate, dropout_rate=dropout_rate, seed=200 + t)
+        res = reconstruct_clonal_tree(
+            sim["samples"], sim["X_mut"], sim["M_obs"], sim["genes"], n_bootstrap=n_bootstrap, seed=300 + t
+        )
+        gt_undir = {frozenset(e) for e in sim["gt_edges"]}
+        pred_edges = {(e["source"], e["target"]) for e in res["edges"]}
+        tp = len(pred_edges & sim["gt_edges"])
+        p = tp / max(len(pred_edges), 1)
+        r = tp / max(len(sim["gt_edges"]), 1)
+        f1s.append(2 * p * r / max(p + r, 1e-12))
+        for e in res["edges"]:
+            conf = float(e.get("bootstrap_confidence", 0.0))
+            if frozenset((e["source"], e["target"])) in gt_undir:
+                true_confs.append(conf)
+            else:
+                false_confs.append(conf)
+
+    labels = [1] * len(true_confs) + [0] * len(false_confs)
+    scores = true_confs + false_confs
+    auroc = float(roc_auc_score(labels, scores)) if (true_confs and false_confs) else float("nan")
+    return {
+        "n_trials": int(n_trials),
+        "n_bootstrap": int(n_bootstrap),
+        "mean_edge_f1": float(np.mean(f1s)),
+        "mean_conf_true_edge": float(np.mean(true_confs)) if true_confs else float("nan"),
+        "mean_conf_false_edge": float(np.mean(false_confs)) if false_confs else float("nan"),
+        "confidence_auroc": auroc,
+        "n_true_edges": int(len(true_confs)),
+        "n_false_edges": int(len(false_confs)),
+    }

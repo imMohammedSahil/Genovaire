@@ -6,6 +6,7 @@ from typing import Dict, Optional, Tuple
 import numpy as np
 import torch
 import torch.nn as nn
+import torch.nn.functional as F
 from torch.utils.data import DataLoader, TensorDataset
 
 from ml.data.panel_masker import sample_stochastic_masks
@@ -18,6 +19,29 @@ def compute_class_weights(y: np.ndarray, n_classes: int, power: float = 0.5) -> 
     weights = (counts.sum() / counts) ** power
     weights = weights / weights.mean()
     return torch.tensor(weights, dtype=torch.float32)
+
+
+def compute_logit_adjustment(y: np.ndarray, n_classes: int, tau: float = 0.5) -> torch.Tensor:
+    """Class-prior logit adjustment vector (Menon et al., ICLR 2021) for long-tail rare classes."""
+    counts = np.bincount(y, minlength=n_classes).astype(np.float64)
+    priors = np.maximum(counts, 1.0) / max(counts.sum(), 1.0)
+    adj = tau * np.log(priors)
+    return torch.tensor(adj, dtype=torch.float32)
+
+
+class FocalLoss(nn.Module):
+    """Multi-class Focal Loss with optional class weights for rare-class recall."""
+
+    def __init__(self, weight: Optional[torch.Tensor] = None, gamma: float = 1.5):
+        super().__init__()
+        self.weight = weight
+        self.gamma = gamma
+
+    def forward(self, logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
+        log_p = F.log_softmax(logits, dim=-1)
+        p_t = log_p.exp().gather(1, target.unsqueeze(1)).squeeze(1)
+        ce = F.nll_loss(log_p, target, weight=self.weight, reduction="none")
+        return (((1.0 - p_t) ** self.gamma) * ce).mean()
 
 
 def train_torch_model(
@@ -39,9 +63,14 @@ def train_torch_model(
     seed: int = 42,
     extra_tr: Optional[Dict[str, np.ndarray]] = None,
     extra_va: Optional[Dict[str, np.ndarray]] = None,
+    loss_type: str = "ce",
+    focal_gamma: float = 1.5,
+    logit_adj_tau: float = 0.5,
 ) -> Tuple[nn.Module, Dict[str, float]]:
     """Train a PyTorch origin classifier with early stopping on validation loss.
 
+    `loss_type`: 'ce' (weighted CrossEntropy), 'focal' (FocalLoss), or
+    'logit_adj' (Menon et al. ICLR 2021 logit-adjusted CrossEntropy).
     Optional `extra_tr`/`extra_va` dicts may contain `x_cna`, `m_cna`, `x_sv`, `m_sv`
     for multimodal MAP-Net v2 training.
     """
@@ -51,7 +80,13 @@ def train_torch_model(
     model = model.to(device)
 
     class_w = compute_class_weights(y_tr, n_classes).to(device)
-    criterion = nn.CrossEntropyLoss(weight=class_w)
+    logit_adj = compute_logit_adjustment(y_tr, n_classes, tau=logit_adj_tau).to(device) if loss_type == "logit_adj" else None
+    if loss_type == "focal":
+        criterion: nn.Module = FocalLoss(weight=class_w, gamma=focal_gamma)
+    elif loss_type == "logit_adj":
+        criterion = nn.CrossEntropyLoss()
+    else:
+        criterion = nn.CrossEntropyLoss(weight=class_w)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(epochs, 1))
     scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and device.type == "cuda"))
@@ -107,7 +142,7 @@ def train_torch_model(
             optimizer.zero_grad(set_to_none=True)
             with torch.amp.autocast("cuda", enabled=(use_amp and device.type == "cuda")):
                 logits = model(xb, mb, **kwargs)
-                loss = criterion(logits, yb)
+                loss = criterion(logits + logit_adj if logit_adj is not None else logits, yb)
             scaler.scale(loss).backward()
             scaler.step(optimizer)
             scaler.update()

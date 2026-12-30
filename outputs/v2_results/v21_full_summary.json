@@ -1,0 +1,233 @@
+{
+  "pathways": {
+    "curated_count": 10,
+    "expanded_count": 36
+  },
+  "mean_ensemble_weight_nn": 0.72,
+  "cv_5fold_mean_std": {
+    "LightGBM": {
+      "top1_acc": {
+        "mean": 0.470397842211733,
+        "std": 0.00695225160824384
+      },
+      "top3_acc": {
+        "mean": 0.6593391773432231,
+        "std": 0.004328201358295684
+      },
+      "macro_f1": {
+        "mean": 0.34554640219546223,
+        "std": 0.00656089856432132
+      },
+      "macro_auroc": {
+        "mean": 0.849723142967831,
+        "std": 0.006317204511398475
+      },
+      "rare_class_f1": {
+        "mean": 0.3029386873893931,
+        "std": 0.008534803181856197
+      }
+    },
+    "MAPNet_v2_10p_ce": {
+      "top1_acc": {
+        "mean": 0.48374915711395816,
+        "std": 0.0061911686749227465
+      },
+      "top3_acc": {
+        "mean": 0.673229939312205,
+        "std": 0.010233067007468073
+      },
+      "macro_f1": {
+        "mean": 0.2950933818369875,
+        "std": 0.0040497561902155905
+      },
+      "macro_auroc": {
+        "mean": 0.8727088746220657,
+        "std": 0.005323733987351686
+      },
+      "rare_class_f1": {
+        "mean": 0.24538353508371977,
+        "std": 0.003605653699836107
+      }
+    },
+    "MAPNet_v21_exp_ce": {
+      "top1_acc": {
+        "mean": 0.4714767363452461,
+        "std": 0.012930212547854642
+      },
+      "top3_acc": {
+        "mean": 0.6655428186109239,
+        "std": 0.013686974464048839
+      },
+      "macro_f1": {
+        "mean": 0.311880574003882,
+        "std": 0.009877750389733988
+      },
+      "macro_auroc": {
+        "mean": 0.8760009809165938,
+        "std": 0.010929207790802956
+      },
+      "rare_class_f1": {
+        "mean": 0.2664847025633473,
+        "std": 0.009484309938015691
+      }
+    },
+    "MAPNet_v21_exp_focal": {
+      "top1_acc": {
+        "mean": 0.475118004045853,
+        "std": 0.01778054070354984
+      },
+      "top3_acc": {
+        "mean": 0.6686446392447741,
+        "std": 0.013389742882103891
+      },
+      "macro_f1": {
+        "mean": 0.32179750037839155,
+        "std": 0.01860744165865884
+      },
+      "macro_auroc": {
+        "mean": 0.872882167886021,
+        "std": 0.011148103706042219
+      },
+      "rare_class_f1": {
+        "mean": 0.2766709415021443,
+        "std": 0.01899621043471211
+      }
+    },
+    "MAPNet_v21_exp_logit_adj": {
+      "top1_acc": {
+        "mean": 0.5035738368172623,
+        "std": 0.010197458140867794
+      },
+      "top3_acc": {
+        "mean": 0.6848280512474714,
+        "std": 0.005257879619586783
+      },
+      "macro_f1": {
+        "mean": 0.3229859333637718,
+        "std": 0.011613853795304992
+      },
+      "macro_auroc": {
+        "mean": 0.8890113802124947,
+        "std": 0.005491930638204286
+      },
+      "rare_class_f1": {
+        "mean": 0.27019423766801304,
+        "std": 0.011899140751643446
+      }
+    },
+    "Ensemble_v21_LGBM": {
+      "top1_acc": {
+        "mean": 0.5322993931220499,
+        "std": 0.009091923825048238
+      },
+      "top3_acc": {
+        "mean": 0.7097774780849628,
+        "std": 0.003555340883739487
+      },
+      "macro_f1": {
+        "mean": 0.3790279808998601,
+        "std": 0.0032957238450751925
+      },
+      "macro_auroc": {
+        "mean": 0.8945874700788317,
+        "std": 0.004305104148737572
+      },
+      "rare_class_f1": {
+        "mean": 0.3322843115133546,
+        "std": 0.0068416969783023
+      }
+    }
+  },
+  "paired_significance_tests": {
+    "ensemble_vs_lgbm": {
+      "mcnemar_p": 5.0981032935797345e-09,
+      "delong_ovr": {
+        "macro_delta_auc": 0.04073820356098872,
+        "z_stat": 8.29148778940926,
+        "p_value": 2.220446049250313e-16,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 10
+      }
+    },
+    "ensemble_vs_v2_10p": {
+      "mcnemar_p": 6.755683065564358e-08,
+      "delong_ovr": {
+        "macro_delta_auc": 0.020663087890576283,
+        "z_stat": 4.672714458483528,
+        "p_value": 2.972448810423245e-06,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 8
+      }
+    },
+    "exp_ce_vs_10p_ce": {
+      "mcnemar_p": 0.7850844790200859,
+      "delong_ovr": {
+        "macro_delta_auc": 0.0061866911156131955,
+        "z_stat": 1.4641290425411493,
+        "p_value": 0.1431586933133413,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 3
+      }
+    }
+  },
+  "cross_cohort_msk_to_tcga": {
+    "n_tcga_samples": 9591,
+    "shared_genes": 96,
+    "models": {
+      "LightGBM_nan": {
+        "top1_acc": 0.2666041080179335,
+        "top3_acc": 0.412678552809926,
+        "macro_f1": 0.15556677884094414,
+        "macro_auroc": NaN,
+        "rare_class_f1": NaN
+      },
+      "MAPNet_v2_10p_ce": {
+        "top1_acc": 0.13877593577312064,
+        "top3_acc": 0.32082160358669587,
+        "macro_f1": 0.04863210894511244,
+        "macro_auroc": NaN,
+        "rare_class_f1": NaN
+      },
+      "MAPNet_v21_exp_ce": {
+        "top1_acc": 0.26910645396726096,
+        "top3_acc": 0.4638723803565843,
+        "macro_f1": 0.14128557044980017,
+        "macro_auroc": NaN,
+        "rare_class_f1": NaN
+      },
+      "MAPNet_v21_exp_logit_adj": {
+        "top1_acc": 0.2864143467834428,
+        "top3_acc": 0.44374934834740903,
+        "macro_f1": 0.16058550855324602,
+        "macro_auroc": NaN,
+        "rare_class_f1": NaN
+      },
+      "Ensemble_v21_LGBM": {
+        "top1_acc": 0.28005421749556875,
+        "top3_acc": 0.44562610780940465,
+        "macro_f1": 0.1694182994771296,
+        "macro_auroc": NaN,
+        "rare_class_f1": NaN
+      }
+    }
+  },
+  "clonal_tree_bootstrap": {
+    "synthetic": {
+      "n_trials": 40,
+      "n_bootstrap": 100,
+      "mean_edge_f1": 0.6125,
+      "mean_conf_true_edge": 0.8392241379310345,
+      "mean_conf_false_edge": 0.6352272727272728,
+      "confidence_auroc": 0.7747844827586208,
+      "n_true_edges": 116,
+      "n_false_edges": 44
+    },
+    "real_msk_multisite": {
+      "n_multisite_patients": 25,
+      "n_edges_evaluated": 78,
+      "mean_edge_confidence": 0.8761538461538461,
+      "pct_edges_ge_70": 78.2051282051282,
+      "n_bootstrap": 100
+    }
+  }
+}
