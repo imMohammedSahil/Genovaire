@@ -1,0 +1,110 @@
+{
+  "cohort": {
+    "n_samples": 10376,
+    "n_genes": 411,
+    "n_classes": 28
+  },
+  "internal_benchmark": {
+    "LightGBM": {
+      "top1_acc": 0.4753877275792313,
+      "top3_acc": 0.6534052596089008,
+      "macro_f1": 0.3463932865193415,
+      "macro_auroc": 0.8462022559227531,
+      "rare_class_f1": 0.3043859012751689
+    },
+    "MLP": {
+      "top1_acc": 0.153068105192178,
+      "top3_acc": 0.3465947403910991,
+      "macro_f1": 0.035682987601080025,
+      "macro_auroc": 0.7572190644783124,
+      "rare_class_f1": 0.018944582814445828
+    },
+    "PathDNN": {
+      "top1_acc": 0.3128792987188132,
+      "top3_acc": 0.5394470667565745,
+      "macro_f1": 0.14884183014722924,
+      "macro_auroc": 0.7823777988361176,
+      "rare_class_f1": 0.1035794733922492
+    },
+    "GeneGCN": {
+      "top1_acc": 0.16115981119352663,
+      "top3_acc": 0.3870532703978422,
+      "macro_f1": 0.009913721586195454,
+      "macro_auroc": 0.5977279296004454,
+      "rare_class_f1": 0.0
+    },
+    "MAP-Net": {
+      "top1_acc": 0.48145650708024273,
+      "top3_acc": 0.6716115981119353,
+      "macro_f1": 0.31049428145258756,
+      "macro_auroc": 0.8759185685966999,
+      "rare_class_f1": 0.26518174242585296
+    }
+  },
+  "panel_missingness_curves": {
+    "50": {
+      "MAP-Net": 0.401888064733648,
+      "LightGBM_nan": 0.36210384356035064,
+      "LightGBM_zero": 0.36210384356035064
+    },
+    "150": {
+      "MAP-Net": 0.4605529332434255,
+      "LightGBM_nan": 0.45178691840863117,
+      "LightGBM_zero": 0.45178691840863117
+    },
+    "300": {
+      "MAP-Net": 0.47741065407956845,
+      "LightGBM_nan": 0.4726904922454484,
+      "LightGBM_zero": 0.4726904922454484
+    },
+    "411": {
+      "MAP-Net": 0.48145650708024273,
+      "LightGBM_nan": 0.4753877275792313,
+      "LightGBM_zero": 0.4753877275792313
+    }
+  },
+  "calibration": {
+    "ece": 0.049980352717481275,
+    "brier": 0.6535957018928839,
+    "nll": 1.9070242643356323
+  },
+  "conformal_90": {
+    "coverage": 0.9217801753202967,
+    "target_coverage": 0.9,
+    "mean_set_size": 10.579905596763318,
+    "abstention_rate": 0.007417397167902899
+  },
+  "cross_cohort_transfer_msk_to_tcga": {
+    "n_tcga_samples": 9591,
+    "shared_genes": 96,
+    "MAP-Net": {
+      "top1_acc": 0.306850172036284,
+      "top3_acc": 0.4468772807840684,
+      "macro_f1": 0.16068869591435192,
+      "macro_auroc": NaN,
+      "rare_class_f1": NaN
+    },
+    "LightGBM_nan": {
+      "top1_acc": 0.2666041080179335,
+      "top3_acc": 0.412678552809926,
+      "macro_f1": 0.15556677884094414,
+      "macro_auroc": NaN,
+      "rare_class_f1": NaN
+    },
+    "LightGBM_zero": {
+      "top1_acc": 0.2666041080179335,
+      "top3_acc": 0.412678552809926,
+      "macro_f1": 0.15556677884094414,
+      "macro_auroc": NaN,
+      "rare_class_f1": NaN
+    }
+  },
+  "stats": {
+    "mapnet_acc_ci95": [
+      0.481757923128793,
+      0.4571645313553607,
+      0.5064059339177344
+    ],
+    "mcnemar_vs_lgbm_p": 0.648040946975626
+  }
+}

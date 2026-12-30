@@ -1,0 +1,255 @@
+{
+  "champion_model": "MAPNet_v2_p2p_cna_sv_attn",
+  "cv_5fold_mean_std": {
+    "LightGBM": {
+      "top1_acc": {
+        "mean": 0.470397842211733,
+        "std": 0.00695225160824384
+      },
+      "top3_acc": {
+        "mean": 0.6593391773432231,
+        "std": 0.004328201358295684
+      },
+      "macro_f1": {
+        "mean": 0.34554640219546223,
+        "std": 0.00656089856432132
+      },
+      "macro_auroc": {
+        "mean": 0.849723142967831,
+        "std": 0.006317204511398475
+      },
+      "rare_class_f1": {
+        "mean": 0.3029386873893931,
+        "std": 0.008534803181856197
+      }
+    },
+    "MAPNet_v1": {
+      "top1_acc": {
+        "mean": 0.47538772757923137,
+        "std": 0.002132351760059607
+      },
+      "top3_acc": {
+        "mean": 0.6644639244774108,
+        "std": 0.00254992183428037
+      },
+      "macro_f1": {
+        "mean": 0.30346067438428553,
+        "std": 0.00756882582454466
+      },
+      "macro_auroc": {
+        "mean": 0.8757867525094382,
+        "std": 0.0015364647824531305
+      },
+      "rare_class_f1": {
+        "mean": 0.2592098372664514,
+        "std": 0.00979301345611436
+      }
+    },
+    "MAPNet_v2_p2p_cna": {
+      "top1_acc": {
+        "mean": 0.48995279838165884,
+        "std": 0.008991346352411753
+      },
+      "top3_acc": {
+        "mean": 0.6795684423465947,
+        "std": 0.007545030738071158
+      },
+      "macro_f1": {
+        "mean": 0.303292979539011,
+        "std": 0.007066462285324317
+      },
+      "macro_auroc": {
+        "mean": 0.8750376928847505,
+        "std": 0.0048367359210934185
+      },
+      "rare_class_f1": {
+        "mean": 0.2527516355235798,
+        "std": 0.006828760112766893
+      }
+    },
+    "MAPNet_v2_p2p_cna_sv_attn": {
+      "top1_acc": {
+        "mean": 0.490222521915037,
+        "std": 0.007906971948454881
+      },
+      "top3_acc": {
+        "mean": 0.6810519217801753,
+        "std": 0.007688303608220784
+      },
+      "macro_f1": {
+        "mean": 0.30298188453284397,
+        "std": 0.008998799204633399
+      },
+      "macro_auroc": {
+        "mean": 0.8760799932235004,
+        "std": 0.0029920742415596047
+      },
+      "rare_class_f1": {
+        "mean": 0.2549143235255937,
+        "std": 0.008368165463021103
+      }
+    }
+  },
+  "paired_significance_tests": {
+    "MAPNet_v2_p2p_cna_sv_attn_vs_MAPNet_v1": {
+      "mcnemar_p": 0.038178182997266906,
+      "delong_ovr": {
+        "macro_delta_auc": -0.0006124880769966376,
+        "z_stat": -0.18464473436627749,
+        "p_value": 0.8535076962313237,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 5
+      }
+    },
+    "MAPNet_v2_p2p_cna_sv_attn_vs_LightGBM": {
+      "mcnemar_p": 0.47955475499064554,
+      "delong_ovr": {
+        "macro_delta_auc": 0.021792306454361112,
+        "z_stat": 3.320008320297039,
+        "p_value": 0.0009001476531318442,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 5
+      }
+    },
+    "sv_attn_vs_no_sv": {
+      "mcnemar_p": 0.7465343822890572,
+      "delong_ovr": {
+        "macro_delta_auc": -6.54016909392747e-05,
+        "z_stat": -0.045325688186337997,
+        "p_value": 0.9638477122638123,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 3
+      }
+    }
+  },
+  "calibration_champion": {
+    "ece": 0.06089568578224286,
+    "brier": 0.648690768208722,
+    "nll": 1.8763093948364258
+  },
+  "conformal_90_champion": {
+    "Global_APS": {
+      "coverage": 0.9251517194875253,
+      "worst_group_coverage": 0.8048780487804879,
+      "coverage_gap": 0.13629842180774743,
+      "per_freq_group_coverage": {
+        "rare": 0.8048780487804879,
+        "medium": 0.9240196078431373,
+        "common": 0.9411764705882353
+      },
+      "mean_set_size": 10.649359406608227
+    },
+    "Global_RAPS": {
+      "coverage": 0.9190829399865138,
+      "worst_group_coverage": 0.7967479674796748,
+      "coverage_gap": 0.1360251417640227,
+      "per_freq_group_coverage": {
+        "rare": 0.7967479674796748,
+        "medium": 0.9240196078431373,
+        "common": 0.9327731092436975
+      },
+      "mean_set_size": 11.265003371544168
+    },
+    "Mondrian_APS": {
+      "coverage": 0.9318948078219824,
+      "target_coverage": 0.9,
+      "mean_set_size": 13.71341874578557,
+      "abstention_rate": 0.004045853000674309,
+      "worst_group_coverage": 0.9243697478991597,
+      "coverage_gap": 0.02170868347338928,
+      "per_freq_group_coverage": {
+        "rare": 0.943089430894309,
+        "medium": 0.946078431372549,
+        "common": 0.9243697478991597
+      },
+      "per_freq_group_set_size": {
+        "rare": 18.016260162601625,
+        "medium": 16.70098039215686,
+        "common": 11.877100840336135
+      },
+      "per_panel_bin_coverage": {
+        "panel_0.70-1.01": 0.9318948078219824
+      }
+    },
+    "Mondrian_RAPS": {
+      "coverage": 0.9076196898179366,
+      "target_coverage": 0.9,
+      "mean_set_size": 14.387727579231289,
+      "abstention_rate": 0.004045853000674309,
+      "worst_group_coverage": 0.8876050420168067,
+      "coverage_gap": 0.06361447017831523,
+      "per_freq_group_coverage": {
+        "rare": 0.9512195121951219,
+        "medium": 0.9411764705882353,
+        "common": 0.8876050420168067
+      },
+      "per_freq_group_set_size": {
+        "rare": 16.0,
+        "medium": 15.767156862745098,
+        "common": 13.588235294117647
+      },
+      "per_panel_bin_coverage": {
+        "panel_0.70-1.01": 0.9076196898179366
+      }
+    }
+  },
+  "cup_cohort_champion": {
+    "n_cup_samples": 184,
+    "mean_max_prob": 0.39250805974006653,
+    "mean_entropy_ratio": 0.6237618779207462,
+    "mean_conformal_set_size": 13.71195652173913,
+    "abstention_rate": 0.0,
+    "top_predicted_origins": [
+      {
+        "cancer_type": "Non-Small Cell Lung Cancer",
+        "count": 45,
+        "pct": 24.5
+      },
+      {
+        "cancer_type": "Breast Cancer",
+        "count": 24,
+        "pct": 13.0
+      },
+      {
+        "cancer_type": "Germ Cell Tumor",
+        "count": 20,
+        "pct": 10.9
+      },
+      {
+        "cancer_type": "Pancreatic Cancer",
+        "count": 16,
+        "pct": 8.7
+      },
+      {
+        "cancer_type": "Prostate Cancer",
+        "count": 12,
+        "pct": 6.5
+      },
+      {
+        "cancer_type": "Colorectal Cancer",
+        "count": 9,
+        "pct": 4.9
+      },
+      {
+        "cancer_type": "Bladder Cancer",
+        "count": 9,
+        "pct": 4.9
+      },
+      {
+        "cancer_type": "Renal Cell Carcinoma",
+        "count": 6,
+        "pct": 3.3
+      },
+      {
+        "cancer_type": "Skin Cancer, Non-Melanoma",
+        "count": 6,
+        "pct": 3.3
+      },
+      {
+        "cancer_type": "Mature B-Cell Neoplasms",
+        "count": 5,
+        "pct": 2.7
+      }
+    ]
+  }
+}

@@ -1,0 +1,286 @@
+{
+  "cohort": {
+    "n_samples": 10376,
+    "n_genes": 411,
+    "n_classes": 28,
+    "n_pathways": 10,
+    "cna_obs_rate": 0.9610705375671387,
+    "sv_nonzero_entries": 1947
+  },
+  "cv_5fold_mean_std": {
+    "LightGBM": {
+      "top1_acc": {
+        "mean": 0.470397842211733,
+        "std": 0.00695225160824384
+      },
+      "top3_acc": {
+        "mean": 0.6593391773432231,
+        "std": 0.004328201358295684
+      },
+      "macro_f1": {
+        "mean": 0.34554640219546223,
+        "std": 0.00656089856432132
+      },
+      "macro_auroc": {
+        "mean": 0.849723142967831,
+        "std": 0.006317204511398475
+      },
+      "rare_class_f1": {
+        "mean": 0.3029386873893931,
+        "std": 0.008534803181856197
+      }
+    },
+    "MAPNet_v1": {
+      "top1_acc": {
+        "mean": 0.47538772757923137,
+        "std": 0.002132351760059607
+      },
+      "top3_acc": {
+        "mean": 0.6639244774106541,
+        "std": 0.0027224044825605283
+      },
+      "macro_f1": {
+        "mean": 0.3053599946589416,
+        "std": 0.006511612558543029
+      },
+      "macro_auroc": {
+        "mean": 0.8764837532347418,
+        "std": 0.002307890126241749
+      },
+      "rare_class_f1": {
+        "mean": 0.26089793747702283,
+        "std": 0.00887404484328139
+      }
+    },
+    "MAPNet_v2_p2p": {
+      "top1_acc": {
+        "mean": 0.47457855697909646,
+        "std": 0.008874273163243214
+      },
+      "top3_acc": {
+        "mean": 0.665677680377613,
+        "std": 0.002671829097256775
+      },
+      "macro_f1": {
+        "mean": 0.2982405739152464,
+        "std": 0.012790220631413905
+      },
+      "macro_auroc": {
+        "mean": 0.8779909888765796,
+        "std": 0.004916462829069563
+      },
+      "rare_class_f1": {
+        "mean": 0.2546093575841658,
+        "std": 0.013978820141620257
+      }
+    },
+    "MAPNet_v2_p2p_cna": {
+      "top1_acc": {
+        "mean": 0.48995279838165884,
+        "std": 0.008991346352411753
+      },
+      "top3_acc": {
+        "mean": 0.6795684423465947,
+        "std": 0.007545030738071158
+      },
+      "macro_f1": {
+        "mean": 0.303292979539011,
+        "std": 0.007066462285324317
+      },
+      "macro_auroc": {
+        "mean": 0.8750376928847505,
+        "std": 0.0048367359210934185
+      },
+      "rare_class_f1": {
+        "mean": 0.2527516355235798,
+        "std": 0.006828760112766893
+      }
+    },
+    "MAPNet_v2_full": {
+      "top1_acc": {
+        "mean": 0.3639919082939987,
+        "std": 0.02146379143070292
+      },
+      "top3_acc": {
+        "mean": 0.5858395144976398,
+        "std": 0.014621777177420933
+      },
+      "macro_f1": {
+        "mean": 0.19278968665728685,
+        "std": 0.017064270054991774
+      },
+      "macro_auroc": {
+        "mean": 0.8202700438707421,
+        "std": 0.008802577513825518
+      },
+      "rare_class_f1": {
+        "mean": 0.14604819138779934,
+        "std": 0.018331757471505585
+      }
+    }
+  },
+  "paired_significance_tests": {
+    "v2_full_vs_v1": {
+      "mcnemar_p": 9.560348903078977e-22,
+      "delong_ovr": {
+        "macro_delta_auc": -0.053664822569846116,
+        "z_stat": -10.629569412826205,
+        "p_value": 0.0,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 18
+      }
+    },
+    "v2_full_vs_lgbm": {
+      "mcnemar_p": 2.7543975613273362e-18,
+      "delong_ovr": {
+        "macro_delta_auc": -0.030998691372771114,
+        "z_stat": -3.9616084952736688,
+        "p_value": 7.444653969668202e-05,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 13
+      }
+    },
+    "v2_p2p_vs_v1": {
+      "mcnemar_p": 0.7913664277791806,
+      "delong_ovr": {
+        "macro_delta_auc": 0.002051041305508816,
+        "z_stat": 0.9581948872387204,
+        "p_value": 0.33796449488474467,
+        "n_classes_tested": 28,
+        "n_classes_p_lt_005": 3
+      }
+    }
+  },
+  "calibration_v2_full": {
+    "ece": 0.04319414889298013,
+    "brier": 0.7828438383817486,
+    "nll": 2.319063901901245
+  },
+  "conformal_90_comparison": {
+    "Global_APS": {
+      "coverage": 0.9143627781523938,
+      "worst_group_coverage": 0.8211382113821138,
+      "coverage_gap": 0.11898783903805421,
+      "per_freq_group_coverage": {
+        "rare": 0.8211382113821138,
+        "medium": 0.8823529411764706,
+        "common": 0.9401260504201681
+      },
+      "mean_set_size": 13.89278489548213,
+      "abstention_rate": 0.0013486176668914363
+    },
+    "Global_RAPS": {
+      "coverage": 0.9157113958192852,
+      "worst_group_coverage": 0.8292682926829268,
+      "coverage_gap": 0.10350481656077071,
+      "per_freq_group_coverage": {
+        "rare": 0.8292682926829268,
+        "medium": 0.9019607843137255,
+        "common": 0.9327731092436975
+      },
+      "mean_set_size": 14.500337154416723,
+      "abstention_rate": 0.0013486176668914363
+    },
+    "Mondrian_APS": {
+      "coverage": 0.882670262980445,
+      "target_coverage": 0.9,
+      "mean_set_size": 15.219150370869858,
+      "abstention_rate": 0.0013486176668914363,
+      "worst_group_coverage": 0.8634453781512605,
+      "coverage_gap": 0.06338389014142243,
+      "per_freq_group_coverage": {
+        "rare": 0.926829268292683,
+        "medium": 0.9142156862745098,
+        "common": 0.8634453781512605
+      },
+      "per_freq_group_set_size": {
+        "rare": 17.45528455284553,
+        "medium": 17.33823529411765,
+        "common": 14.022058823529411
+      },
+      "per_panel_bin_coverage": {
+        "panel_0.70-1.01": 0.882670262980445
+      }
+    },
+    "Mondrian_RAPS": {
+      "coverage": 0.9022252191503709,
+      "target_coverage": 0.9,
+      "mean_set_size": 16.59541469993257,
+      "abstention_rate": 0.0013486176668914363,
+      "worst_group_coverage": 0.8928571428571429,
+      "coverage_gap": 0.04210220673635301,
+      "per_freq_group_coverage": {
+        "rare": 0.9349593495934959,
+        "medium": 0.9142156862745098,
+        "common": 0.8928571428571429
+      },
+      "per_freq_group_set_size": {
+        "rare": 17.252032520325205,
+        "medium": 17.38235294117647,
+        "common": 16.173319327731093
+      },
+      "per_panel_bin_coverage": {
+        "panel_0.70-1.01": 0.9022252191503709
+      }
+    }
+  },
+  "cup_cohort_eval": {
+    "n_cup_samples": 184,
+    "mean_max_prob": 0.3168114721775055,
+    "mean_entropy_ratio": 0.6917621973993526,
+    "mean_conformal_set_size": 16.21195652173913,
+    "abstention_rate": 0.0,
+    "top_predicted_origins": [
+      {
+        "cancer_type": "Non-Small Cell Lung Cancer",
+        "count": 39,
+        "pct": 21.2
+      },
+      {
+        "cancer_type": "Breast Cancer",
+        "count": 35,
+        "pct": 19.0
+      },
+      {
+        "cancer_type": "Soft Tissue Sarcoma",
+        "count": 27,
+        "pct": 14.7
+      },
+      {
+        "cancer_type": "Colorectal Cancer",
+        "count": 16,
+        "pct": 8.7
+      },
+      {
+        "cancer_type": "Pancreatic Cancer",
+        "count": 14,
+        "pct": 7.6
+      },
+      {
+        "cancer_type": "Renal Cell Carcinoma",
+        "count": 12,
+        "pct": 6.5
+      },
+      {
+        "cancer_type": "Bladder Cancer",
+        "count": 10,
+        "pct": 5.4
+      },
+      {
+        "cancer_type": "Skin Cancer, Non-Melanoma",
+        "count": 7,
+        "pct": 3.8
+      },
+      {
+        "cancer_type": "Ovarian Cancer",
+        "count": 5,
+        "pct": 2.7
+      },
+      {
+        "cancer_type": "Gastrointestinal Stromal Tumor",
+        "count": 5,
+        "pct": 2.7
+      }
+    ]
+  }
+}

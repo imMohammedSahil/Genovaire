@@ -169,3 +169,166 @@ def load_msk_impact_dataset(
         clin["SAMPLE_TYPE"].fillna("Unknown").reset_index(drop=True),
         canonical_genes,
     )
+
+
+def _parse_cup_sample_ids(msk_dir: str) -> List[str]:
+    """Parse sample IDs from case_lists/case_list_Cancer_of_Unknown_Primary.txt."""
+    from pathlib import Path
+
+    cup_file = Path(msk_dir) / "case_lists" / "case_list_Cancer_of_Unknown_Primary.txt"
+    if not cup_file.exists():
+        return []
+    for line in cup_file.read_text(encoding="utf-8", errors="ignore").splitlines():
+        if line.startswith("case_list_ids:"):
+            raw = line.split(":", 1)[1].strip()
+            return [tok.strip() for tok in raw.split("\t") if tok.strip()]
+    return []
+
+
+def _build_modalities_for_samples(
+    base_dir: str,
+    sample_ids: List[str],
+    canonical_genes: List[str],
+) -> Dict[str, np.ndarray]:
+    """Build aligned (X_mut, M_mut, X_cna, M_cna, X_sv, M_sv) arrays for sample_ids."""
+    from pathlib import Path
+
+    base = Path(base_dir)
+    n_samples = len(sample_ids)
+    n_genes = len(canonical_genes)
+    sample_set = set(sample_ids)
+    sample_to_idx = {s: i for i, s in enumerate(sample_ids)}
+    gene_to_idx = {g: j for j, g in enumerate(canonical_genes)}
+
+    # 1. Mutations (SNV/Indel)
+    X_mut = np.zeros((n_samples, n_genes), dtype=np.float32)
+    M_mut = np.ones((n_samples, n_genes), dtype=np.float32)
+    maf = pd.read_csv(
+        base / "data_mutations.txt",
+        sep="\t",
+        comment="#",
+        usecols=["Hugo_Symbol", "Tumor_Sample_Barcode", "Variant_Classification"],
+        low_memory=False,
+    )
+    maf = maf[maf["Variant_Classification"] != "Silent"]
+    maf = maf[maf["Tumor_Sample_Barcode"].isin(sample_set)].copy()
+    if not maf.empty:
+        maf["Hugo_Symbol"] = maf["Hugo_Symbol"].astype(str).map(normalize_gene_symbol)
+        maf = maf[maf["Hugo_Symbol"].isin(gene_to_idx)]
+        si = maf["Tumor_Sample_Barcode"].map(sample_to_idx).to_numpy(dtype=np.int64)
+        gi = maf["Hugo_Symbol"].map(gene_to_idx).to_numpy(dtype=np.int64)
+        X_mut[si, gi] = 1.0
+
+    # 2. Copy Number Alterations (CNA): discrete GISTIC {-2..+2} scaled to [-1, 1]
+    X_cna = np.zeros((n_samples, n_genes), dtype=np.float32)
+    M_cna = np.zeros((n_samples, n_genes), dtype=np.float32)
+    cna_path = base / "data_cna.txt"
+    if cna_path.exists():
+        cna_df = pd.read_csv(cna_path, sep="\t", comment="#", low_memory=False)
+        if "Hugo_Symbol" in cna_df.columns:
+            cna_df["Hugo_Symbol"] = cna_df["Hugo_Symbol"].astype(str).map(normalize_gene_symbol)
+            cna_df = cna_df.drop(columns=["Entrez_Gene_Id"], errors="ignore")
+            cna_df = cna_df.groupby("Hugo_Symbol", as_index=True).max()
+            present_samples = [s for s in sample_ids if s in cna_df.columns]
+            present_genes = [g for g in canonical_genes if g in cna_df.index]
+            if present_samples and present_genes:
+                sub = cna_df.loc[present_genes, present_samples].to_numpy(dtype=np.float32)
+                s_idx = np.array([sample_to_idx[s] for s in present_samples], dtype=np.int64)
+                g_idx = np.array([gene_to_idx[g] for g in present_genes], dtype=np.int64)
+                obs = ~np.isnan(sub)
+                clean = np.clip(np.where(obs, sub, 0.0) / 2.0, -1.0, 1.0).astype(np.float32)
+                # Transpose to (len(present_samples), len(present_genes))
+                X_cna[np.ix_(s_idx, g_idx)] = clean.T
+                M_cna[np.ix_(s_idx, g_idx)] = obs.T.astype(np.float32)
+
+    # 3. Structural Variants (SV / Fusions)
+    X_sv = np.zeros((n_samples, n_genes), dtype=np.float32)
+    M_sv = np.zeros((n_samples, n_genes), dtype=np.float32)
+    sv_path = base / "data_sv.txt"
+    if sv_path.exists():
+        sv_cols = ["Sample_Id", "Site1_Hugo_Symbol", "Site2_Hugo_Symbol"]
+        sv_df = pd.read_csv(sv_path, sep="\t", comment="#", usecols=lambda c: c in sv_cols, low_memory=False)
+        if "Sample_Id" in sv_df.columns:
+            # Mark all cohort samples as assayed for SV (MSK-IMPACT reports somatic SVs)
+            M_sv[:] = 1.0
+            sv_df = sv_df[sv_df["Sample_Id"].isin(sample_set)].copy()
+            for col in ("Site1_Hugo_Symbol", "Site2_Hugo_Symbol"):
+                if col in sv_df.columns:
+                    sub = sv_df[["Sample_Id", col]].dropna()
+                    if not sub.empty:
+                        genes_norm = sub[col].astype(str).map(normalize_gene_symbol)
+                        keep = genes_norm.isin(gene_to_idx)
+                        if keep.any():
+                            si = sub.loc[keep, "Sample_Id"].map(sample_to_idx).to_numpy(dtype=np.int64)
+                            gi = genes_norm.loc[keep].map(gene_to_idx).to_numpy(dtype=np.int64)
+                            X_sv[si, gi] = 1.0
+
+    return {
+        "X_mut": X_mut,
+        "M_mut": M_mut,
+        "X_cna": X_cna,
+        "M_cna": M_cna,
+        "X_sv": X_sv,
+        "M_sv": M_sv,
+    }
+
+
+def load_msk_impact_multimodal(
+    msk_dir: str,
+    min_class_samples: int = 50,
+    exclude_cup: bool = True,
+) -> Dict[str, object]:
+    """Load MSK-IMPACT 2017 with Mutation, CNA, and SV channels + separate masks."""
+    from pathlib import Path
+
+    base = Path(msk_dir)
+    clin = pd.read_csv(base / "data_clinical_sample.txt", sep="\t", comment="#", low_memory=False)
+    clin = clin.dropna(subset=["SAMPLE_ID", "PATIENT_ID", "CANCER_TYPE"]).copy()
+    if exclude_cup:
+        clin = clin[~clin["CANCER_TYPE"].str.contains("Unknown Primary|Cancer of Unknown", case=False, na=False)]
+
+    counts = clin["CANCER_TYPE"].value_counts()
+    keep = counts[counts >= min_class_samples].index
+    clin = clin[clin["CANCER_TYPE"].isin(keep)].reset_index(drop=True)
+
+    # Canonical gene universe from non-silent MAF mutations (same ordering as v1)
+    maf_genes = pd.read_csv(
+        base / "data_mutations.txt",
+        sep="\t",
+        comment="#",
+        usecols=["Hugo_Symbol", "Tumor_Sample_Barcode", "Variant_Classification"],
+        low_memory=False,
+    )
+    maf_genes = maf_genes[
+        (maf_genes["Variant_Classification"] != "Silent")
+        & (maf_genes["Tumor_Sample_Barcode"].isin(set(clin["SAMPLE_ID"])))
+    ]
+    canonical_genes = sorted(set(maf_genes["Hugo_Symbol"].astype(str).map(normalize_gene_symbol)))
+
+    sample_ids = clin["SAMPLE_ID"].astype(str).tolist()
+    mods = _build_modalities_for_samples(msk_dir, sample_ids, canonical_genes)
+
+    return {
+        **mods,
+        "sample_ids": sample_ids,
+        "y_raw": clin["CANCER_TYPE"].reset_index(drop=True),
+        "patient_ids": clin["PATIENT_ID"].reset_index(drop=True),
+        "sample_types": clin["SAMPLE_TYPE"].fillna("Unknown").reset_index(drop=True),
+        "genes": canonical_genes,
+    }
+
+
+def load_msk_cup_cohort(
+    msk_dir: str,
+    canonical_genes: List[str],
+) -> Dict[str, object]:
+    """Load real-world MSK-IMPACT CUP cohort aligned to canonical_genes."""
+    sample_ids = _parse_cup_sample_ids(msk_dir)
+    if not sample_ids:
+        raise FileNotFoundError(f"No CUP sample IDs found in {msk_dir}/case_lists/")
+    mods = _build_modalities_for_samples(msk_dir, sample_ids, canonical_genes)
+    return {
+        **mods,
+        "sample_ids": sample_ids,
+        "genes": canonical_genes,
+    }
