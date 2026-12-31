@@ -1246,28 +1246,38 @@ function OrbitalNetworkGraph({
           isFullscreen ? 'bottom-6 left-8 right-8 text-xs' : 'bottom-3.5 text-[10px]'
         }`}
       >
-        <div className="flex items-center gap-5">
-          <span className="flex items-center gap-1.5">
-            <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full bg-emerald-400`} />
-            Origin
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full bg-white`} />
-            Pathway
-          </span>
-          <span className="flex items-center gap-1.5">
-            <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full border border-zinc-300`} />
-            Gene
-          </span>
+        <div className="flex flex-wrap items-center gap-5">
+          <div className="flex items-center gap-4">
+            <span className="flex items-center gap-1.5">
+              <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full bg-emerald-400`} />
+              Origin
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full bg-white`} />
+              Pathway
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full border border-zinc-300`} />
+              Gene
+            </span>
+          </div>
+
+          <span className="h-3.5 w-px bg-white/[0.16]" />
+
+          <div className="flex items-center gap-4 text-zinc-400">
+            <span className="flex items-baseline gap-1.5">
+              Genes <span className="font-bold text-white tabular-nums">{Math.min(explain.top_genes.length, 4)}</span>
+            </span>
+            <span className="flex items-baseline gap-1.5">
+              Pathways <span className="font-bold text-white tabular-nums">{Math.min(explain.top_pathways.length, 4)}</span>
+            </span>
+            <span className="flex items-baseline gap-1.5">
+              Links <span className="font-bold text-emerald-400 tabular-nums">{explain.cytoscape_edges.length}</span>
+            </span>
+          </div>
         </div>
+
         <div className="pointer-events-auto flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => resetTriggerRef.current?.()}
-            className="rounded-md border border-white/[0.16] bg-black/75 px-3 py-1.5 text-zinc-200 transition-colors hover:border-white/[0.35] hover:text-white cursor-pointer"
-          >
-            Reset View
-          </button>
           <button
             type="button"
             onClick={toggleFullscreen}
@@ -1392,35 +1402,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6">
-            <div className="flex items-center divide-x divide-white/[0.12]">
-              <div className="pr-5">
-                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
-                  Genes
-                </div>
-                <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
-                  {Math.min(explain.top_genes.length, 4)}
-                </div>
-              </div>
-              <div className="px-5">
-                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
-                  Pathways
-                </div>
-                <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
-                  {Math.min(explain.top_pathways.length, 4)}
-                </div>
-              </div>
-              <div className="pl-5">
-                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
-                  Links
-                </div>
-                <div className="mt-1 font-mono-tech text-lg font-bold leading-none tabular-nums" style={{ color: ACCENT_HEX }}>
-                  {explain.cytoscape_edges.length}
-                </div>
-              </div>
-            </div>
-
-            <div className="inline-flex rounded-md border border-white/[0.14] bg-white/[0.03] p-0.5 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
+          <div className="inline-flex rounded-md border border-white/[0.14] bg-white/[0.03] p-0.5 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
               <button
                 type="button"
                 onClick={() => setViewMode('workflow')}
@@ -1443,7 +1425,6 @@ export function PathwayNetwork({ explain, loading }: Props) {
               >
                 Graph
               </button>
-            </div>
           </div>
         </div>
 
