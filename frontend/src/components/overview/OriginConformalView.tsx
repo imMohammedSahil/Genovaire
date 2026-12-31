@@ -1729,8 +1729,8 @@ function PathwayAlluvialFlow({
 
   // Build Left -> Center ribbons (Genes -> Pathways)
   const leftRibbons: AlluvialRibbon[] = [];
-  const genePad = (n: { h: number }) => Math.min(12, n.h * 0.18);
-  const pathwayPad = (n: { h: number }) => Math.min(12, n.h * 0.18);
+  const genePad = (n: { h: number }) => Math.min(16, n.h * 0.25);
+  const pathwayPad = (n: { h: number }) => Math.min(16, n.h * 0.25);
   const geneOutOffset = new Map(geneNodes.map((n) => [n.id, n.y + genePad(n)]));
   const pathwayInOffset = new Map(pathwayNodes.map((n) => [n.id, n.y + pathwayPad(n)]));
 
@@ -1768,10 +1768,10 @@ function PathwayAlluvialFlow({
         sourceId: g.id,
         targetId: p.id,
         path: makeRibbonPath(
-          g.x + geneW - 2,
+          g.x + geneW - 6,
           y0Start,
           y0Start + gSlice,
-          p.x + 2,
+          p.x + 6,
           y1Start,
           y1Start + pSlice
         ),
@@ -1783,7 +1783,7 @@ function PathwayAlluvialFlow({
 
   // Build Center -> Right ribbons (Pathways -> Origins)
   const rightRibbons: AlluvialRibbon[] = [];
-  const originPad = (n: { h: number }) => Math.min(6, n.h * 0.18);
+  const originPad = (n: { h: number }) => Math.min(8, n.h * 0.22);
   const pathwayOutOffset = new Map(pathwayNodes.map((n) => [n.id, n.y + pathwayPad(n)]));
   const originInOffset = new Map(originNodes.map((n) => [n.id, n.y + originPad(n)]));
 
@@ -1820,10 +1820,10 @@ function PathwayAlluvialFlow({
         sourceId: p.id,
         targetId: o.id,
         path: makeRibbonPath(
-          p.x + pathwayW - 2,
+          p.x + pathwayW - 6,
           y0Start,
           y0Start + pSlice,
-          o.x + 2,
+          o.x + 4,
           y1Start,
           y1Start + oSlice
         ),
