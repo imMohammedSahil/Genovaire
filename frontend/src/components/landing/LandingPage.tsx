@@ -426,7 +426,7 @@ export function LandingPage({ theme, onStart }: LandingPageProps) {
             : 'border-white/55 text-[#ECEFE4]/85'
           }`}
       >
-        03 · Inside The App
+        03 · Inside Genovaire
       </span>
     </div>
     <div
