@@ -105,14 +105,14 @@ def get_demo_cases() -> Dict[str, object]:
         "single_biopsies": [
             {
                 "sample_id": "DEMO_LUAD_50GENE",
-                "description": "Lung Adenocarcinoma (50-gene panel, EGFR + KRAS/STK11 pathway)",
-                "mutations": {"KRAS": 1, "EGFR": 1, "STK11": 1, "BRAF": 0},
-                "sequenced_genes": ["EGFR", "STK11", "KRAS", "BRAF", "ALK", "RET", "MET", "PIK3CA", "PTEN", "APC", "SMAD4", "RB1", "CDKN2A", "NF1", "ATM", "BRCA1", "BRCA2", "ERBB2", "FGFR2", "FGFR3", "IDH1", "IDH2", "CTNNB1"],
+                "description": "Lung Adenocarcinoma (30-gene panel, 7-driver multi-pathway profile)",
+                "mutations": {"KRAS": 1, "EGFR": 1, "STK11": 1, "NF1": 1, "SMARCA4": 1, "CDKN2A": 1, "ATM": 1, "BRAF": 0},
+                "sequenced_genes": ["EGFR", "KRAS", "STK11", "NF1", "MET", "ALK", "RET", "BRAF", "PIK3CA", "PTEN", "AKT1", "ERBB2", "FGFR2", "FGFR3", "APC", "CTNNB1", "SMAD4", "CDKN2A", "RB1", "ATM", "BRCA1", "BRCA2", "ARID1A", "SETD2", "SMARCA4", "IDH1", "IDH2", "ATRX", "FBXW7", "NOTCH1"],
             },
             {
                 "sample_id": "DEMO_COADREAD_FULL",
-                "description": "Colorectal Adenocarcinoma (APC + KRAS + PIK3CA + SMAD4)",
-                "mutations": {"APC": 1, "KRAS": 1, "SMAD4": 1, "PIK3CA": 1},
+                "description": "Colorectal Adenocarcinoma (8-driver WNT/RTK/TGF-β/DDR profile)",
+                "mutations": {"APC": 1, "KRAS": 1, "SMAD4": 1, "PIK3CA": 1, "FBXW7": 1, "ARID1A": 1, "ATM": 1, "PTEN": 1, "BRAF": 0},
                 "sequenced_genes": None,
             },
             {
