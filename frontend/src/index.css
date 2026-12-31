@@ -167,7 +167,7 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   animation: cursorDotPulse 1.4s ease-in-out infinite;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 768px), (hover: none) and (pointer: coarse) {
   .cursor-sound-pill {
     display: none !important;
   }

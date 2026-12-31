@@ -66,8 +66,11 @@ function CursorSoundHint() {
     let rafId = 0;
 
     const onMouseMove = (e: MouseEvent) => {
-      const tx = e.clientX + 18;
-      const ty = e.clientY + 18;
+      const el = pillRef.current;
+      const w = el?.offsetWidth || 210;
+      const h = el?.offsetHeight || 34;
+      const tx = Math.max(12, Math.min(window.innerWidth - w - 12, e.clientX + 18));
+      const ty = Math.max(12, Math.min(window.innerHeight - h - 12, e.clientY + 18));
       targetRef.current.x = tx;
       targetRef.current.y = ty;
 
@@ -75,9 +78,9 @@ function CursorSoundHint() {
         visibleRef.current = true;
         posRef.current.x = tx;
         posRef.current.y = ty;
-        if (pillRef.current) {
-          pillRef.current.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
-          pillRef.current.style.opacity = '1';
+        if (el) {
+          el.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+          el.style.opacity = '1';
         }
       }
     };
@@ -124,6 +127,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
   const watchdogRef = useRef<number | null>(null);
   const pendingPlayRef = useRef(false);
   const hasStartedRef = useRef(false);
+  const mountedRef = useRef(true);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -150,6 +154,10 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
       const start = performance.now();
 
       const step = (now: number) => {
+        if (!mountedRef.current) {
+          cancelFade();
+          return;
+        }
         const progress = Math.min(1, (now - start) / FADE_IN_MS);
         const eased = 1 - Math.pow(1 - progress, 2);
         try {
@@ -278,6 +286,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     }
 
     return () => {
+      mountedRef.current = false;
       clearWatchdog();
       cancelFade();
       try {
