@@ -57,24 +57,24 @@ const CARD_META: Record<
   patient: {
     num: '01',
     label: 'Sample & Biopsy',
-    bg: '#FDE068',
-    accentText: '#FDE068',
+    bg: '#34D399',
+    accentText: '#34D399',
     question: 'Select sample ID & biopsy site',
     hint: 'Choose a cohort case or enter a custom tumor sample and metastatic site.',
   },
   genes: {
     num: '02',
     label: 'Mutated Genes',
-    bg: '#EE4B36',
-    accentText: '#EE4B36',
+    bg: '#A7F3D0',
+    accentText: '#A7F3D0',
     question: 'Configure altered genes',
     hint: 'Toggle mutation status (mutated / wild-type), add genes, or paste JSON.',
   },
   panel: {
     num: '03',
     label: 'Panel & Coverage',
-    bg: '#F7B2E6',
-    accentText: '#F7B2E6',
+    bg: '#E4E4E7',
+    accentText: '#E4E4E7',
     question: 'Set gene panel & target coverage',
     hint: 'Define the sequenced gene panel and conformal guarantee (1 − α).',
   },
@@ -515,7 +515,7 @@ export function TumorSampleSetup({
                                   {mutatedGenes.slice(0, 4).map((g) => (
                                     <span
                                       key={g}
-                                      className="rounded-full bg-black px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#EE4B36]"
+                                      className="rounded-full bg-black px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#A7F3D0]"
                                     >
                                       {g}
                                     </span>
@@ -541,7 +541,7 @@ export function TumorSampleSetup({
                                   {sequencedList.slice(0, 4).map((g) => (
                                     <span
                                       key={g}
-                                      className="rounded-full bg-black px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#F7B2E6]"
+                                      className="rounded-full bg-black px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#E4E4E7]"
                                     >
                                       {g}
                                     </span>
@@ -604,10 +604,10 @@ export function TumorSampleSetup({
                   style={{
                     backgroundColor:
                       selectedCard === 'patient'
-                        ? '#EE4B36'
+                        ? '#A7F3D0'
                         : selectedCard === 'genes'
-                          ? '#F7B2E6'
-                          : '#FDE068',
+                          ? '#E4E4E7'
+                          : '#34D399',
                   }}
                   className={`z-10 flex w-full lg:row-start-1 lg:col-span-2 min-h-[340px] lg:h-[340px] flex-col rounded-2xl p-5 text-[#111111] shadow-xl ${
                     selectedCard === 'panel' ? 'lg:col-start-1' : 'lg:col-start-2'
@@ -690,15 +690,15 @@ export function TumorSampleSetup({
                                                       setPatientMenuOpen(false);
                                                     }}
                                                     className={`group flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer ${isCurrent
-                                                        ? 'bg-white/[0.08] text-white hover:bg-[#FDE068]/10 hover:text-[#FDE068]'
-                                                        : 'text-zinc-300 hover:bg-[#FDE068]/10 hover:text-[#FDE068]'
+                                                        ? 'bg-white/[0.08] text-white hover:bg-[#34D399]/10 hover:text-[#34D399]'
+                                                        : 'text-zinc-300 hover:bg-[#34D399]/10 hover:text-[#34D399]'
                                                       }`}
                                                   >
                                                     <div className="min-w-0 flex-1">
                                                       <div className="truncate text-sm font-medium">
                                                         {d.label || d.description || d.sample_id}
                                                       </div>
-                                                      <div className="mt-0.5 flex items-center gap-2 font-mono-tech text-[11px] text-zinc-400 group-hover:text-[#FDE068]/80">
+                                                      <div className="mt-0.5 flex items-center gap-2 font-mono-tech text-[11px] text-zinc-400 group-hover:text-[#34D399]/80">
                                                         <span>{d.sample_id}</span>
                                                         {d.observed_site && (
                                                           <>
@@ -709,7 +709,7 @@ export function TumorSampleSetup({
                                                       </div>
                                                     </div>
                                                     {isCurrent && (
-                                                      <Check className="h-4 w-4 shrink-0 text-[#FDE068]" />
+                                                      <Check className="h-4 w-4 shrink-0 text-[#34D399]" />
                                                     )}
                                                   </button>
                                                 );
@@ -748,7 +748,7 @@ export function TumorSampleSetup({
                                       type="button"
                                       onClick={() => onObservedSiteChange(site.value)}
                                       className={`h-[44px] rounded-xl border px-3 text-xs font-semibold transition-all cursor-pointer ${active
-                                          ? 'border-black bg-black text-[#EE4B36]'
+                                          ? 'border-black bg-black text-[#A7F3D0]'
                                           : 'border-black/15 bg-black/[0.06] text-black hover:bg-black/[0.12]'
                                         }`}
                                     >
@@ -773,7 +773,7 @@ export function TumorSampleSetup({
                                       <div
                                         key={gene}
                                         className={`inline-flex items-center rounded-full border text-xs font-mono-tech transition-colors ${active
-                                            ? 'border-black bg-black text-[#F7B2E6] font-semibold'
+                                            ? 'border-black bg-black text-[#E4E4E7] font-semibold'
                                             : 'border-black/20 bg-black/10 text-black hover:bg-black/15'
                                           }`}
                                       >
@@ -787,7 +787,7 @@ export function TumorSampleSetup({
                                         <button
                                           type="button"
                                           onClick={() => removeGene(gene)}
-                                          className={`pr-3 text-xs opacity-70 hover:opacity-100 cursor-pointer ${active ? 'text-[#F7B2E6]' : 'text-black'
+                                          className={`pr-3 text-xs opacity-70 hover:opacity-100 cursor-pointer ${active ? 'text-[#E4E4E7]' : 'text-black'
                                             }`}
                                           aria-label={`Remove ${gene}`}
                                         >
@@ -814,7 +814,7 @@ export function TumorSampleSetup({
                                   <button
                                     type="button"
                                     onClick={addGene}
-                                    className="rounded-xl bg-black px-5 py-3 text-xs font-semibold text-[#F7B2E6] hover:opacity-90 transition-opacity cursor-pointer"
+                                    className="rounded-xl bg-black px-5 py-3 text-xs font-semibold text-[#E4E4E7] hover:opacity-90 transition-opacity cursor-pointer"
                                   >
                                     Add
                                   </button>
@@ -864,7 +864,7 @@ export function TumorSampleSetup({
                                               }
                                             }}
                                             className={`rounded-full border px-3 py-1 font-mono-tech text-[11px] font-semibold transition-colors cursor-pointer ${isMutated
-                                                ? 'border-black bg-black text-[#F7B2E6]'
+                                                ? 'border-black bg-black text-[#E4E4E7]'
                                                 : 'border-black/20 bg-black/10 text-black hover:bg-black/15'
                                               }`}
                                           >
@@ -896,7 +896,7 @@ export function TumorSampleSetup({
                                   <span className="text-xs font-semibold text-black">
                                     Tested Gene Panel
                                   </span>
-                                  <span className="rounded-full bg-black px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#FDE068]">
+                                  <span className="rounded-full bg-black px-2.5 py-0.5 font-mono-tech text-[11px] font-semibold text-[#34D399]">
                                     {sequencedList.length > 0
                                       ? `${sequencedList.length} genes`
                                       : 'Full (96)'}
@@ -954,7 +954,7 @@ export function TumorSampleSetup({
                                       type="button"
                                       onClick={() => onAlphaChange(opt.val)}
                                       className={`rounded-xl border p-3 text-left transition-all cursor-pointer ${active
-                                          ? 'border-black bg-black text-[#FDE068]'
+                                          ? 'border-black bg-black text-[#34D399]'
                                           : 'border-black/20 bg-black/10 text-black hover:bg-black/15'
                                         }`}
                                     >
@@ -962,7 +962,7 @@ export function TumorSampleSetup({
                                         {opt.title}
                                       </div>
                                       <div
-                                        className={`mt-1 text-xs ${active ? 'text-[#FDE068]/80' : 'text-black/75'
+                                        className={`mt-1 text-xs ${active ? 'text-[#34D399]/80' : 'text-black/75'
                                           }`}
                                       >
                                         {opt.desc}
