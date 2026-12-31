@@ -189,7 +189,7 @@ export function OriginConformalView({
     <div className="space-y-2 pb-12">
       {/* 01 & 02 · Origin Telemetry + Key Sample Metrics (Side-by-Side) */}
       <section className="px-4 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
           {/* Left: 01 · Most Likely Cancer Origin */}
           <div className="flex flex-col lg:col-span-6">
             <div className="mb-7">
@@ -266,7 +266,7 @@ export function OriginConformalView({
               </h2>
             </div>
 
-            <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 divide-y divide-white/[0.08] sm:divide-y-0">
+            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y divide-white/[0.08] sm:divide-y-0">
               <MetricTelemetryTile
                 title="Safe Shortlist"
                 value={`${predictRes.conformal_set.length}`}
@@ -277,7 +277,7 @@ export function OriginConformalView({
                   Math.min(100, Math.round((1 / Math.max(1, predictRes.conformal_set.length)) * 100))
                 )}
                 color="#34D399"
-                className="sm:border-b sm:border-r sm:border-white/[0.08] sm:pr-7 sm:pb-7 sm:pt-1"
+                className="sm:border-b sm:border-r sm:border-white/[0.08] sm:pr-7 sm:pb-5"
               />
               <MetricTelemetryTile
                 title="Signal Clarity"
@@ -286,7 +286,7 @@ export function OriginConformalView({
                 subtitle={`entropy ${predictRes.entropy_ratio.toFixed(3)}`}
                 percent={clarityPct}
                 color="#E4E4E7"
-                className="sm:border-b sm:border-white/[0.08] sm:pl-7 sm:pb-7 sm:pt-1"
+                className="sm:border-b sm:border-white/[0.08] sm:pl-7 sm:pb-5"
               />
               <MetricTelemetryTile
                 title="Genes Observed"
@@ -295,7 +295,7 @@ export function OriginConformalView({
                 subtitle={`${predictRes.observed_genes_count}/${predictRes.total_canonical_genes} genes`}
                 percent={pctCompleteness}
                 color="#38BDF8"
-                className="sm:border-r sm:border-white/[0.08] sm:pr-7 sm:pt-7 sm:pb-1"
+                className="sm:border-r sm:border-white/[0.08] sm:pr-7 sm:pt-5"
               />
               <MetricTelemetryTile
                 title="Inference Speed"
@@ -304,7 +304,7 @@ export function OriginConformalView({
                 subtitle={confStyle.label}
                 percent={Math.max(18, Math.min(100, Math.round(100 - (predictRes.inference_ms / 150) * 100)))}
                 color={confStyle.hex}
-                className="sm:pl-7 sm:pt-7 sm:pb-1"
+                className="sm:pl-7 sm:pt-5"
               />
             </div>
           </div>
@@ -1067,11 +1067,11 @@ interface PetalItem {
 function NightingalePetalChart({ items }: { items: PetalItem[] }) {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
 
-  const size = 304;
+  const size = 348;
   const cx = size / 2;
   const cy = size / 2;
-  const innerR = 52;
-  const outerR = 144;
+  const innerR = 56;
+  const outerR = 166;
   const n = Math.max(items.length, 1);
   const maxPct = Math.max(...items.map((d) => d.pct), 1);
 
@@ -1254,7 +1254,7 @@ function MetricTelemetryTile({
   const filledTicks = Math.max(1, Math.round((clamped / 100) * totalTicks));
 
   return (
-    <div className={`flex flex-col justify-between py-5 sm:py-0 ${className}`}>
+    <div className={`flex flex-col justify-between py-4 sm:py-0 ${className}`}>
       <div className="flex items-center justify-between gap-2">
         <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
           {title}
@@ -1264,8 +1264,8 @@ function MetricTelemetryTile({
         </span>
       </div>
 
-      <div className="mt-4 flex items-baseline gap-1.5">
-        <span className="font-mono-tech text-4xl sm:text-[42px] font-bold leading-none tracking-tight tabular-nums text-white">
+      <div className="mt-3 flex items-baseline gap-1.5">
+        <span className="font-mono-tech text-3xl sm:text-[36px] font-bold leading-none tracking-tight tabular-nums text-white">
           {value}
         </span>
         {unit && (
@@ -1273,7 +1273,7 @@ function MetricTelemetryTile({
         )}
       </div>
 
-      <div className="mt-5 flex items-center gap-[3px]" aria-hidden="true">
+      <div className="mt-4 flex items-center gap-[3px]" aria-hidden="true">
         {Array.from({ length: totalTicks }).map((_, idx) => {
           const active = idx < filledTicks;
           return (
