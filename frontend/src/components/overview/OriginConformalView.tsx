@@ -411,7 +411,7 @@ export function OriginConformalView({
                 unit="%"
               />
               <Tooltip
-                cursor={{ stroke: 'rgba(255,255,255,0.14)', strokeDasharray: '3 4' }}
+                cursor={{ stroke: 'rgba(255,255,255,0.5)', strokeWidth: 1.5, strokeDasharray: '4 4' }}
                 content={({ active, payload }) => {
                   if (!active || !payload?.length) return null;
                   const row = payload[0].payload as {
