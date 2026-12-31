@@ -335,181 +335,213 @@ export function OriginConformalView({
 
       {/* 04 · Conformal Probability Curve + Cutoff Threshold */}
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
-          <div className="mb-3">
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
+        <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
               04
             </span>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+            <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
               Probability Curve &amp; Conformal Cutoff
             </h2>
+          </div>
 
-            {/* 3-stat summary row */}
-            <div className="mt-3 flex flex-wrap items-baseline gap-x-10 gap-y-2">
-              <div>
-                <div className="text-xs text-zinc-400">Top Match</div>
-                <div className="mt-0.5 text-2xl font-bold tracking-tight text-white">
-                  {(topProb * 100).toFixed(1)}%
-                </div>
+          {/* 3-stat summary strip */}
+          <div className="flex flex-wrap items-center gap-x-8 gap-y-4 lg:divide-x lg:divide-white/[0.08]">
+            <div>
+              <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                Top Match
               </div>
-              <div>
-                <div className="text-xs text-zinc-400">Conformal Cutoff</div>
-                <div className="mt-0.5 text-2xl font-bold tracking-tight text-white">
-                  {cutoffPct.toFixed(1)}%
-                </div>
+              <div className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-emerald-400">
+                {(topProb * 100).toFixed(1)}%
               </div>
-              <div>
-                <div className="text-xs text-zinc-400">Safe Shortlist</div>
-                <div className="mt-0.5 text-2xl font-bold tracking-tight text-white">
-                  {predictRes.conformal_set.length} / {curveData.length}
-                </div>
+            </div>
+            <div className="lg:pl-8">
+              <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                Conformal Cutoff
+              </div>
+              <div className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-white">
+                {cutoffPct.toFixed(1)}%
+              </div>
+            </div>
+            <div className="lg:pl-8">
+              <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                Safe Shortlist
+              </div>
+              <div className="mt-1 flex items-baseline gap-1.5 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-white">
+                <span>{predictRes.conformal_set.length}</span>
+                <span className="text-base font-medium text-zinc-500">/ {curveData.length}</span>
               </div>
             </div>
           </div>
+        </div>
 
-          <div className="h-[195px] w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={curveData} margin={{ top: 28, right: 24, left: -8, bottom: 4 }}>
-                <defs>
-                  <linearGradient id="probStroke" x1="0" y1="0" x2="1" y2="0">
-                    {predictRes.abstain || topProb < 0.4 ? (
-                      <>
-                        <stop offset="0%" stopColor="#EF4444" />
-                        <stop offset="100%" stopColor="#DC2626" />
-                      </>
-                    ) : topProb >= 0.75 ? (
-                      <>
-                        <stop offset="0%" stopColor="#22C55E" />
-                        <stop offset="45%" stopColor="#F59E0B" />
-                        <stop offset="100%" stopColor="#EF4444" />
-                      </>
-                    ) : (
-                      <>
-                        <stop offset="0%" stopColor="#F59E0B" />
-                        <stop offset="100%" stopColor="#EF4444" />
-                      </>
-                    )}
-                  </linearGradient>
-                  <linearGradient id="probFill" x1="0" y1="0" x2="0" y2="1">
-                    <stop
-                      offset="0%"
-                      stopColor={
-                        predictRes.abstain || topProb < 0.4
-                          ? '#EF4444'
-                          : topProb >= 0.75
-                          ? '#22C55E'
-                          : '#F59E0B'
-                      }
-                      stopOpacity={0.35}
-                    />
-                    <stop
-                      offset="100%"
-                      stopColor={
-                        predictRes.abstain || topProb < 0.4 ? '#EF4444' : '#F59E0B'
-                      }
-                      stopOpacity={0.02}
-                    />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid stroke="rgba(255,255,255,0.12)" vertical={true} horizontal={true} />
-                <XAxis
-                  dataKey="code"
-                  tick={{ fill: '#A1A1AA', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                  axisLine={{ stroke: 'rgba(255,255,255,0.16)' }}
-                  tickLine={false}
-                  dy={6}
-                />
-                <YAxis
-                  domain={[0, 100]}
-                  ticks={[0, 50, 100]}
-                  tick={{ fill: '#A1A1AA', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                  axisLine={false}
-                  tickLine={false}
-                  unit="%"
-                />
-                <Tooltip
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const row = payload[0].payload as {
-                      code: string;
-                      name: string;
-                      pct: number;
-                      inSet: boolean;
-                    };
-                    return (
-                      <div className="rounded-xl border border-white/[0.15] bg-[#111114] px-3 py-2 text-xs shadow-xl">
-                        <div className="font-semibold text-white">{row.name}</div>
-                        <div className="mt-0.5 font-mono-tech text-[11px] text-zinc-400">
-                          {row.code} · {row.pct}% ·{' '}
-                          <span className={row.inSet ? 'text-emerald-400' : 'text-red-400'}>
-                            {row.inSet ? 'In Safe Shortlist' : 'Excluded'}
-                          </span>
-                        </div>
+        <div className="h-[240px] w-full sm:h-[260px]">
+          <ResponsiveContainer width="100%" height="100%">
+            <AreaChart data={curveData} margin={{ top: 32, right: 28, left: 4, bottom: 8 }}>
+              <defs>
+                <linearGradient id="probStroke" x1="0" y1="0" x2="1" y2="0">
+                  {predictRes.abstain || topProb < 0.4 ? (
+                    <>
+                      <stop offset="0%" stopColor="#EF4444" />
+                      <stop offset="100%" stopColor="#DC2626" />
+                    </>
+                  ) : topProb >= 0.75 ? (
+                    <>
+                      <stop offset="0%" stopColor="#34D399" />
+                      <stop offset="45%" stopColor="#F59E0B" />
+                      <stop offset="100%" stopColor="#EF4444" />
+                    </>
+                  ) : (
+                    <>
+                      <stop offset="0%" stopColor="#F59E0B" />
+                      <stop offset="100%" stopColor="#EF4444" />
+                    </>
+                  )}
+                </linearGradient>
+                <linearGradient id="probFill" x1="0" y1="0" x2="0" y2="1">
+                  <stop
+                    offset="0%"
+                    stopColor={
+                      predictRes.abstain || topProb < 0.4
+                        ? '#EF4444'
+                        : topProb >= 0.75
+                        ? '#34D399'
+                        : '#F59E0B'
+                    }
+                    stopOpacity={0.28}
+                  />
+                  <stop
+                    offset="100%"
+                    stopColor={
+                      predictRes.abstain || topProb < 0.4 ? '#EF4444' : '#34D399'
+                    }
+                    stopOpacity={0.0}
+                  />
+                </linearGradient>
+              </defs>
+              <CartesianGrid
+                stroke="rgba(255,255,255,0.08)"
+                strokeDasharray="3 4"
+                vertical={false}
+                horizontal={true}
+              />
+              <XAxis
+                dataKey="code"
+                padding={{ left: 28, right: 28 }}
+                tick={{ fill: '#D4D4D8', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
+                axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
+                tickLine={false}
+                dy={8}
+              />
+              <YAxis
+                domain={[0, 100]}
+                ticks={[0, 25, 50, 75, 100]}
+                width={44}
+                tick={{ fill: '#A1A1AA', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
+                axisLine={false}
+                tickLine={false}
+                unit="%"
+              />
+              <Tooltip
+                cursor={{ stroke: 'rgba(255,255,255,0.14)', strokeDasharray: '3 4' }}
+                content={({ active, payload }) => {
+                  if (!active || !payload?.length) return null;
+                  const row = payload[0].payload as {
+                    code: string;
+                    name: string;
+                    pct: number;
+                    inSet: boolean;
+                  };
+                  return (
+                    <div className="rounded-xl border border-white/[0.14] bg-[#0B0B0D]/95 px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur">
+                      <div className="font-semibold text-white">{row.name}</div>
+                      <div className="mt-1 flex items-center gap-2 font-mono-tech text-[11px] text-zinc-300">
+                        <span>{row.code}</span>
+                        <span className="text-zinc-600">·</span>
+                        <span className="font-semibold text-white">{row.pct.toFixed(1)}%</span>
+                        <span className="text-zinc-600">·</span>
+                        <span className={row.inSet ? 'text-emerald-400' : 'text-red-400'}>
+                          {row.inSet ? 'In Safe Shortlist' : 'Excluded'}
+                        </span>
                       </div>
-                    );
+                    </div>
+                  );
+                }}
+              />
+              {cutoffPct > 0 && (
+                <ReferenceLine
+                  y={cutoffPct}
+                  stroke={confStyle.hex}
+                  strokeOpacity={0.75}
+                  strokeDasharray="4 4"
+                  label={{
+                    value: `Cutoff ≥ ${cutoffPct.toFixed(1)}%`,
+                    position: 'insideBottomRight',
+                    dy: -6,
+                    fill: confStyle.hex,
+                    fontSize: 11,
+                    fontFamily: 'JetBrains Mono, monospace',
                   }}
                 />
-                {cutoffPct > 0 && (
-                  <ReferenceLine
-                    y={cutoffPct}
-                    stroke={confStyle.hex}
-                    strokeOpacity={0.6}
-                    strokeDasharray="4 4"
-                    label={{
-                      value: `Cutoff ≥ ${cutoffPct.toFixed(1)}%`,
-                      position: 'insideTopRight',
-                      fill: confStyle.hex,
-                      fontSize: 10,
-                      fontFamily: 'JetBrains Mono, monospace',
-                    }}
-                  />
-                )}
-                <Area
-                  type="linear"
-                  dataKey="pct"
-                  stroke="url(#probStroke)"
-                  strokeWidth={2.5}
-                  fill="url(#probFill)"
-                  dot={(props: { cx?: number; cy?: number; index?: number; payload?: { pct?: number; inSet?: boolean } }) => {
-                    const { cx, cy, index, payload } = props;
-                    if (cx == null || cy == null) return <g key={`empty-${index}`} />;
-                    const pctVal = payload?.pct ?? 0;
-                    const dotColor =
-                      predictRes.abstain || (!payload?.inSet && pctVal < 15)
-                        ? '#EF4444'
-                        : pctVal >= 50
-                        ? '#22C55E'
-                        : payload?.inSet
-                        ? '#F59E0B'
-                        : '#EF4444';
-                    const haloColor =
-                      predictRes.abstain || topProb < 0.4
-                        ? 'rgba(239,68,68,0.28)'
-                        : topProb >= 0.75
-                        ? 'rgba(34,197,94,0.28)'
-                        : 'rgba(245,158,11,0.28)';
+              )}
+              <Area
+                type="monotone"
+                dataKey="pct"
+                stroke="url(#probStroke)"
+                strokeWidth={2.5}
+                fill="url(#probFill)"
+                dot={(props: { cx?: number; cy?: number; index?: number; payload?: { pct?: number; inSet?: boolean } }) => {
+                  const { cx, cy, index, payload } = props;
+                  if (cx == null || cy == null) return <g key={`empty-${index}`} />;
+                  const pctVal = payload?.pct ?? 0;
+                  const dotColor =
+                    predictRes.abstain || (!payload?.inSet && pctVal < 15)
+                      ? '#EF4444'
+                      : pctVal >= 50
+                      ? '#34D399'
+                      : payload?.inSet
+                      ? '#F59E0B'
+                      : '#EF4444';
+                  const haloColor =
+                    predictRes.abstain || topProb < 0.4
+                      ? 'rgba(239,68,68,0.22)'
+                      : topProb >= 0.75
+                      ? 'rgba(52,211,153,0.22)'
+                      : 'rgba(245,158,11,0.22)';
 
-                    if (index === 0) {
-                      return (
-                        <g key={`dot-${index}`}>
-                          <text
-                            x={cx}
-                            y={cy - 16}
-                            textAnchor="middle"
-                            fill="#FFFFFF"
-                            fontSize={12}
-                            fontWeight={700}
-                            fontFamily="JetBrains Mono, monospace"
-                          >
-                            {pctVal.toFixed(1)}%
-                          </text>
-                          <circle cx={cx} cy={cy} r={12} fill={haloColor} />
-                          <circle cx={cx} cy={cy} r={5.5} fill={dotColor} />
-                        </g>
-                      );
-                    }
+                  if (index === 0) {
                     return (
+                      <g key={`dot-${index}`}>
+                        <text
+                          x={cx}
+                          y={cy - 18}
+                          textAnchor="middle"
+                          fill="#FFFFFF"
+                          fontSize={12}
+                          fontWeight={700}
+                          fontFamily="JetBrains Mono, monospace"
+                        >
+                          {pctVal.toFixed(1)}%
+                        </text>
+                        <circle cx={cx} cy={cy} r={12} fill={haloColor} />
+                        <circle cx={cx} cy={cy} r={5.5} fill={dotColor} stroke="#000000" strokeWidth={1.5} />
+                      </g>
+                    );
+                  }
+                  return (
+                    <g key={`dot-${index}`}>
+                      <text
+                        x={cx}
+                        y={cy - 14}
+                        textAnchor="middle"
+                        fill={payload?.inSet ? '#E4E4E7' : '#A1A1AA'}
+                        fontSize={10.5}
+                        fontWeight={500}
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        {pctVal.toFixed(1)}%
+                      </text>
                       <circle
-                        key={`dot-${index}`}
                         cx={cx}
                         cy={cy}
                         r={4.5}
@@ -517,13 +549,25 @@ export function OriginConformalView({
                         stroke={dotColor}
                         strokeWidth={2.5}
                       />
-                    );
-                  }}
-                  activeDot={{ r: 6.5, fill: confStyle.hex, stroke: '#FFFFFF', strokeWidth: 2 }}
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
+                    </g>
+                  );
+                }}
+                activeDot={{ r: 6.5, fill: confStyle.hex, stroke: '#FFFFFF', strokeWidth: 2 }}
+              />
+            </AreaChart>
+          </ResponsiveContainer>
+        </div>
+
+        <div className="mt-4 flex flex-wrap items-center justify-end gap-5 font-mono-tech text-[11px] text-zinc-400">
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            In Safe Shortlist
+          </span>
+          <span className="flex items-center gap-2">
+            <span className="h-2 w-2 rounded-full bg-red-400" />
+            Excluded
+          </span>
+        </div>
       </section>
 
       {/* 05 · Multi-Axis Origin Radar */}
