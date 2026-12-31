@@ -675,7 +675,7 @@ export function ClonalTree({ evolve, loading }: Props) {
         </div>
 
         {/* Single clean proportional distribution bar */}
-        <div className="mb-8">
+        <div className="my-8 border-y border-white/[0.08] py-5">
           <div className="flex h-3 w-full gap-1 overflow-hidden rounded-full bg-white/[0.05] p-0.5">
             {truncalCount > 0 && (
               <div
@@ -714,7 +714,7 @@ export function ClonalTree({ evolve, loading }: Props) {
               />
             )}
           </div>
-          <div className="mt-2.5 flex flex-wrap items-center gap-6 font-mono-tech text-[11px] text-zinc-400">
+          <div className="mt-4 flex flex-wrap items-center gap-6 font-mono-tech text-[11px] text-zinc-400">
             <span className="inline-flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
               <span className="font-semibold text-emerald-400 tabular-nums">
