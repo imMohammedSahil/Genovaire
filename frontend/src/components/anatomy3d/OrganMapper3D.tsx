@@ -234,10 +234,16 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [loadedCount, setLoadedCount] = useState(0);
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
+  const [selectedView, setSelectedView] = useState<'overview' | 'origin' | 'biopsy'>('overview');
 
   useEffect(() => {
     const onFsChange = () => {
-      setIsFullscreen(document.fullscreenElement === viewerWrapRef.current);
+      const fs = document.fullscreenElement === viewerWrapRef.current;
+      setIsFullscreen(fs);
+      // Re-frame camera cleanly after fullscreen layout settles
+      setTimeout(() => {
+        focusViewRef.current?.('overview');
+      }, 60);
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
@@ -258,6 +264,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
+  const focusViewRef = useRef<((mode: 'overview' | 'origin' | 'biopsy') => void) | null>(null);
 
   const originSpec = useMemo(
     () => (predictedOrigin ? resolveOrganSpec(predictedOrigin) : null),
@@ -309,6 +316,28 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     controls.maxDistance = 6.0;
     controls.target.set(0, 0.06, 0);
     controlsRef.current = controls;
+
+    // Smooth camera transition state (lerps both camera position & OrbitControls target)
+    let transitionActive = false;
+    const goalCamPos = new THREE.Vector3();
+    const goalTarget = new THREE.Vector3();
+    let isDragging = false;
+
+    const startTransition = (targetPos: THREE.Vector3, camPos: THREE.Vector3) => {
+      goalTarget.copy(targetPos);
+      goalCamPos.copy(camPos);
+      transitionActive = true;
+    };
+
+    const onControlStart = () => {
+      isDragging = true;
+      transitionActive = false;
+    };
+    const onControlEnd = () => {
+      isDragging = false;
+    };
+    controls.addEventListener('start', onControlStart);
+    controls.addEventListener('end', onControlEnd);
 
     // Dramatic 3-point + dual-rim studio lighting so organs show real 3D curvature & shadows
     scene.add(new THREE.AmbientLight(0xffffff, 0.32));
@@ -399,13 +428,55 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     const amberHaloTex = createHaloTexture('#fbbf24');
     const originPoints: THREE.Vector3[] = [];
     const biopsyPoints: THREE.Vector3[] = [];
-    const interactiveMeshes: THREE.Mesh[] = [];
+    const originBox = new THREE.Box3();
+    const biopsyBox = new THREE.Box3();
+    const interactiveMeshes: { mesh: THREE.Mesh; system: SystemKey }[] = [];
     let travelerMesh: THREE.Group | null = null;
     let originPulseRing: THREE.Mesh | null = null;
     let biopsyPulseRing: THREE.Mesh | null = null;
     let activeCurve: THREE.QuadraticBezierCurve3 | null = null;
-    let originWorldAnchor = new THREE.Vector3(...(originSpec?.fallbackPos ?? [0, 0.3, 0]));
-    let biopsyWorldAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
+    let originLocalAnchor = new THREE.Vector3(...(originSpec?.fallbackPos ?? [0, 0.3, 0]));
+    let biopsyLocalAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
+
+    const frameBox = (localBox: THREE.Box3, fallbackLocal: THREE.Vector3, minDist = 0.52) => {
+      const hasBox = !localBox.isEmpty();
+      const localCenter = hasBox ? localBox.getCenter(new THREE.Vector3()) : fallbackLocal.clone();
+      const worldCenter = anatomyRoot.localToWorld(localCenter.clone());
+      const sphere = hasBox
+        ? localBox.getBoundingSphere(new THREE.Sphere())
+        : new THREE.Sphere(fallbackLocal.clone(), 0.16);
+      const fovRad = THREE.MathUtils.degToRad(camera.fov);
+      const fitDist = (sphere.radius / Math.sin(fovRad / 2)) * 1.45;
+      const dist = Math.max(minDist, Math.min(2.6, fitDist));
+      const dir = new THREE.Vector3(0.28, 0.14, 1.0).normalize();
+      const camPos = worldCenter.clone().addScaledVector(dir, dist);
+      startTransition(worldCenter, camPos);
+    };
+
+    const focusView = (mode: 'overview' | 'origin' | 'biopsy') => {
+      setSelectedView(mode);
+      if (mode === 'origin' && originSpec) {
+        setAutoRotate(false);
+        frameBox(originBox, originLocalAnchor, 0.52);
+        return;
+      }
+      if (mode === 'biopsy') {
+        setAutoRotate(false);
+        frameBox(biopsyBox, biopsyLocalAnchor, 0.48);
+        return;
+      }
+      // Overview: nicely frame origin + biopsy + connecting arc in a 3/4 view
+      const combined = new THREE.Box3();
+      if (!originBox.isEmpty()) combined.union(originBox);
+      if (!biopsyBox.isEmpty()) combined.union(biopsyBox);
+      if (!combined.isEmpty()) {
+        combined.expandByScalar(0.14);
+        frameBox(combined, new THREE.Vector3(0, 0.12, 0), 1.05);
+      } else {
+        startTransition(new THREE.Vector3(0, 0.08, 0), new THREE.Vector3(0.45, 0.18, 1.85));
+      }
+    };
+    focusViewRef.current = focusView;
 
     const makePulseRing = (color: number) => {
       const ring = new THREE.Mesh(
@@ -433,18 +504,18 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         const avg = new THREE.Vector3();
         originPoints.forEach((p) => avg.add(p));
         avg.divideScalar(originPoints.length);
-        originWorldAnchor = avg;
+        originLocalAnchor = avg;
       } else if (originSpec) {
-        originWorldAnchor = new THREE.Vector3(...originSpec.fallbackPos);
+        originLocalAnchor = new THREE.Vector3(...originSpec.fallbackPos);
       }
 
       if (biopsyPoints.length > 0) {
         const avg = new THREE.Vector3();
         biopsyPoints.forEach((p) => avg.add(p));
         avg.divideScalar(biopsyPoints.length);
-        biopsyWorldAnchor = avg;
+        biopsyLocalAnchor = avg;
       } else {
-        biopsyWorldAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
+        biopsyLocalAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
       }
 
       // Biopsy core beacon + soft halo + pulsing ring
@@ -452,7 +523,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         new THREE.SphereGeometry(0.014, 20, 20),
         new THREE.MeshBasicMaterial({ color: 0xfde68a, depthTest: false })
       );
-      biopsyCore.position.copy(biopsyWorldAnchor);
+      biopsyCore.position.copy(biopsyLocalAnchor);
       biopsyCore.renderOrder = 7;
       overlayGroup.add(biopsyCore);
 
@@ -466,12 +537,12 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         })
       );
       biopsyHalo.scale.set(0.14, 0.14, 1);
-      biopsyHalo.position.copy(biopsyWorldAnchor);
+      biopsyHalo.position.copy(biopsyLocalAnchor);
       biopsyHalo.renderOrder = 6;
       overlayGroup.add(biopsyHalo);
 
       biopsyPulseRing = makePulseRing(0xfbbf24);
-      biopsyPulseRing.position.copy(biopsyWorldAnchor);
+      biopsyPulseRing.position.copy(biopsyLocalAnchor);
       overlayGroup.add(biopsyPulseRing);
 
       if (originSpec) {
@@ -480,7 +551,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           new THREE.SphereGeometry(0.016, 20, 20),
           new THREE.MeshBasicMaterial({ color: 0xa7f3d0, depthTest: false })
         );
-        originCore.position.copy(originWorldAnchor);
+        originCore.position.copy(originLocalAnchor);
         originCore.renderOrder = 7;
         overlayGroup.add(originCore);
 
@@ -494,20 +565,20 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           })
         );
         originHalo.scale.set(0.16, 0.16, 1);
-        originHalo.position.copy(originWorldAnchor);
+        originHalo.position.copy(originLocalAnchor);
         originHalo.renderOrder = 6;
         overlayGroup.add(originHalo);
 
         originPulseRing = makePulseRing(0x34d399);
-        originPulseRing.position.copy(originWorldAnchor);
+        originPulseRing.position.copy(originLocalAnchor);
         overlayGroup.add(originPulseRing);
 
         // Metastatic tropism arc connecting Origin -> Biopsy
-        const mid = originWorldAnchor.clone().add(biopsyWorldAnchor).multiplyScalar(0.5);
-        const dist = originWorldAnchor.distanceTo(biopsyWorldAnchor);
+        const mid = originLocalAnchor.clone().add(biopsyLocalAnchor).multiplyScalar(0.5);
+        const dist = originLocalAnchor.distanceTo(biopsyLocalAnchor);
         mid.z += Math.max(0.2, dist * 0.46);
 
-        const curve = new THREE.QuadraticBezierCurve3(originWorldAnchor, mid, biopsyWorldAnchor);
+        const curve = new THREE.QuadraticBezierCurve3(originLocalAnchor, mid, biopsyLocalAnchor);
         activeCurve = curve;
 
         // Outer soft glowing sheath
@@ -579,22 +650,30 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
               obj.material = originMat;
               obj.renderOrder = 2;
               const box = new THREE.Box3().setFromObject(obj);
-              const center = new THREE.Vector3();
-              box.getCenter(center);
-              originPoints.push(center);
+              const center = box.getCenter(new THREE.Vector3());
+              const localCenter = anatomyRoot.worldToLocal(center.clone());
+              originPoints.push(localCenter);
+              const localMin = anatomyRoot.worldToLocal(box.min.clone());
+              const localMax = anatomyRoot.worldToLocal(box.max.clone());
+              originBox.expandByPoint(localMin);
+              originBox.expandByPoint(localMax);
             } else if (isBiopsy) {
               obj.material = biopsyMat;
               obj.renderOrder = 2;
               const box = new THREE.Box3().setFromObject(obj);
-              const center = new THREE.Vector3();
-              box.getCenter(center);
-              biopsyPoints.push(center);
+              const center = box.getCenter(new THREE.Vector3());
+              const localCenter = anatomyRoot.worldToLocal(center.clone());
+              biopsyPoints.push(localCenter);
+              const localMin = anatomyRoot.worldToLocal(box.min.clone());
+              const localMax = anatomyRoot.worldToLocal(box.max.clone());
+              biopsyBox.expandByPoint(localMin);
+              biopsyBox.expandByPoint(localMax);
             } else {
               obj.material = key === 'skeletal' ? skeletalBaseMat : organGlassMat;
             }
 
             if (key !== 'skeletal') {
-              interactiveMeshes.push(obj);
+              interactiveMeshes.push({ mesh: obj, system: key });
             }
           });
 
@@ -613,15 +692,20 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       );
     });
 
-    // Raycaster for hover inspection
+    // Raycaster for hover inspection & smooth double-click organ framing
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
+    const getVisibleMeshes = () =>
+      interactiveMeshes
+        .filter(({ system }) => systemGroupsRef.current[system]?.visible !== false)
+        .map(({ mesh }) => mesh);
+
     const onPointerMove = (e: PointerEvent) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(interactiveMeshes, false);
+      const hits = raycaster.intersectObjects(getVisibleMeshes(), false);
       if (hits.length > 0 && hits[0].object.name) {
         setHoveredPart(hits[0].object.name);
       } else {
@@ -635,10 +719,21 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const hits = raycaster.intersectObjects(anatomyRoot.children, true);
+      const hits = raycaster.intersectObjects(getVisibleMeshes(), false);
       if (hits.length > 0) {
-        controls.target.copy(hits[0].point);
-        controls.update();
+        const hitObj = hits[0].object as THREE.Mesh;
+        const box = new THREE.Box3().setFromObject(hitObj);
+        const worldCenter = box.getCenter(new THREE.Vector3());
+        const sphere = box.getBoundingSphere(new THREE.Sphere());
+        const fovRad = THREE.MathUtils.degToRad(camera.fov);
+        const fitDist = (sphere.radius / Math.sin(fovRad / 2)) * 1.6;
+        const dist = Math.max(0.38, Math.min(1.6, fitDist));
+        const viewDir = camera.position.clone().sub(controls.target).normalize();
+        const camPos = worldCenter.clone().addScaledVector(viewDir, dist);
+        setAutoRotate(false);
+        startTransition(worldCenter, camPos);
+      } else {
+        focusView('overview');
       }
     };
     renderer.domElement.addEventListener('dblclick', onDoubleClick);
@@ -650,8 +745,21 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       animId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      if (autoRotateRef.current) {
+      if (autoRotateRef.current && !isDragging && !transitionActive) {
         anatomyRoot.rotation.y += 0.0028;
+      }
+
+      if (transitionActive) {
+        controls.target.lerp(goalTarget, 0.11);
+        camera.position.lerp(goalCamPos, 0.11);
+        if (
+          controls.target.distanceTo(goalTarget) < 0.004 &&
+          camera.position.distanceTo(goalCamPos) < 0.004
+        ) {
+          controls.target.copy(goalTarget);
+          camera.position.copy(goalCamPos);
+          transitionActive = false;
+        }
       }
 
       if (travelerMesh && activeCurve) {
@@ -697,21 +805,20 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       cancelAnimationFrame(animId);
       ro.disconnect();
       window.removeEventListener('resize', handleResize);
+      controls.removeEventListener('start', onControlStart);
+      controls.removeEventListener('end', onControlEnd);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('dblclick', onDoubleClick);
       emeraldHaloTex.dispose();
       amberHaloTex.dispose();
+      focusViewRef.current = null;
       controls.dispose();
       renderer.dispose();
     };
   }, [originSpec, biopsySpec]);
 
   const handleResetView = () => {
-    if (cameraRef.current && controlsRef.current) {
-      cameraRef.current.position.set(0.45, 0.18, 1.85);
-      controlsRef.current.target.set(0, 0.06, 0);
-      controlsRef.current.update();
-    }
+    focusViewRef.current?.('overview');
   };
 
   const toggleSystem = (key: SystemKey) => {
@@ -847,28 +954,53 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           </div>
         </div>
 
-        {/* Clean 3-column summary strip below canvas */}
+        {/* Clean 3-column summary strip below canvas (click to focus camera) */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-3.5 text-xs">
-          <div className="flex flex-wrap items-center gap-6 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
-            <span className="inline-flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-3 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+            <button
+              type="button"
+              onClick={() => focusViewRef.current?.('origin')}
+              disabled={!originSpec}
+              className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${
+                selectedView === 'origin'
+                  ? 'border-emerald-400/50 bg-emerald-400/10 text-emerald-300'
+                  : 'border-white/[0.08] hover:border-white/[0.2] hover:text-white'
+              }`}
+            >
               <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
               Predicted Origin · <span className="text-white">{originSpec ? originSpec.label : 'Pending'}</span>
-            </span>
-            <span className="inline-flex items-center gap-2">
+            </button>
+            <button
+              type="button"
+              onClick={() => focusViewRef.current?.('biopsy')}
+              className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 transition-colors cursor-pointer ${
+                selectedView === 'biopsy'
+                  ? 'border-amber-400/50 bg-amber-400/10 text-amber-300'
+                  : 'border-white/[0.08] hover:border-white/[0.2] hover:text-white'
+              }`}
+            >
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
               Biopsy Site · <span className="text-white">{biopsySpec.label}</span>
-            </span>
-            <span className="inline-flex items-center gap-2">
+            </button>
+            <button
+              type="button"
+              onClick={() => focusViewRef.current?.('overview')}
+              className={`inline-flex items-center gap-2 rounded-md border px-2.5 py-1 transition-colors cursor-pointer ${
+                selectedView === 'overview'
+                  ? 'border-white/[0.28] bg-white/[0.08] text-white'
+                  : 'border-white/[0.08] hover:border-white/[0.2] hover:text-white'
+              }`}
+            >
               <span className="h-0.5 w-4 rounded-full bg-white" />
               Tropism Route ·{' '}
               <span className="text-white">
                 {originSpec ? `${originSpec.label.split(' ')[0]} → ${biopsySpec.label.split(' ')[0]}` : 'Pending'}
               </span>
-            </span>
+            </button>
           </div>
 
           <span className="text-zinc-500">
-            Drag to orbit · Scroll to zoom · Double-click organ to focus
+            Click badges or double-click an organ to focus · Drag to orbit
           </span>
         </div>
       </section>
