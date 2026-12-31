@@ -1421,15 +1421,15 @@ function ShortlistWaffleMatrix({
                 key={entry.code}
                 onMouseEnter={() => setHoveredCode(entry.code)}
                 onMouseLeave={() => setHoveredCode(null)}
-                className="flex items-center justify-between gap-4 py-3 px-2 -mx-2 rounded-lg transition-all duration-150 cursor-pointer hover:bg-white/[0.03]"
+                className="flex items-center gap-4 py-3 px-2 -mx-2 rounded-lg transition-all duration-150 cursor-pointer hover:bg-white/[0.03]"
                 style={{ opacity: isDimmed ? 0.3 : 1 }}
               >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 w-44 sm:w-56 shrink-0 items-center gap-3">
                   <span
                     className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
                     style={{ backgroundColor: entry.color }}
                   />
-                  <span className="w-12 shrink-0 font-mono-tech text-xs font-semibold text-white">
+                  <span className="w-11 shrink-0 font-mono-tech text-xs font-semibold text-white">
                     {entry.code}
                   </span>
                   {entry.label !== entry.code && (
@@ -1439,17 +1439,16 @@ function ShortlistWaffleMatrix({
                   )}
                 </div>
 
-                <div className="flex shrink-0 items-center gap-4">
-                  <div className="hidden sm:block h-[3px] w-20 overflow-hidden rounded-full bg-white/[0.07]">
-                    <div
-                      className="h-full rounded-full transition-all duration-300"
-                      style={{ width: `${barWidth}%`, backgroundColor: entry.color }}
-                    />
-                  </div>
-                  <span className="w-12 text-right font-mono-tech text-[13px] font-semibold tabular-nums text-zinc-100">
-                    {entry.pct.toFixed(1)}%
-                  </span>
+                <div className="hidden sm:block h-[4px] flex-1 overflow-hidden rounded-full bg-white/[0.07]">
+                  <div
+                    className="h-full rounded-full transition-all duration-300"
+                    style={{ width: `${barWidth}%`, backgroundColor: entry.color }}
+                  />
                 </div>
+
+                <span className="ml-auto sm:ml-0 w-12 shrink-0 text-right font-mono-tech text-[13px] font-semibold tabular-nums text-zinc-100">
+                  {entry.pct.toFixed(1)}%
+                </span>
               </div>
             );
           })}
@@ -1457,24 +1456,22 @@ function ShortlistWaffleMatrix({
           <div
             onMouseEnter={() => setHoveredCode('__TAIL__')}
             onMouseLeave={() => setHoveredCode(null)}
-            className="flex items-center justify-between gap-4 py-3 px-2 -mx-2 rounded-lg text-zinc-500 transition-all duration-150 cursor-pointer hover:bg-white/[0.02]"
+            className="flex items-center gap-4 py-3 px-2 -mx-2 rounded-lg text-zinc-500 transition-all duration-150 cursor-pointer hover:bg-white/[0.02]"
             style={{ opacity: hoveredCode && hoveredCode !== '__TAIL__' ? 0.3 : 1 }}
           >
-            <div className="flex items-center gap-3">
+            <div className="flex w-44 sm:w-56 shrink-0 items-center gap-3">
               <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-white/[0.08]" />
               <span className="text-[13px]">Excluded Tail</span>
             </div>
-            <div className="flex shrink-0 items-center gap-4">
-              <div className="hidden sm:block h-[3px] w-20 overflow-hidden rounded-full bg-white/[0.05]">
-                <div
-                  className="h-full rounded-full bg-zinc-500/60"
-                  style={{ width: `${Math.max(2, Math.min(100, tailPct))}%` }}
-                />
-              </div>
-              <span className="w-12 text-right font-mono-tech text-[13px] tabular-nums">
-                {tailPct.toFixed(1)}%
-              </span>
+            <div className="hidden sm:block h-[4px] flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+              <div
+                className="h-full rounded-full bg-zinc-500/60"
+                style={{ width: `${Math.max(2, Math.min(100, tailPct))}%` }}
+              />
             </div>
+            <span className="ml-auto sm:ml-0 w-12 shrink-0 text-right font-mono-tech text-[13px] tabular-nums">
+              {tailPct.toFixed(1)}%
+            </span>
           </div>
         </div>
       </div>
