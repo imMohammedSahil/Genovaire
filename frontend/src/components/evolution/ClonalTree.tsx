@@ -43,13 +43,14 @@ interface MutationLeaf {
   kind: 'truncal' | 'shared' | 'private';
 }
 
+const ACCENT_HEX = '#34D399';
 const CLADE_PALETTE = [
-  '#60A5FA', // luminous blue
-  '#A78BFA', // violet
-  '#34D399', // emerald
-  '#FBBF24', // warm gold
-  '#F472B6', // rose
-  '#38BDF8', // cyan
+  ACCENT_HEX, // primary emerald
+  '#E4E4E7', // crisp zinc
+  '#A1A1AA', // mid zinc
+  '#71717A', // muted zinc
+  '#D4D4D8', // light zinc
+  '#52525B', // slate zinc
 ];
 
 export function ClonalTree({ evolve, loading }: Props) {
@@ -260,223 +261,210 @@ export function ClonalTree({ evolve, loading }: Props) {
   );
 
   return (
-    <div className="space-y-6">
-      {/* 01 · Luminous Clonal Evolution Tree */}
-      <section className="px-3 pt-20 pb-4 sm:px-6 sm:pt-24 sm:pb-4">
-        <div className="mb-2 flex items-start gap-4">
-          <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
-            01
-          </span>
+    <div className="space-y-2">
+      {/* 01 · Clonal Evolution Tree */}
+      <section className="px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
+              01
+            </span>
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               Clonal Evolution Tree
             </h2>
             <p className="mt-1 text-sm text-zinc-400">
               How the tumor branched from normal DNA into separate sampled sites.
             </p>
           </div>
+
+          <div className="flex flex-wrap items-center divide-x divide-white/[0.12]">
+            <div className="pr-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Sites
+              </div>
+              <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
+                {siteNames.length}
+              </div>
+            </div>
+            <div className="px-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Truncal
+              </div>
+              <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-emerald-400 tabular-nums">
+                {truncalCount}
+              </div>
+            </div>
+            <div className="pl-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Unique
+              </div>
+              <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
+                {privateTotal}
+              </div>
+            </div>
+          </div>
         </div>
 
-        {/* Deep atmospheric botanical phylogeny canvas */}
+        {/* Clean dark dot-grid phylogeny canvas */}
         <div
-          className="relative overflow-hidden rounded-2xl border border-white/[0.10]"
+          className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#040406]"
           style={{
-            background:
-              'radial-gradient(ellipse at 50% 62%, #0E1729 0%, #050810 48%, #000000 100%)',
+            backgroundImage:
+              'radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px)',
+            backgroundSize: '24px 24px',
           }}
         >
           <div className="w-full overflow-x-auto">
             <svg
               viewBox={`0 0 ${treeGeometry.width} ${treeGeometry.height}`}
               preserveAspectRatio="xMidYMid meet"
-              className="mx-auto h-auto w-full sm:h-[calc(100vh-210px)] max-h-[680px] select-none"
+              className="mx-auto block w-full h-[calc(100svh-255px)] min-h-[340px] max-h-[540px] select-none"
             >
-              <defs>
-                <filter
-                  id="clonal-glow"
-                  x="-40%"
-                  y="-40%"
-                  width="180%"
-                  height="180%"
-                >
-                  <feGaussianBlur stdDeviation="3.2" result="blur" />
-                  <feMerge>
-                    <feMergeNode in="blur" />
-                    <feMergeNode in="SourceGraphic" />
-                  </feMerge>
-                </filter>
-
-                <linearGradient
-                  id="trunk-aura"
-                  x1="0%"
-                  y1="100%"
-                  x2="0%"
-                  y2="0%"
-                >
-                  <stop offset="0%" stopColor="#60A5FA" stopOpacity="0" />
-                  <stop offset="45%" stopColor="#93C5FD" stopOpacity="0.55" />
-                  <stop offset="100%" stopColor="#FFFFFF" stopOpacity="0.95" />
-                </linearGradient>
-              </defs>
-
-              {/* Subtle radial atmospheric rings behind canopy */}
+              {/* Subtle radial depth arcs behind canopy */}
               <circle
                 cx={treeGeometry.width / 2}
-                cy={260}
-                r={175}
+                cy={290}
+                r={170}
                 fill="none"
-                stroke="rgba(255,255,255,0.03)"
+                stroke="rgba(255,255,255,0.04)"
                 strokeDasharray="3 6"
               />
               <circle
                 cx={treeGeometry.width / 2}
-                cy={260}
-                r={275}
+                cy={290}
+                r={270}
                 fill="none"
-                stroke="rgba(255,255,255,0.025)"
+                stroke="rgba(255,255,255,0.03)"
                 strokeDasharray="3 8"
               />
 
-              {/* Root trunk entry filament */}
+              {/* Root trunk entry line */}
               {treeGeometry.branches
                 .filter((b) => b.isRoot)
                 .map((rootB) => {
                   const stemEndY = Math.min(treeGeometry.height - 14, rootB.y + 42);
                   return (
-                    <g key="root-stem">
-                      <path
-                        d={`M ${rootB.x} ${stemEndY} C ${rootB.x - 10} ${
-                          rootB.y + 30
-                        }, ${rootB.x + 8} ${rootB.y + 15}, ${rootB.x} ${rootB.y}`}
-                        fill="none"
-                        stroke="url(#trunk-aura)"
-                        strokeWidth={6}
-                        strokeLinecap="round"
-                        filter="url(#clonal-glow)"
-                      />
-                      <path
-                        d={`M ${rootB.x - 5} ${stemEndY} C ${rootB.x - 14} ${
-                          rootB.y + 28
-                        }, ${rootB.x + 2} ${rootB.y + 14}, ${rootB.x} ${rootB.y}`}
-                        fill="none"
-                        stroke="url(#trunk-aura)"
-                        strokeWidth={1.2}
-                        opacity={0.55}
-                      />
-                    </g>
+                    <line
+                      key="root-stem"
+                      x1={rootB.x}
+                      y1={stemEndY}
+                      x2={rootB.x}
+                      y2={rootB.y}
+                      stroke="rgba(255,255,255,0.45)"
+                      strokeWidth={2.5}
+                      strokeLinecap="round"
+                    />
                   );
                 })}
 
-              {/* Flowing organic multi-strand clonal branches */}
+              {/* Clean curved clonal branches */}
               {treeGeometry.branches
                 .filter((b) => !b.isRoot)
                 .map((branch) => {
                   const isHighlighted =
                     !activeFocusId || focusedAncestors.has(branch.id);
+                  const isActivePath =
+                    activeFocusId !== null && focusedAncestors.has(branch.id);
                   const midY = (branch.parentY + branch.y) / 2;
                   const pathD = `M ${branch.parentX} ${branch.parentY} C ${branch.parentX} ${midY}, ${branch.x} ${midY}, ${branch.x} ${branch.y}`;
-                  const strandA = `M ${branch.parentX - 2} ${branch.parentY} C ${
-                    branch.parentX - 10
-                  } ${midY + 6}, ${branch.x - 8} ${midY - 6}, ${branch.x} ${
-                    branch.y
-                  }`;
-                  const strandB = `M ${branch.parentX + 2} ${branch.parentY} C ${
-                    branch.parentX + 10
-                  } ${midY - 6}, ${branch.x + 8} ${midY + 6}, ${branch.x} ${
-                    branch.y
-                  }`;
+                  const strokeColor = isActivePath
+                    ? ACCENT_HEX
+                    : branch.color;
+                  const midX = (branch.parentX + branch.x) / 2;
 
                   return (
                     <g
                       key={`edge-${branch.id}`}
                       style={{
                         opacity: isHighlighted ? 1 : 0.14,
-                        transition: 'opacity 180ms ease',
+                        transition: 'opacity 160ms ease',
                       }}
                     >
-                      {/* Outer soft filament strands */}
-                      <path
-                        d={strandA}
-                        fill="none"
-                        stroke={branch.color}
-                        strokeWidth={1}
-                        opacity={0.38}
-                      />
-                      <path
-                        d={strandB}
-                        fill="none"
-                        stroke={branch.color}
-                        strokeWidth={1}
-                        opacity={0.38}
-                      />
-                      {/* Primary glowing branch */}
                       <path
                         d={pathD}
                         fill="none"
-                        stroke={branch.color}
-                        strokeWidth={2.4}
+                        stroke={strokeColor}
+                        strokeWidth={isActivePath ? 3 : 2.2}
                         strokeLinecap="round"
-                        filter="url(#clonal-glow)"
                       />
 
                       {branch.distance !== undefined && (
-                        <text
-                          x={(branch.parentX + branch.x) / 2}
-                          y={midY - 6}
-                          textAnchor="middle"
-                          fill="#94A3B8"
-                          fontSize="10"
-                          fontFamily="JetBrains Mono, monospace"
-                        >
-                          d={branch.distance.toFixed(2)}
-                        </text>
+                        <g transform={`translate(${midX}, ${midY})`}>
+                          <rect
+                            x={-26}
+                            y={-9}
+                            width={52}
+                            height={18}
+                            rx={5}
+                            fill="#0A0A0C"
+                            stroke={
+                              isActivePath
+                                ? 'rgba(52,211,153,0.45)'
+                                : 'rgba(255,255,255,0.12)'
+                            }
+                            strokeWidth={1}
+                          />
+                          <text
+                            x={0}
+                            y={3.5}
+                            textAnchor="middle"
+                            fill={isActivePath ? ACCENT_HEX : '#D4D4D8'}
+                            fontSize="10"
+                            fontWeight="600"
+                            fontFamily="JetBrains Mono, monospace"
+                          >
+                            d={branch.distance.toFixed(2)}
+                          </text>
+                        </g>
                       )}
                     </g>
                   );
                 })}
 
-              {/* Radial canopy mutation filaments & glowing leaf dots */}
+              {/* Radial private mutation leaves */}
               {treeGeometry.leaves.map((leaf) => {
                 const isHighlighted =
                   !activeFocusId || activeFocusId === leaf.siteId;
+                const isActiveLeaf =
+                  activeFocusId !== null && activeFocusId === leaf.siteId;
                 const ctrlR = 32;
-                const cx1 = leaf.parentX + Math.cos(leaf.angle - 0.12) * ctrlR;
-                const cy1 = leaf.parentY + Math.sin(leaf.angle - 0.12) * ctrlR;
+                const cx1 = leaf.parentX + Math.cos(leaf.angle - 0.1) * ctrlR;
+                const cy1 = leaf.parentY + Math.sin(leaf.angle - 0.1) * ctrlR;
                 const d = `M ${leaf.parentX} ${leaf.parentY} Q ${cx1} ${cy1} ${leaf.x} ${leaf.y}`;
                 const anchorRight = Math.cos(leaf.angle) >= -0.1;
                 const labelX = leaf.x + Math.cos(leaf.angle) * 10;
                 const labelY = leaf.y + Math.sin(leaf.angle) * 10;
+                const leafColor = isActiveLeaf ? ACCENT_HEX : leaf.color;
 
                 return (
                   <g
                     key={leaf.id}
                     style={{
                       opacity: isHighlighted ? 1 : 0.12,
-                      transition: 'opacity 180ms ease',
+                      transition: 'opacity 160ms ease',
                     }}
                   >
                     <path
                       d={d}
                       fill="none"
-                      stroke={leaf.color}
-                      strokeWidth={1.15}
-                      opacity={0.62}
+                      stroke={leafColor}
+                      strokeWidth={isActiveLeaf ? 1.5 : 1.1}
+                      strokeDasharray={isActiveLeaf ? undefined : '2 3'}
+                      opacity={isActiveLeaf ? 0.9 : 0.55}
                     />
                     <circle
                       cx={leaf.x}
                       cy={leaf.y}
-                      r={3.2}
-                      fill={leaf.color}
-                      filter="url(#clonal-glow)"
+                      r={3.5}
+                      fill={leafColor}
                     />
-                    <circle cx={leaf.x} cy={leaf.y} r={1.4} fill="#FFFFFF" />
                     <text
                       x={labelX}
-                      y={labelY + 3}
+                      y={labelY + 3.5}
                       textAnchor={anchorRight ? 'start' : 'end'}
-                      fill="#E4E4E7"
-                      fontSize="10"
-                      fontWeight="500"
+                      fill={isActiveLeaf ? '#FFFFFF' : '#E4E4E7'}
+                      fontSize="11"
+                      fontWeight={isActiveLeaf ? '700' : '500'}
                       fontFamily="JetBrains Mono, monospace"
                     >
                       {leaf.gene}
@@ -490,6 +478,13 @@ export function ClonalTree({ evolve, loading }: Props) {
                 const isHighlighted =
                   !activeFocusId || focusedAncestors.has(branch.id);
                 const isSelected = selectedBranchId === branch.id;
+                const isActive =
+                  hoveredBranchId === branch.id || isSelected;
+                const nodeColor = isActive
+                  ? ACCENT_HEX
+                  : branch.isRoot
+                    ? '#FFFFFF'
+                    : branch.color;
 
                 return (
                   <g
@@ -498,7 +493,7 @@ export function ClonalTree({ evolve, loading }: Props) {
                     style={{
                       cursor: 'pointer',
                       opacity: isHighlighted ? 1 : 0.2,
-                      transition: 'opacity 180ms ease',
+                      transition: 'opacity 160ms ease',
                     }}
                     onMouseEnter={() => setHoveredBranchId(branch.id)}
                     onMouseLeave={() => setHoveredBranchId(null)}
@@ -509,23 +504,26 @@ export function ClonalTree({ evolve, loading }: Props) {
                     }
                   >
                     <circle
-                      r={branch.isRoot ? 15 : 13}
-                      fill={branch.color}
-                      opacity={isSelected ? 0.28 : 0.15}
+                      r={branch.isRoot ? 15 : 14}
+                      fill={nodeColor}
+                      opacity={isActive ? 0.26 : 0.14}
                     />
                     <circle
-                      r={branch.isRoot ? 7.5 : 6.5}
-                      fill={branch.color}
-                      stroke="#FFFFFF"
-                      strokeWidth={isSelected ? 2 : 1.2}
-                      filter="url(#clonal-glow)"
+                      r={branch.isRoot ? 8 : 7}
+                      fill="#040406"
+                      stroke={nodeColor}
+                      strokeWidth={isActive ? 3 : 2.2}
+                    />
+                    <circle
+                      r={branch.isRoot ? 3.2 : 2.8}
+                      fill={nodeColor}
                     />
                     <text
                       x={0}
-                      y={branch.isRoot ? 26 : 23}
+                      y={branch.isRoot ? 29 : 26}
                       textAnchor="middle"
                       fill="#FFFFFF"
-                      fontSize="12"
+                      fontSize="13"
                       fontWeight="600"
                       fontFamily="Inter, sans-serif"
                     >
@@ -533,10 +531,11 @@ export function ClonalTree({ evolve, loading }: Props) {
                     </text>
                     <text
                       x={0}
-                      y={branch.isRoot ? 39 : 36}
+                      y={branch.isRoot ? 43 : 40}
                       textAnchor="middle"
-                      fill="#94A3B8"
+                      fill={isActive ? ACCENT_HEX : '#A1A1AA'}
                       fontSize="10"
+                      fontWeight="500"
                       fontFamily="JetBrains Mono, monospace"
                     >
                       {branch.nMutations} muts
@@ -546,28 +545,30 @@ export function ClonalTree({ evolve, loading }: Props) {
               })}
             </svg>
           </div>
+        </div>
 
-          {/* Bottom telemetry bar */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] bg-black/50 px-5 py-3 text-xs">
-            <div className="flex flex-wrap items-center gap-5 text-zinc-400">
-              <span className="inline-flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-slate-200" />
-                Normal DNA Root
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[#60A5FA]" />
-                Site Branches
-              </span>
-              <span className="inline-flex items-center gap-2">
-                <span className="h-2 w-2 rounded-full bg-white" />
-                Private Gene Leaf
-              </span>
-            </div>
+        {/* Minimal bottom telemetry strip */}
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-3.5 text-xs">
+          <div className="flex flex-wrap items-center gap-5 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-white" />
+              Normal DNA Root
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+              Primary / Active Branch
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2 w-2 rounded-full border border-zinc-400" />
+              Private Gene Leaf
+            </span>
+          </div>
 
-            <div className="font-mono-tech text-zinc-300">
-              {activeBranch ? (
+          <div className="flex items-center gap-3 font-mono-tech text-zinc-300">
+            {activeBranch ? (
+              <>
                 <span>
-                  <span className="text-white">{activeBranch.id}</span> ·{' '}
+                  <span className="font-semibold text-white">{activeBranch.id}</span> ·{' '}
                   {activeBranch.nMutations} mutations
                   {activeBranch.distance !== undefined
                     ? ` · d=${activeBranch.distance.toFixed(2)}`
@@ -576,8 +577,21 @@ export function ClonalTree({ evolve, loading }: Props) {
                     ? ` · ${activeBranch.privateGenes.length} unique`
                     : ''}
                 </span>
-              ) : null}
-            </div>
+                {selectedBranchId && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedBranchId(null)}
+                    className="rounded border border-white/[0.12] px-2 py-0.5 text-[10px] uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:border-white/[0.28] hover:text-white cursor-pointer"
+                  >
+                    Clear
+                  </button>
+                )}
+              </>
+            ) : (
+              <span className="font-sans text-zinc-500">
+                Hover or click any site node to isolate its lineage path.
+              </span>
+            )}
           </div>
         </div>
       </section>
