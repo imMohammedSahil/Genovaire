@@ -370,7 +370,6 @@ export function ClonalTree({ evolve, loading }: Props) {
                   const strokeColor = isActivePath
                     ? ACCENT_HEX
                     : branch.color;
-                  const midX = (branch.parentX + branch.x) / 2;
 
                   return (
                     <g
@@ -387,36 +386,6 @@ export function ClonalTree({ evolve, loading }: Props) {
                         strokeWidth={isActivePath ? 3 : 2.2}
                         strokeLinecap="round"
                       />
-
-                      {branch.distance !== undefined && (
-                        <g transform={`translate(${midX}, ${midY})`}>
-                          <rect
-                            x={-26}
-                            y={-9}
-                            width={52}
-                            height={18}
-                            rx={5}
-                            fill="#0A0A0C"
-                            stroke={
-                              isActivePath
-                                ? 'rgba(52,211,153,0.45)'
-                                : 'rgba(255,255,255,0.12)'
-                            }
-                            strokeWidth={1}
-                          />
-                          <text
-                            x={0}
-                            y={3.5}
-                            textAnchor="middle"
-                            fill={isActivePath ? ACCENT_HEX : '#D4D4D8'}
-                            fontSize="10"
-                            fontWeight="600"
-                            fontFamily="JetBrains Mono, monospace"
-                          >
-                            d={branch.distance.toFixed(2)}
-                          </text>
-                        </g>
-                      )}
                     </g>
                   );
                 })}
@@ -466,12 +435,67 @@ export function ClonalTree({ evolve, loading }: Props) {
                       fontSize="11"
                       fontWeight={isActiveLeaf ? '700' : '500'}
                       fontFamily="JetBrains Mono, monospace"
+                      style={{
+                        paintOrder: 'stroke',
+                        stroke: '#040406',
+                        strokeWidth: 5,
+                        strokeLinejoin: 'round',
+                      }}
                     >
                       {leaf.gene}
                     </text>
                   </g>
                 );
               })}
+
+              {/* Branch distance pills layered above all lines */}
+              {treeGeometry.branches
+                .filter((b) => !b.isRoot && b.distance !== undefined)
+                .map((branch) => {
+                  const isHighlighted =
+                    !activeFocusId || focusedAncestors.has(branch.id);
+                  const isActivePath =
+                    activeFocusId !== null && focusedAncestors.has(branch.id);
+                  const midX = (branch.parentX + branch.x) / 2;
+                  const midY = (branch.parentY + branch.y) / 2;
+                  return (
+                    <g
+                      key={`dist-${branch.id}`}
+                      transform={`translate(${midX}, ${midY})`}
+                      style={{
+                        pointerEvents: 'none',
+                        opacity: isHighlighted ? 1 : 0.14,
+                        transition: 'opacity 160ms ease',
+                      }}
+                    >
+                      <rect
+                        x={-27}
+                        y={-10}
+                        width={54}
+                        height={20}
+                        rx={5}
+                        fill="#040406"
+                        stroke={
+                          isActivePath
+                            ? 'rgba(52,211,153,0.55)'
+                            : 'rgba(255,255,255,0.16)'
+                        }
+                        strokeWidth={1}
+                      />
+                      <text
+                        x={0}
+                        y={3.5}
+                        textAnchor="middle"
+                        fill={isActivePath ? ACCENT_HEX : '#E4E4E7'}
+                        fontSize="10"
+                        fontWeight="600"
+                        fontFamily="JetBrains Mono, monospace"
+                      >
+                        d={branch.distance!.toFixed(2)}
+                      </text>
+                    </g>
+                  );
+                })}
 
               {/* Branch nodes (Root + Sample Sites) */}
               {treeGeometry.branches.map((branch) => {
@@ -485,6 +509,7 @@ export function ClonalTree({ evolve, loading }: Props) {
                   : branch.isRoot
                     ? '#FFFFFF'
                     : branch.color;
+                const pillW = Math.max(76, branch.id.length * 8 + 20);
 
                 return (
                   <g
@@ -518,9 +543,18 @@ export function ClonalTree({ evolve, loading }: Props) {
                       r={branch.isRoot ? 3.2 : 2.8}
                       fill={nodeColor}
                     />
+                    <rect
+                      x={-pillW / 2}
+                      y={branch.isRoot ? 14 : 12}
+                      width={pillW}
+                      height={34}
+                      rx={6}
+                      fill="#040406"
+                      opacity={0.96}
+                    />
                     <text
                       x={0}
-                      y={branch.isRoot ? 29 : 26}
+                      y={branch.isRoot ? 28 : 26}
                       textAnchor="middle"
                       fill="#FFFFFF"
                       fontSize="13"
@@ -531,7 +565,7 @@ export function ClonalTree({ evolve, loading }: Props) {
                     </text>
                     <text
                       x={0}
-                      y={branch.isRoot ? 43 : 40}
+                      y={branch.isRoot ? 42 : 40}
                       textAnchor="middle"
                       fill={isActive ? ACCENT_HEX : '#A1A1AA'}
                       fontSize="10"
