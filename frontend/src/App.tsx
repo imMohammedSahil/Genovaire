@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Moon, Sun } from 'lucide-react';
 import {
   api,
   DemoSingleBiopsy,
@@ -230,28 +229,14 @@ export default function App() {
   const [showLanding, setShowLanding] = useState<boolean>(true);
   const [showSetup, setShowSetup] = useState<boolean>(true);
   const [uploadStatus, setUploadStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
-    try {
-      const saved = window.localStorage.getItem('genovaire-theme');
-      if (saved === 'dark' || saved === 'light') return saved;
-    } catch {
-      // Ignore storage errors
-    }
-    return 'light';
-  });
-
-  const isLight = theme === 'light';
+  const theme: 'light' | 'dark' = 'dark';
+  const isLight = false;
 
   useEffect(() => {
     const root = document.documentElement;
-    root.classList.toggle('dark', theme === 'dark');
-    root.dataset.theme = theme;
-    try {
-      window.localStorage.setItem('genovaire-theme', theme);
-    } catch {
-      // Ignore storage errors
-    }
-  }, [theme]);
+    root.classList.add('dark');
+    root.dataset.theme = 'dark';
+  }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -459,21 +444,6 @@ export default function App() {
               })}
             </nav>
           )}
-
-          {/* Right Bordered Theme Toggle */}
-          <button
-            type="button"
-            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
-            aria-label={`Switch to ${isLight ? 'dark' : 'light'} theme`}
-            className={`font-mono-tech absolute right-0 flex h-10 shrink-0 items-center gap-2 rounded-md border px-3.5 text-[11px] font-medium uppercase tracking-[0.08em] transition-colors cursor-pointer ${
-              isLight
-                ? 'border-black/[0.16] bg-[#FAFAF8]/70 text-[#111111] hover:border-black/40 hover:bg-black/[0.04]'
-                : 'border-white/[0.18] bg-white/[0.03] text-[#ECEFE4] hover:border-white/40 hover:bg-white/[0.08]'
-            }`}
-          >
-            {isLight ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
-            <span className="hidden sm:inline">{isLight ? 'Dark' : 'Light'}</span>
-          </button>
         </div>
       </header>
 
