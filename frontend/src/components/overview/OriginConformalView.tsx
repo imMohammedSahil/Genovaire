@@ -312,18 +312,18 @@ export function OriginConformalView({
       </section>
 
       {/* 03 · Safe Shortlist */}
-      <section className="mt-40 border-t border-white/[0.08] px-3 py-4 sm:px-6 sm:py-5">
-        <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
+      <section className="mt-6 border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
               03
             </span>
-            <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+            <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
               Safe Shortlist
             </h2>
           </div>
-          <span className="text-xs text-zinc-400">
-            {targetCoverage}% chance the true cancer origin is inside this set (1 cell = 1%)
+          <span className="font-mono-tech text-[11px] text-zinc-500">
+            {targetCoverage}% conformal guarantee · 1 cell = 1%
           </span>
         </div>
         <ShortlistWaffleMatrix
@@ -1326,84 +1326,130 @@ function ShortlistWaffleMatrix({
   // Allocate 100 cells proportionally (minimum 1 cell for each shortlist member)
   let remaining = 100;
   const cells: Array<{ code: string | null; label: string; pct: number; color: string }> = [];
+  const cellCounts = new Map<string, number>();
 
   for (const entry of entries) {
     if (remaining <= 0) break;
     const count = Math.min(remaining, Math.max(1, Math.round(entry.pct)));
     remaining -= count;
+    cellCounts.set(entry.code, count);
     for (let i = 0; i < count; i++) {
       cells.push({ code: entry.code, label: entry.label, pct: entry.pct, color: entry.color });
     }
   }
+  const tailCount = Math.max(0, 100 - cells.length);
+  const tailPct = Math.max(0, 100 - entries.reduce((s, e) => s + e.pct, 0));
   while (cells.length < 100) {
     cells.push({
       code: '__TAIL__',
       label: 'Excluded Tail',
-      pct: Math.max(0, 100 - entries.reduce((s, e) => s + e.pct, 0)),
-      color: 'rgba(255,255,255,0.08)',
+      pct: tailPct,
+      color: 'rgba(255,255,255,0.06)',
     });
   }
 
   const capturedPct = entries.reduce((sum, e) => sum + e.pct, 0);
+  const hoveredEntry = entries.find((e) => e.code === hoveredCode) ?? null;
 
   return (
-    <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:items-center md:gap-12">
+    <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
       {/* 10x10 Waffle Matrix */}
-      <div className="flex justify-center">
-        <div className="grid w-fit shrink-0 grid-cols-10 gap-1.5">
+      <div className="flex flex-col items-center lg:col-span-5">
+        <div className="grid w-fit shrink-0 grid-cols-10 gap-[7px]">
           {cells.map((cell, idx) => {
             const isDimmed = hoveredCode !== null && hoveredCode !== cell.code;
+            const isActive = hoveredCode !== null && hoveredCode === cell.code;
             return (
               <div
                 key={idx}
                 onMouseEnter={() => setHoveredCode(cell.code)}
                 onMouseLeave={() => setHoveredCode(null)}
-                className="h-5 w-5 rounded-[5px] transition-opacity duration-150 cursor-pointer"
+                className="h-6 w-6 sm:h-[26px] sm:w-[26px] rounded-[5px] transition-all duration-150 cursor-pointer"
                 style={{
                   backgroundColor: cell.color,
-                  opacity: isDimmed ? 0.22 : 1,
+                  opacity: isDimmed ? 0.18 : 1,
+                  transform: isActive ? 'scale(1.06)' : 'scale(1)',
                 }}
               />
             );
           })}
         </div>
+
+        <div className="mt-4 h-5 font-mono-tech text-[11px] text-zinc-500">
+          {hoveredEntry ? (
+            <span>
+              <span className="font-semibold text-zinc-200">{hoveredEntry.code}</span>
+              {' · '}
+              {cellCounts.get(hoveredEntry.code) ?? 0} cells ({hoveredEntry.pct.toFixed(1)}%)
+            </span>
+          ) : hoveredCode === '__TAIL__' ? (
+            <span>
+              <span className="font-semibold text-zinc-300">Excluded Tail</span>
+              {' · '}
+              {tailCount} cells ({tailPct.toFixed(1)}%)
+            </span>
+          ) : (
+            <span>100 cells = 100% probability space</span>
+          )}
+        </div>
       </div>
 
-      {/* Interactive Legend */}
-      <div className="mx-auto w-full max-w-xl space-y-3">
-        <div className="flex items-baseline justify-between border-b border-white/[0.08] pb-2">
-          <span className="text-xs text-zinc-400">Captured Probability Mass</span>
-          <span className="font-mono-tech text-sm font-semibold text-emerald-400">
-            {capturedPct.toFixed(1)}%
-          </span>
+      {/* Right-side Breakdown Ledger */}
+      <div className="lg:col-span-7 lg:border-l lg:border-white/[0.08] lg:pl-12">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+              Captured Probability Mass
+            </div>
+            <div className="mt-1.5 flex items-baseline gap-2.5">
+              <span className="font-mono-tech text-4xl font-bold leading-none tracking-tight tabular-nums text-emerald-400">
+                {capturedPct.toFixed(1)}%
+              </span>
+              <span className="font-mono-tech text-xs text-zinc-500">
+                across {entries.length} {entries.length === 1 ? 'origin' : 'origins'}
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="divide-y divide-white/[0.07] border-t border-b border-white/[0.07]">
           {entries.map((entry) => {
             const isDimmed = hoveredCode !== null && hoveredCode !== entry.code;
+            const barWidth = Math.max(2, Math.min(100, entry.pct));
             return (
               <div
                 key={entry.code}
                 onMouseEnter={() => setHoveredCode(entry.code)}
                 onMouseLeave={() => setHoveredCode(null)}
-                className="flex items-center justify-between gap-3 py-1 transition-opacity duration-150 cursor-pointer"
-                style={{ opacity: isDimmed ? 0.35 : 1 }}
+                className="flex items-center justify-between gap-4 py-3 px-2 -mx-2 rounded-lg transition-all duration-150 cursor-pointer hover:bg-white/[0.03]"
+                style={{ opacity: isDimmed ? 0.3 : 1 }}
               >
-                <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-3">
                   <span
-                    className="h-3 w-3 shrink-0 rounded-[3px]"
+                    className="h-2.5 w-2.5 shrink-0 rounded-[3px]"
                     style={{ backgroundColor: entry.color }}
                   />
-                  <span className="font-mono-tech text-xs font-semibold text-white">
+                  <span className="w-12 shrink-0 font-mono-tech text-xs font-semibold text-white">
                     {entry.code}
                   </span>
                   {entry.label !== entry.code && (
-                    <span className="truncate text-xs text-zinc-400">{entry.label}</span>
+                    <span className="truncate text-[13px] text-zinc-400">
+                      {entry.label}
+                    </span>
                   )}
                 </div>
-                <span className="shrink-0 font-mono-tech text-xs font-semibold tabular-nums text-zinc-200">
-                  {entry.pct.toFixed(1)}%
-                </span>
+
+                <div className="flex shrink-0 items-center gap-4">
+                  <div className="hidden sm:block h-[3px] w-20 overflow-hidden rounded-full bg-white/[0.07]">
+                    <div
+                      className="h-full rounded-full transition-all duration-300"
+                      style={{ width: `${barWidth}%`, backgroundColor: entry.color }}
+                    />
+                  </div>
+                  <span className="w-12 text-right font-mono-tech text-[13px] font-semibold tabular-nums text-zinc-100">
+                    {entry.pct.toFixed(1)}%
+                  </span>
+                </div>
               </div>
             );
           })}
@@ -1411,16 +1457,24 @@ function ShortlistWaffleMatrix({
           <div
             onMouseEnter={() => setHoveredCode('__TAIL__')}
             onMouseLeave={() => setHoveredCode(null)}
-            className="flex items-center justify-between gap-3 pt-1 text-zinc-500 transition-opacity duration-150 cursor-pointer"
-            style={{ opacity: hoveredCode && hoveredCode !== '__TAIL__' ? 0.35 : 1 }}
+            className="flex items-center justify-between gap-4 py-3 px-2 -mx-2 rounded-lg text-zinc-500 transition-all duration-150 cursor-pointer hover:bg-white/[0.02]"
+            style={{ opacity: hoveredCode && hoveredCode !== '__TAIL__' ? 0.3 : 1 }}
           >
-            <div className="flex items-center gap-2.5">
-              <span className="h-3 w-3 shrink-0 rounded-[3px] bg-white/[0.10]" />
-              <span className="text-xs">Excluded Tail</span>
+            <div className="flex items-center gap-3">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-[3px] bg-white/[0.08]" />
+              <span className="text-[13px]">Excluded Tail</span>
             </div>
-            <span className="font-mono-tech text-xs tabular-nums">
-              {Math.max(0, 100 - capturedPct).toFixed(1)}%
-            </span>
+            <div className="flex shrink-0 items-center gap-4">
+              <div className="hidden sm:block h-[3px] w-20 overflow-hidden rounded-full bg-white/[0.05]">
+                <div
+                  className="h-full rounded-full bg-zinc-500/60"
+                  style={{ width: `${Math.max(2, Math.min(100, tailPct))}%` }}
+                />
+              </div>
+              <span className="w-12 text-right font-mono-tech text-[13px] tabular-nums">
+                {tailPct.toFixed(1)}%
+              </span>
+            </div>
           </div>
         </div>
       </div>
