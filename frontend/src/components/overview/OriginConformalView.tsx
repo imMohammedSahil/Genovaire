@@ -770,33 +770,67 @@ export function OriginConformalView({
 
       {/* 07 · Affected Cell Pathways Flow */}
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
-                07
-              </span>
-              <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                Affected Cell Pathways
-              </h2>
-            </div>
-            <span className="text-xs text-zinc-400">
-              Mutated Genes → Cell Pathways → Cancer Origins
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
+              07
             </span>
+            <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
+              Affected Cell Pathways
+            </h2>
           </div>
 
-          {explainRes && pathwayTreemapData.length > 0 ? (
-            <PathwayAlluvialFlow
-              genes={topGenes.slice(0, 5)}
-              pathways={pathwayTreemapData}
-              origins={predictRes.top_k.slice(0, 5)}
-              edges={(explainRes.cytoscape_edges ?? []).map((e) => e.data)}
-              accentHex={confStyle.hex}
-            />
-          ) : (
-            <div className="py-12 text-center text-xs text-zinc-500">
-              Pathway breakdown is not available for this sample.
+          {explainRes && pathwayTreemapData.length > 0 && (
+            <div className="flex flex-wrap items-center gap-y-4 lg:flex-nowrap lg:divide-x lg:divide-white/[0.12]">
+              <div className="pr-8">
+                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                  Top Pathway
+                </div>
+                <div className="mt-1 flex items-baseline gap-2.5">
+                  <span className="max-w-[200px] truncate text-xl font-bold leading-none tracking-tight text-white">
+                    {pathwayTreemapData[0].name}
+                  </span>
+                  <span
+                    className="font-mono-tech text-sm font-semibold tabular-nums"
+                    style={{ color: confStyle.hex }}
+                  >
+                    {pathwayTreemapData[0].pct}%
+                  </span>
+                </div>
+              </div>
+              <div className="px-0 pr-8 lg:px-8">
+                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                  Genes
+                </div>
+                <div className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-white">
+                  {Math.min(topGenes.length, 5)}
+                </div>
+              </div>
+              <div className="lg:pl-8">
+                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                  Pathways
+                </div>
+                <div className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-white">
+                  {pathwayTreemapData.length}
+                </div>
+              </div>
             </div>
           )}
+        </div>
+
+        {explainRes && pathwayTreemapData.length > 0 ? (
+          <PathwayAlluvialFlow
+            genes={topGenes.slice(0, 5)}
+            pathways={pathwayTreemapData}
+            origins={predictRes.top_k.slice(0, 5)}
+            edges={(explainRes.cytoscape_edges ?? []).map((e) => e.data)}
+            accentHex={confStyle.hex}
+          />
+        ) : (
+          <div className="py-12 text-center text-xs text-zinc-500">
+            Pathway breakdown is not available for this sample.
+          </div>
+        )}
       </section>
 
       {/* 06 · Model Accuracy Details */}
@@ -1574,18 +1608,18 @@ function PathwayAlluvialFlow({
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  const width = 980;
-  const height = 450;
-  const topPad = 28;
-  const bottomPad = 28;
+  const width = 1040;
+  const height = 470;
+  const topPad = 48;
+  const bottomPad = 24;
   const usableHeight = height - topPad - bottomPad;
 
   // Column coordinates
   const geneX = 0;
-  const geneW = 128;
-  const pathwayX = 432;
-  const pathwayW = 92;
-  const originX = 758;
+  const geneW = 148;
+  const pathwayX = 398;
+  const pathwayW = 112;
+  const originX = 720;
   const originW = 14;
 
   // 1. Left stacked bar: Genes
@@ -1619,8 +1653,8 @@ function PathwayAlluvialFlow({
     normGeneY += n.h;
   });
 
-  // 2. Center nodes: Pathways (spaced with breathing room like the editorial diagram)
-  const pathwayGap = 24;
+  // 2. Center nodes: Pathways (spaced with breathing room)
+  const pathwayGap = 32;
   const pathwayTotalH = usableHeight - pathwayGap * Math.max(pathways.length - 1, 0);
   const totalPathwayPct = Math.max(
     pathways.reduce((s, p) => s + p.pct, 0),
@@ -1788,14 +1822,36 @@ function PathwayAlluvialFlow({
   const isRibbonHighlighted = (r: AlluvialRibbon) =>
     hoveredId !== null && (r.sourceId === hoveredId || r.targetId === hoveredId);
 
+  const connectedIds = new Set<string>();
+  if (hoveredId !== null) {
+    connectedIds.add(hoveredId);
+    allRibbons.forEach((r) => {
+      if (r.sourceId === hoveredId) connectedIds.add(r.targetId);
+      if (r.targetId === hoveredId) connectedIds.add(r.sourceId);
+    });
+  }
+
   return (
     <div className="w-full overflow-x-auto">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full select-none overflow-visible"
+        className="w-full min-w-[720px] select-none overflow-visible"
         role="img"
         aria-label="Alluvial flow from mutated genes through cell pathways to predicted cancer origins"
       >
+        {/* Column Headers */}
+        <g fontFamily="JetBrains Mono, monospace" fontSize={10.5} fontWeight={600} letterSpacing="0.14em" fill="#A1A1AA">
+          <text x={geneX} y={18}>
+            MUTATED GENES
+          </text>
+          <text x={pathwayX + pathwayW / 2} y={18} textAnchor="middle">
+            CELL PATHWAYS
+          </text>
+          <text x={originX} y={18}>
+            CANCER ORIGINS
+          </text>
+        </g>
+
         {/* Alluvial Ribbons */}
         <g>
           {allRibbons.map((r) => {
@@ -1807,12 +1863,12 @@ function PathwayAlluvialFlow({
                 d={r.path}
                 fill={
                   active
-                    ? '#FFFFFF'
+                    ? accentHex
                     : r.isPrimary
                       ? accentHex
-                      : 'rgba(255,255,255,0.20)'
+                      : 'rgba(255,255,255,0.22)'
                 }
-                fillOpacity={dimmed ? 0.06 : active ? 0.78 : r.isPrimary ? 0.55 : 0.28}
+                fillOpacity={dimmed ? 0.05 : active ? 0.65 : r.isPrimary ? 0.48 : 0.24}
                 className="transition-all duration-200"
               />
             );
@@ -1821,38 +1877,57 @@ function PathwayAlluvialFlow({
 
         {/* Left Stacked Column: Mutated Genes */}
         <g>
-          {geneNodes.map((g, idx) => {
+          {geneNodes.map((g) => {
             const isHovered = hoveredId === g.id;
-            const fillColors = ['#FFFFFF', '#D4D4D8', '#A1A1AA', '#71717A', '#52525B'];
-            const fill = fillColors[idx % fillColors.length];
-            const darkText = idx <= 2;
+            const isConnected = hoveredId === null || connectedIds.has(g.id);
+            const fill = isHovered
+              ? accentHex
+              : g.isTop
+                ? accentHex
+                : 'rgba(255,255,255,0.14)';
+            const darkText = g.isTop || isHovered;
             return (
               <g
                 key={g.id}
                 onMouseEnter={() => setHoveredId(g.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className="cursor-pointer"
+                className="cursor-pointer transition-opacity duration-200"
+                opacity={isConnected ? 1 : 0.3}
               >
                 <rect
                   x={g.x}
                   y={g.y}
                   width={geneW}
-                  height={Math.max(g.h - 2, 10)}
-                  rx={3}
+                  height={Math.max(g.h - 4, 14)}
+                  rx={6}
                   fill={fill}
-                  opacity={hoveredId && !isHovered ? 0.45 : 1}
-                  className="transition-opacity duration-200"
+                  stroke={darkText ? 'transparent' : 'rgba(255,255,255,0.16)'}
+                  strokeWidth={1}
                 />
                 {g.h >= 24 && (
                   <text
                     x={g.x + 12}
-                    y={g.y + g.h / 2 + 4}
+                    y={g.y + Math.max(g.h - 4, 14) / 2 + 4}
                     fill={darkText ? '#09090B' : '#F4F4F5'}
-                    fontSize={11}
-                    fontWeight={600}
+                    fontSize={11.5}
+                    fontWeight={darkText ? 700 : 600}
                     fontFamily="JetBrains Mono, monospace"
                   >
-                    {g.pct}% · {g.label}
+                    {g.label}
+                  </text>
+                )}
+                {g.h >= 24 && (
+                  <text
+                    x={g.x + geneW - 12}
+                    y={g.y + Math.max(g.h - 4, 14) / 2 + 4}
+                    textAnchor="end"
+                    fill={darkText ? '#09090B' : '#D4D4D8'}
+                    fontSize={10.5}
+                    fontWeight={600}
+                    fontFamily="JetBrains Mono, monospace"
+                    opacity={darkText ? 0.8 : 0.9}
+                  >
+                    {g.pct}%
                   </text>
                 )}
               </g>
@@ -1864,40 +1939,43 @@ function PathwayAlluvialFlow({
         <g>
           {pathwayNodes.map((p) => {
             const isHovered = hoveredId === p.id;
+            const isConnected = hoveredId === null || connectedIds.has(p.id);
+            const highlight = isHovered || p.isTop;
             return (
               <g
                 key={p.id}
                 onMouseEnter={() => setHoveredId(p.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className="cursor-pointer"
+                className="cursor-pointer transition-opacity duration-200"
+                opacity={isConnected ? 1 : 0.3}
               >
                 <rect
                   x={p.x}
                   y={p.y}
                   width={pathwayW}
                   height={p.h}
-                  rx={4}
-                  fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#3F3F46'}
-                  opacity={hoveredId && !isHovered ? 0.4 : 1}
-                  className="transition-all duration-200"
+                  rx={6}
+                  fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : 'rgba(255,255,255,0.12)'}
+                  stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.16)'}
+                  strokeWidth={1}
                 />
                 <text
                   x={p.x + pathwayW / 2}
-                  y={p.y - 6}
+                  y={p.y - 8}
                   textAnchor="middle"
                   fill={isHovered ? '#FFFFFF' : '#E4E4E7'}
-                  fontSize={10.5}
-                  fontWeight={600}
+                  fontSize={11}
+                  fontWeight={isHovered || p.isTop ? 600 : 500}
                 >
-                  {p.label.length > 26 ? `${p.label.slice(0, 24)}…` : p.label}
+                  {p.label.length > 30 ? `${p.label.slice(0, 28)}…` : p.label}
                 </text>
                 {p.h >= 20 && (
                   <text
                     x={p.x + pathwayW / 2}
                     y={p.y + p.h / 2 + 4}
                     textAnchor="middle"
-                    fill={isHovered || p.isTop ? '#09090B' : '#F4F4F5'}
-                    fontSize={10}
+                    fill={highlight ? '#09090B' : '#F4F4F5'}
+                    fontSize={10.5}
                     fontWeight={700}
                     fontFamily="JetBrains Mono, monospace"
                   >
@@ -1913,28 +1991,31 @@ function PathwayAlluvialFlow({
         <g>
           {originNodes.map((o) => {
             const isHovered = hoveredId === o.id;
+            const isConnected = hoveredId === null || connectedIds.has(o.id);
             const cy = o.y + o.h / 2;
             return (
               <g
                 key={o.id}
                 onMouseEnter={() => setHoveredId(o.id)}
                 onMouseLeave={() => setHoveredId(null)}
-                className="cursor-pointer"
+                className="cursor-pointer transition-opacity duration-200"
+                opacity={isConnected ? 1 : 0.3}
               >
                 <rect
                   x={o.x}
                   y={o.y}
                   width={originW}
                   height={o.h}
-                  rx={3}
-                  fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : '#52525B'}
-                  opacity={hoveredId && !isHovered ? 0.4 : 1}
+                  rx={4}
+                  fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : 'rgba(255,255,255,0.22)'}
                 />
                 <circle
                   cx={o.x + originW + 18}
                   cy={cy}
-                  r={10}
-                  fill={o.isTop || isHovered ? '#FFFFFF' : '#27272A'}
+                  r={10.5}
+                  fill={o.isTop || isHovered ? accentHex : 'rgba(255,255,255,0.08)'}
+                  stroke={o.isTop || isHovered ? 'transparent' : 'rgba(255,255,255,0.18)'}
+                  strokeWidth={1}
                 />
                 <text
                   x={o.x + originW + 18}
@@ -1948,19 +2029,19 @@ function PathwayAlluvialFlow({
                   {o.rank}
                 </text>
                 <text
-                  x={o.x + originW + 35}
+                  x={o.x + originW + 38}
                   y={cy - 1}
-                  fill={isHovered ? '#FFFFFF' : '#F4F4F5'}
-                  fontSize={11.5}
-                  fontWeight={600}
+                  fill={isHovered || o.isTop ? '#FFFFFF' : '#E4E4E7'}
+                  fontSize={12}
+                  fontWeight={isHovered || o.isTop ? 600 : 500}
                 >
                   {o.name}
                 </text>
                 <text
-                  x={o.x + originW + 35}
-                  y={cy + 13}
+                  x={o.x + originW + 38}
+                  y={cy + 14}
                   fill="#A1A1AA"
-                  fontSize={10}
+                  fontSize={10.5}
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {o.code} · {o.pct}% match
