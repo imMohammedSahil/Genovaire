@@ -264,7 +264,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const autoRotateRef = useRef(autoRotate);
   autoRotateRef.current = autoRotate;
-  const focusViewRef = useRef<((mode: 'overview' | 'origin' | 'biopsy') => void) | null>(null);
+  const focusViewRef = useRef<((mode: 'overview' | 'origin' | 'biopsy' | 'reset') => void) | null>(null);
 
   const originSpec = useMemo(
     () => (predictedOrigin ? resolveOrganSpec(predictedOrigin) : null),
@@ -319,19 +319,22 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
 
     // Smooth camera transition state (lerps both camera position & OrbitControls target)
     let transitionActive = false;
+    let resetRotationActive = false;
     const goalCamPos = new THREE.Vector3();
     const goalTarget = new THREE.Vector3();
     let isDragging = false;
 
-    const startTransition = (targetPos: THREE.Vector3, camPos: THREE.Vector3) => {
+    const startTransition = (targetPos: THREE.Vector3, camPos: THREE.Vector3, resetRot = false) => {
       goalTarget.copy(targetPos);
       goalCamPos.copy(camPos);
+      resetRotationActive = resetRot;
       transitionActive = true;
     };
 
     const onControlStart = () => {
       isDragging = true;
       transitionActive = false;
+      resetRotationActive = false;
     };
     const onControlEnd = () => {
       isDragging = false;
@@ -453,7 +456,12 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       startTransition(worldCenter, camPos);
     };
 
-    const focusView = (mode: 'overview' | 'origin' | 'biopsy') => {
+    const focusView = (mode: 'overview' | 'origin' | 'biopsy' | 'reset') => {
+      if (mode === 'reset') {
+        setSelectedView('overview');
+        startTransition(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0.45, 0.18, 1.85), true);
+        return;
+      }
       setSelectedView(mode);
       if (mode === 'origin' && originSpec) {
         setAutoRotate(false);
@@ -473,7 +481,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         combined.expandByScalar(0.14);
         frameBox(combined, new THREE.Vector3(0, 0.12, 0), 1.05);
       } else {
-        startTransition(new THREE.Vector3(0, 0.08, 0), new THREE.Vector3(0.45, 0.18, 1.85));
+        startTransition(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0.45, 0.18, 1.85), true);
       }
     };
     focusViewRef.current = focusView;
@@ -750,15 +758,31 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       }
 
       if (transitionActive) {
-        controls.target.lerp(goalTarget, 0.11);
-        camera.position.lerp(goalCamPos, 0.11);
+        controls.target.lerp(goalTarget, 0.14);
+        camera.position.lerp(goalCamPos, 0.14);
+
+        let rotDone = true;
+        if (resetRotationActive) {
+          // Shortest angular delta back to 0 (front-facing)
+          let delta = -anatomyRoot.rotation.y;
+          delta = ((delta + Math.PI) % (Math.PI * 2)) - Math.PI;
+          if (Math.abs(delta) < 0.005) {
+            anatomyRoot.rotation.y = 0;
+          } else {
+            anatomyRoot.rotation.y += delta * 0.14;
+            rotDone = false;
+          }
+        }
+
         if (
+          rotDone &&
           controls.target.distanceTo(goalTarget) < 0.004 &&
           camera.position.distanceTo(goalCamPos) < 0.004
         ) {
           controls.target.copy(goalTarget);
           camera.position.copy(goalCamPos);
           transitionActive = false;
+          resetRotationActive = false;
         }
       }
 
@@ -818,7 +842,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   }, [originSpec, biopsySpec]);
 
   const handleResetView = () => {
-    focusViewRef.current?.('overview');
+    focusViewRef.current?.('reset');
   };
 
   const toggleSystem = (key: SystemKey) => {
@@ -862,7 +886,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
               <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
                 Status
               </div>
-              <div className="mt-1 font-mono-tech text-xs font-semibold text-zinc-200 tabular-nums">
+              <div className="mt-1 text-sm font-semibold text-zinc-200 tabular-nums">
                 {loadedCount < SYSTEM_FILES.length
                   ? `${loadedCount}/${SYSTEM_FILES.length} loaded`
                   : 'Ready'}
