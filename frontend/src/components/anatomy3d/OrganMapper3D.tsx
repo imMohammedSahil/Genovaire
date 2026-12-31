@@ -403,6 +403,20 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       depthWrite: false,
     });
 
+    // Crisp luminous teal-silver material so fine lymphatic vessels & nodes stand out clearly
+    const lymphaticMat = new THREE.MeshPhysicalMaterial({
+      color: 0x99f6e4,
+      emissive: 0x0f766e,
+      emissiveIntensity: 0.34,
+      transparent: true,
+      opacity: 0.72,
+      roughness: 0.28,
+      metalness: 0.1,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.22,
+      depthWrite: true,
+    });
+
     // Sculpted bioluminescent emerald for predicted primary organ (rich shading, not flat plastic)
     const originMat = new THREE.MeshPhysicalMaterial({
       color: 0x10b981,
@@ -699,6 +713,9 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
               const localMax = anatomyRoot.worldToLocal(box.max.clone());
               biopsyBox.expandByPoint(localMin);
               biopsyBox.expandByPoint(localMax);
+            } else if (key === 'lymphatic') {
+              obj.material = lymphaticMat;
+              obj.renderOrder = 3;
             } else {
               obj.material = key === 'skeletal' ? skeletalBaseMat : organGlassMat;
             }
