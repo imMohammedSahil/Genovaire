@@ -1271,8 +1271,15 @@ function OrbitalNetworkGraph({
           <button
             type="button"
             onClick={toggleFullscreen}
-            className="rounded-md border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 font-semibold text-emerald-300 transition-colors hover:bg-emerald-400 hover:text-black cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-md bg-emerald-400 px-4 py-2 text-xs font-bold text-black shadow-[0_0_18px_rgba(52,211,153,0.35)] transition-all hover:bg-emerald-300 hover:shadow-[0_0_24px_rgba(52,211,153,0.5)] cursor-pointer"
           >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              {isFullscreen ? (
+                <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3" />
+              ) : (
+                <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+              )}
+            </svg>
             {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
           </button>
         </div>
