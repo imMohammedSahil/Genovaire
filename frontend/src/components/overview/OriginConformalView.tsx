@@ -195,7 +195,7 @@ export function OriginConformalView({
           {/* Left: 01 · Most Likely Cancer Origin */}
           <div className="flex flex-col lg:col-span-6">
             <div className="mb-7">
-              <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+              <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
                 01
               </span>
               <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
@@ -260,7 +260,7 @@ export function OriginConformalView({
           {/* Right: 02 · Key Sample Metrics */}
           <div className="flex flex-col lg:col-span-6 lg:border-l lg:border-white/[0.08] lg:pl-10">
             <div className="mb-7">
-              <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+              <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
                 02
               </span>
               <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
@@ -317,7 +317,7 @@ export function OriginConformalView({
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               03
             </span>
             <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
@@ -339,7 +339,7 @@ export function OriginConformalView({
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
         <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               04
             </span>
             <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
@@ -531,7 +531,7 @@ export function OriginConformalView({
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               05
             </span>
             <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
@@ -644,7 +644,7 @@ export function OriginConformalView({
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
         <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               06
             </span>
             <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
@@ -778,7 +778,7 @@ export function OriginConformalView({
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
+              <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
                 07
               </span>
               <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
@@ -951,7 +951,7 @@ function BenchmarkCard({
     <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
+          <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
             08
           </span>
           <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
