@@ -367,6 +367,7 @@ export default function App() {
       ]);
       setPredictRes(pred);
       setExplainRes(exp);
+      setActiveTab('overview');
       setShowSetup(false);
 
       if (!benchmarkSummary) {
