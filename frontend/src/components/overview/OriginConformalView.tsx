@@ -301,8 +301,8 @@ export function OriginConformalView({
                 title="Inference Speed"
                 value={`${predictRes.inference_ms.toFixed(1)}`}
                 unit="ms"
-                subtitle={confStyle.label}
-                percent={Math.max(18, Math.min(100, Math.round(100 - (predictRes.inference_ms / 150) * 100)))}
+                subtitle="100 ms budget"
+                percent={Math.max(6, Math.min(100, Math.round(predictRes.inference_ms)))}
                 color={confStyle.hex}
                 className="sm:pl-8 sm:pt-6"
               />
