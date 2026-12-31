@@ -1,16 +1,15 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
-import { Monitor, Smartphone } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Moon, Sun } from 'lucide-react';
 import {
   api,
   DemoSingleBiopsy,
   EvolveRequest,
   EvolveResponse,
   ExplainResponse,
-  getApiBase,
   PredictResponse,
-  setApiBase,
 } from './api/client';
+import { LandingPage } from './components/landing/LandingPage';
 import { TumorSampleSetup } from './components/sample/TumorSampleSetup';
 import { OriginConformalView } from './components/overview/OriginConformalView';
 import { PathwayNetwork } from './components/network/PathwayNetwork';
@@ -19,12 +18,174 @@ import { OrganMapper3D } from './components/anatomy3d/OrganMapper3D';
 
 type TabKey = 'overview' | 'network' | 'evolution' | 'anatomy';
 
-const NAV_TABS: Array<{ id: TabKey; label: string }> = [
-  { id: 'overview', label: 'Origin & Conformal' },
-  { id: 'network', label: 'Pathway Network' },
-  { id: 'evolution', label: 'Clonal Evolution' },
-  { id: 'anatomy', label: '3D Organ Mapper' },
+const NAV_TABS: Array<{ id: TabKey; label: string; title: string }> = [
+  { id: 'overview', label: 'Origin', title: 'Origin & Conformal' },
+  { id: 'network', label: 'Pathway', title: 'Pathway Network' },
+  { id: 'evolution', label: 'Clonal', title: 'Clonal Evolution' },
+  { id: 'anatomy', label: '3D Map', title: '3D Organ Mapper' },
 ];
+
+function parseStatusValue(raw: string | undefined): number {
+  if (raw === undefined || raw === '') return 1;
+  const lower = raw.trim().toLowerCase();
+  if (['0', 'false', 'no', 'wt', 'wild-type', 'wildtype', 'unmutated', 'negative', 'none'].includes(lower)) {
+    return 0;
+  }
+  const num = Number(lower);
+  if (!Number.isNaN(num)) return num > 0 ? 1 : 0;
+  return 1;
+}
+
+function isValidGeneToken(token: string): boolean {
+  const clean = token.trim().toUpperCase();
+  if (!clean || /^\d+(\.\d+)?$/.test(clean)) return false;
+  return /^[A-Z][A-Z0-9._-]{0,19}$/.test(clean);
+}
+
+interface ParsedUploadSample {
+  sampleId?: string;
+  observedSite?: string;
+  mutations: Record<string, number>;
+  sequencedGenes?: string[];
+  alpha?: number;
+}
+
+function parseUploadedSampleFile(fileName: string, rawText: string): ParsedUploadSample {
+  const ext = fileName.split('.').pop()?.toLowerCase() ?? '';
+  if (!['json', 'csv', 'tsv', 'txt'].includes(ext)) {
+    throw new Error('Unsupported file type. Use .json, .csv, .tsv, or .txt.');
+  }
+  const trimmed = rawText.trim();
+  if (!trimmed) {
+    throw new Error('The uploaded file is empty.');
+  }
+  const baseId = fileName.replace(/\.[^.]+$/, '').trim() || 'UPLOADED-SAMPLE';
+
+  // JSON: full payload, flat map, or gene array
+  if (ext === 'json' || trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(trimmed);
+    } catch {
+      throw new Error('Invalid JSON format.');
+    }
+
+    if (Array.isArray(parsed)) {
+      const mutations: Record<string, number> = {};
+      for (const item of parsed) {
+        if (typeof item === 'string' && isValidGeneToken(item)) {
+          mutations[item.trim().toUpperCase()] = 1;
+        }
+      }
+      if (!Object.keys(mutations).length) {
+        throw new Error('No valid gene symbols found in JSON array.');
+      }
+      return { sampleId: baseId, mutations };
+    }
+
+    if (parsed && typeof parsed === 'object') {
+      const obj = parsed as Record<string, unknown>;
+      const hasPayloadShape =
+        'mutations' in obj || 'sequenced_genes' in obj || 'sample_id' in obj || 'observed_site' in obj || 'alpha' in obj;
+
+      if (hasPayloadShape && obj.mutations && typeof obj.mutations === 'object' && !Array.isArray(obj.mutations)) {
+        const mutations: Record<string, number> = {};
+        for (const [k, v] of Object.entries(obj.mutations as Record<string, unknown>)) {
+          if (isValidGeneToken(k)) {
+            mutations[k.trim().toUpperCase()] = parseStatusValue(String(v ?? '1'));
+          }
+        }
+        if (!Object.keys(mutations).length) {
+          throw new Error('No valid mutations found in JSON payload.');
+        }
+        const sequencedGenes = Array.isArray(obj.sequenced_genes)
+          ? obj.sequenced_genes
+              .map((g) => String(g).trim().toUpperCase())
+              .filter(isValidGeneToken)
+          : undefined;
+        const alphaVal = Number(obj.alpha);
+        return {
+          sampleId: typeof obj.sample_id === 'string' && obj.sample_id.trim() ? obj.sample_id.trim() : baseId,
+          observedSite: typeof obj.observed_site === 'string' && obj.observed_site.trim() ? obj.observed_site.trim() : undefined,
+          mutations,
+          sequencedGenes: sequencedGenes && sequencedGenes.length ? sequencedGenes : undefined,
+          alpha: alphaVal === 0.1 || alphaVal === 0.05 ? alphaVal : undefined,
+        };
+      }
+
+      const mutations: Record<string, number> = {};
+      for (const [k, v] of Object.entries(obj)) {
+        if (isValidGeneToken(k)) {
+          mutations[k.trim().toUpperCase()] = parseStatusValue(String(v ?? '1'));
+        }
+      }
+      if (!Object.keys(mutations).length) {
+        throw new Error('No valid gene entries found in JSON.');
+      }
+      return { sampleId: baseId, mutations };
+    }
+
+    throw new Error('JSON file must be an object or array of genes.');
+  }
+
+  // CSV / TSV: handle headers, MAF-style gene columns, and 2-column GENE,STATUS
+  if (ext === 'csv' || ext === 'tsv') {
+    const delim = ext === 'tsv' || (trimmed.includes('\t') && !trimmed.includes(',')) ? '\t' : ',';
+    const lines = trimmed
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('#'));
+
+    if (!lines.length) {
+      throw new Error('No rows found in the file.');
+    }
+
+    const headerCells = lines[0].split(delim).map((c) => c.trim().replace(/^["']|["']$/g, '').toLowerCase());
+    const geneHeaderNames = ['gene', 'hugo_symbol', 'gene_symbol', 'symbol', 'gene_name', 'marker'];
+    const statusHeaderNames = ['mutated', 'status', 'value', 'mutation', 'alteration', 'label', 'present'];
+
+    const geneColIdx = headerCells.findIndex((h) => geneHeaderNames.includes(h));
+    const statusColIdx = headerCells.findIndex((h) => statusHeaderNames.includes(h));
+    const hasHeader = geneColIdx !== -1 || headerCells.some((h) => statusHeaderNames.includes(h));
+
+    const startRow = hasHeader ? 1 : 0;
+    const gIdx = geneColIdx !== -1 ? geneColIdx : 0;
+    const sIdx = statusColIdx !== -1 ? statusColIdx : hasHeader ? -1 : 1;
+
+    const mutations: Record<string, number> = {};
+    for (let i = startRow; i < lines.length; i++) {
+      const cells = lines[i].split(delim).map((c) => c.trim().replace(/^["']|["']$/g, ''));
+      const rawGene = cells[gIdx] ?? '';
+      if (!isValidGeneToken(rawGene)) continue;
+      const rawStatus = sIdx >= 0 ? cells[sIdx] : undefined;
+      mutations[rawGene.trim().toUpperCase()] = parseStatusValue(rawStatus);
+    }
+
+    if (!Object.keys(mutations).length) {
+      throw new Error('No valid gene symbols found in CSV/TSV.');
+    }
+    return { sampleId: baseId, mutations };
+  }
+
+  // Plain text (.txt)
+  const mutations: Record<string, number> = {};
+  for (const token of trimmed.split(/[\s,;]+/)) {
+    const t = token.trim();
+    if (!t || t.startsWith('#')) continue;
+    if (t.includes(':')) {
+      const [g, val] = t.split(':');
+      if (isValidGeneToken(g)) {
+        mutations[g.trim().toUpperCase()] = parseStatusValue(val);
+      }
+    } else if (isValidGeneToken(t)) {
+      mutations[t.toUpperCase()] = 1;
+    }
+  }
+  if (!Object.keys(mutations).length) {
+    throw new Error('No valid gene symbols found in file.');
+  }
+  return { sampleId: baseId, mutations };
+}
 
 function parseMutationInput(raw: string): Record<string, number> {
   const trimmed = raw.trim();
@@ -66,11 +227,35 @@ export default function App() {
   const [alpha, setAlpha] = useState<number>(0.1);
 
   const [activeTab, setActiveTab] = useState<TabKey>('overview');
+  const [showLanding, setShowLanding] = useState<boolean>(true);
   const [showSetup, setShowSetup] = useState<boolean>(true);
+  const [uploadStatus, setUploadStatus] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = window.localStorage.getItem('genovaire-theme');
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return 'light';
+  });
+
+  const isLight = theme === 'light';
+
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle('dark', theme === 'dark');
+    root.dataset.theme = theme;
+    try {
+      window.localStorage.setItem('genovaire-theme', theme);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [theme]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-  }, [activeTab, showSetup]);
+  }, [activeTab, showSetup, showLanding]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,9 +263,6 @@ export default function App() {
   const [explainRes, setExplainRes] = useState<ExplainResponse | null>(null);
   const [evolveRes, setEvolveRes] = useState<EvolveResponse | null>(null);
   const [benchmarkSummary, setBenchmarkSummary] = useState<Record<string, unknown> | null>(null);
-  const [serverInput, setServerInput] = useState<string>(() => getApiBase());
-  const [serverSaved, setServerSaved] = useState<boolean>(false);
-  const [phonePreview, setPhonePreview] = useState<boolean>(false);
 
   useEffect(() => {
     (async () => {
@@ -122,12 +304,43 @@ export default function App() {
   };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = '';
     if (!file) return;
-    const text = await file.text();
-    setSampleId(file.name.replace(/\.[^.]+$/, ''));
-    setMutationsText(text);
+
+    try {
+      const text = await file.text();
+      const parsed = parseUploadedSampleFile(file.name, text);
+      setSelectedDemoId('');
+      if (parsed.sampleId) setSampleId(parsed.sampleId);
+      if (parsed.observedSite) setObservedSite(parsed.observedSite);
+      setMutationsText(JSON.stringify(parsed.mutations, null, 2));
+      if (parsed.sequencedGenes) {
+        setSequencedText(parsed.sequencedGenes.join(', '));
+      }
+      if (parsed.alpha !== undefined) {
+        setAlpha(parsed.alpha);
+      }
+      setError(null);
+      const count = Object.keys(parsed.mutations).length;
+      setUploadStatus({
+        type: 'success',
+        text: `Loaded ${file.name} · ${count} ${count === 1 ? 'gene' : 'genes'}`,
+      });
+    } catch (err) {
+      setUploadStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not read the uploaded file.',
+      });
+    }
   };
+
+  useEffect(() => {
+    if (!uploadStatus || uploadStatus.type !== 'success') return;
+    const timer = window.setTimeout(() => setUploadStatus(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [uploadStatus]);
 
   const runAnalysis = async () => {
     setError(null);
@@ -172,136 +385,114 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-black text-[#F5F5F7] flex flex-col">
-      {/* Floating Dark Capsule Top Navbar */}
+    <div
+      className={`min-h-screen flex flex-col overflow-x-clip transition-colors duration-300 ${
+        isLight ? 'bg-[#FAFAF8] text-[#111111]' : 'bg-black text-[#F5F5F7]'
+      }`}
+    >
+      {/* Editorial Top Navbar */}
       <header
-        className="sticky top-0 z-40 px-4 pb-2 bg-gradient-to-b from-black via-black/85 to-transparent"
-        style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top))' }}
+        className={`sticky top-0 z-40 px-5 sm:px-8 pb-4 bg-gradient-to-b to-transparent ${
+          isLight
+            ? 'from-[#FAFAF8]/95 via-[#FAFAF8]/75'
+            : 'from-black/95 via-black/75'
+        }`}
+        style={{ paddingTop: 'max(1.25rem, env(safe-area-inset-top))' }}
       >
-        <div className="mx-auto flex w-fit max-w-full items-center gap-2 sm:gap-5 rounded-full border border-white/[0.14] bg-[#111114]/95 p-1.5 pr-4 shadow-[0_12px_36px_rgba(0,0,0,0.85)] backdrop-blur-xl">
-          {/* Left White Circle Brand Mark */}
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab('overview');
-              setShowSetup(true);
-            }}
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-black transition-transform hover:scale-105 cursor-pointer"
-          >
-            <svg viewBox="0 0 24 27" className="h-6 w-6" fill="currentColor" aria-hidden="true">
-              {/* Top helix dots */}
-              <circle cx="9.2" cy="3.0" r="1.45" />
-              <circle cx="11.1" cy="5.2" r="1.15" />
-
-              {/* Tilted DNA base-pair rungs */}
-              <line x1="10.8" y1="7.6" x2="13.8" y2="5.8" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" />
-              <circle cx="10.8" cy="7.6" r="1.1" />
-              <circle cx="13.8" cy="5.8" r="1.05" />
-
-              <line x1="8.5" y1="10.1" x2="15.6" y2="7.6" stroke="currentColor" strokeWidth="1.05" strokeLinecap="round" />
-              <circle cx="8.5" cy="10.1" r="1.15" />
-              <circle cx="15.6" cy="7.6" r="1.15" />
-
-              <line x1="7.4" y1="12.6" x2="16.7" y2="9.8" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-              <circle cx="7.4" cy="12.6" r="1.15" />
-              <circle cx="16.7" cy="9.8" r="1.15" />
-
-              <line x1="8.0" y1="15.3" x2="16.1" y2="12.5" stroke="currentColor" strokeWidth="1.05" strokeLinecap="round" />
-              <circle cx="8.0" cy="15.3" r="1.25" />
-              <circle cx="16.1" cy="12.5" r="1.0" />
-
-              <line x1="9.6" y1="17.5" x2="14.3" y2="15.0" stroke="currentColor" strokeWidth="1.0" strokeLinecap="round" />
-              <circle cx="9.6" cy="17.5" r="1.15" />
-              <circle cx="14.3" cy="15.0" r="0.85" />
-
-              {/* Bottom helix dots */}
-              <circle cx="12.2" cy="18.8" r="1.05" />
-              <circle cx="14.2" cy="20.5" r="1.05" />
-              <circle cx="15.2" cy="22.3" r="0.95" />
-              <circle cx="14.9" cy="24.1" r="0.85" />
-            </svg>
-          </button>
-
-          {/* Center Clean Text Links */}
-          <nav
-            aria-label="Primary Views"
-            className="flex items-center gap-1 sm:gap-2 overflow-x-auto px-1"
-          >
-            <button
-              type="button"
-              onClick={() => setShowSetup(true)}
-              className={`relative whitespace-nowrap rounded-full px-3 py-1.5 text-xs transition-colors cursor-pointer ${showSetup
-                  ? 'font-semibold text-white'
-                  : 'font-medium text-zinc-400 hover:text-zinc-100'
-                }`}
+        <div className="relative mx-auto flex w-full max-w-[1560px] items-center justify-center min-h-[44px]">
+          {/* Centered Flat Nav Links */}
+          {!showLanding && (
+            <nav
+              aria-label="Primary Views"
+              className="flex items-center gap-6 sm:gap-9 overflow-x-auto pr-14 sm:pr-0"
             >
-              Setup
-              {showSetup && (
-                <motion.span
-                  layoutId="capsule-nav-dot"
-                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-white"
-                />
-              )}
-            </button>
-
-            {NAV_TABS.map((tab) => {
-              const active = !showSetup && activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setShowSetup(false);
-                  }}
-                  className={`relative whitespace-nowrap rounded-full px-3 py-1.5 text-xs transition-colors cursor-pointer ${active
-                      ? 'font-semibold text-white'
-                      : 'font-medium text-zinc-400 hover:text-zinc-100'
+              {[
+                { id: 'home' as const, label: 'Home', title: 'Landing Page' },
+                { id: 'setup' as const, label: 'Setup', title: 'Tumor Sample Setup' },
+                ...NAV_TABS,
+              ].map((item) => {
+                const isHome = item.id === 'home';
+                const isSetup = item.id === 'setup';
+                const active = isHome
+                  ? showLanding
+                  : isSetup
+                    ? !showLanding && showSetup
+                    : !showLanding && !showSetup && activeTab === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.title}
+                    onClick={() => {
+                      if (isHome) {
+                        setShowLanding(true);
+                      } else if (isSetup) {
+                        setShowLanding(false);
+                        setShowSetup(true);
+                      } else {
+                        setShowLanding(false);
+                        setActiveTab(item.id);
+                        setShowSetup(false);
+                      }
+                    }}
+                    className={`font-mono-tech relative shrink-0 whitespace-nowrap py-2 text-[12.5px] sm:text-[13px] uppercase tracking-[0.08em] transition-colors cursor-pointer ${
+                      active
+                        ? isLight
+                          ? 'font-semibold text-[#111111]'
+                          : 'font-semibold text-[#ECEFE4]'
+                        : isLight
+                          ? 'font-medium text-black/55 hover:text-[#111111]'
+                          : 'font-medium text-white/60 hover:text-[#ECEFE4]'
                     }`}
-                >
-                  {tab.label}
-                  {active && (
-                    <motion.span
-                      layoutId="capsule-nav-dot"
-                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className="absolute bottom-0.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-white"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
+                  >
+                    <span>{item.label}</span>
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className={`nav-wavy-underline ${
+                          isLight ? 'nav-wavy-light' : 'nav-wavy-dark'
+                        }`}
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          )}
 
-          {/* Desktop-only Phone View Preview Toggle */}
+          {/* Right Bordered Theme Toggle */}
           <button
             type="button"
-            onClick={() => setPhonePreview((v) => !v)}
-            title="Toggle Mobile Phone Preview"
-            className={`hidden md:inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
-              phonePreview
-                ? 'border-emerald-400/40 bg-emerald-500/20 text-emerald-300'
-                : 'border-white/[0.12] bg-white/[0.05] text-zinc-300 hover:bg-white hover:text-black'
+            onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
+            aria-label={`Switch to ${isLight ? 'dark' : 'light'} theme`}
+            title={`Switch to ${isLight ? 'dark' : 'light'} theme`}
+            className={`font-mono-tech absolute right-0 flex h-10 shrink-0 items-center gap-2 rounded-md border px-3.5 text-[11px] font-medium uppercase tracking-[0.08em] transition-colors cursor-pointer ${
+              isLight
+                ? 'border-black/[0.16] bg-[#FAFAF8]/70 text-[#111111] hover:border-black/40 hover:bg-black/[0.04]'
+                : 'border-white/[0.18] bg-white/[0.03] text-[#ECEFE4] hover:border-white/40 hover:bg-white/[0.08]'
             }`}
           >
-            {phonePreview ? <Monitor className="h-3.5 w-3.5" /> : <Smartphone className="h-3.5 w-3.5" />}
-            <span>{phonePreview ? 'Desktop View' : 'Phone View'}</span>
+            {isLight ? <Moon className="h-3.5 w-3.5" /> : <Sun className="h-3.5 w-3.5" />}
+            <span className="hidden sm:inline">{isLight ? 'Dark' : 'Light'}</span>
           </button>
         </div>
       </header>
 
-      <div
-        className={
-          phonePreview
-            ? 'mx-auto my-3 flex w-[390px] max-w-full h-[780px] max-h-[84vh] flex-col overflow-y-auto overflow-x-hidden rounded-[40px] border-[10px] border-zinc-800 bg-black shadow-[0_24px_80px_rgba(0,0,0,0.95)] ring-1 ring-white/15'
-            : 'flex flex-1 flex-col'
-        }
-      >
+      <div className="flex flex-1 flex-col">
 
       {/* Main Content */}
-      {showSetup ? (
+      {showLanding ? (
+        <LandingPage
+          theme={theme}
+          onStart={() => {
+            setShowLanding(false);
+            setShowSetup(true);
+          }}
+        />
+      ) : showSetup ? (
         <main className="mx-auto flex w-full max-w-[1560px] flex-1 flex-col px-4 py-8 pb-28 sm:px-8">
             <TumorSampleSetup
+              theme={theme}
               demos={demos}
               selectedDemoId={selectedDemoId}
               onSelectDemo={handleSelectDemo}
@@ -316,57 +507,43 @@ export default function App() {
               alpha={alpha}
               onAlphaChange={setAlpha}
               onFileUpload={handleFileUpload}
+              uploadStatus={uploadStatus}
               onRun={runAnalysis}
               loading={loading}
               error={error}
               hasResults={Boolean(predictRes)}
               onViewResults={() => setShowSetup(false)}
             />
-            <div className="mx-auto mt-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-2 rounded-xl border border-white/[0.08] bg-white/[0.02] px-4 py-2.5 text-xs text-zinc-400">
-              <span className="font-mono-tech text-[11px] text-zinc-500">Backend API:</span>
-              <input
-                type="text"
-                value={serverInput}
-                onChange={(e) => {
-                  setServerInput(e.target.value);
-                  setServerSaved(false);
-                }}
-                placeholder="http://10.248.221.181:8000/api/v1"
-                className="min-w-[200px] flex-1 rounded-lg border border-white/[0.1] bg-black/50 px-2.5 py-1 font-mono-tech text-[11px] text-zinc-200 outline-none focus:border-white/30"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setApiBase(serverInput);
-                  setServerInput(getApiBase());
-                  setServerSaved(true);
-                  window.location.reload();
-                }}
-                className="rounded-lg border border-white/[0.14] bg-white/10 px-3 py-1 font-medium text-white transition-colors hover:bg-white hover:text-black cursor-pointer"
-              >
-                {serverSaved ? 'Saved' : 'Save & Connect'}
-              </button>
-            </div>
           </main>
       ) : (
         <main className="mx-auto flex w-full max-w-[1540px] flex-1 flex-col px-4 py-6 pb-28 sm:px-8">
               <section className="min-w-0 flex-1">
-                {activeTab === 'overview' && (
-                  <OriginConformalView
-                    predictRes={predictRes}
-                    explainRes={explainRes}
-                    benchmarkSummary={benchmarkSummary}
-                    loading={loading}
-                  />
-                )}
-                {activeTab === 'network' && <PathwayNetwork explain={explainRes} loading={loading} />}
-                {activeTab === 'evolution' && <ClonalTree evolve={evolveRes} loading={loading} />}
-                {activeTab === 'anatomy' && (
-                  <OrganMapper3D
-                    predictedOrigin={predictRes?.top_prediction ?? null}
-                    observedSite={observedSite}
-                  />
-                )}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeTab}
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    {activeTab === 'overview' && (
+                      <OriginConformalView
+                        predictRes={predictRes}
+                        explainRes={explainRes}
+                        benchmarkSummary={benchmarkSummary}
+                        loading={loading}
+                      />
+                    )}
+                    {activeTab === 'network' && <PathwayNetwork explain={explainRes} loading={loading} />}
+                    {activeTab === 'evolution' && <ClonalTree evolve={evolveRes} loading={loading} />}
+                    {activeTab === 'anatomy' && (
+                      <OrganMapper3D
+                        predictedOrigin={predictRes?.top_prediction ?? null}
+                        observedSite={observedSite}
+                      />
+                    )}
+                  </motion.div>
+                </AnimatePresence>
               </section>
             </main>
       )}

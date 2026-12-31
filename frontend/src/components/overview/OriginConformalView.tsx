@@ -189,48 +189,66 @@ export function OriginConformalView({
     <div className="space-y-2 pb-12">
       {/* 01 & 02 · Origin Telemetry + Key Sample Metrics (Side-by-Side) */}
       <section className="px-4 pt-6 pb-10 sm:px-8 sm:pt-8 sm:pb-12">
-        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-stretch">
           {/* Left: 01 · Most Likely Cancer Origin */}
-          <div className="lg:col-span-6">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
-                  01
-                </span>
-                <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                  Most Likely Cancer Origin
-                </h2>
-              </div>
+          <div className="flex flex-col lg:col-span-6">
+            <div className="mb-7">
+              <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+                01
+              </span>
+              <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
+                Most Likely Cancer Origin
+              </h2>
             </div>
 
-            <div className="flex flex-col gap-8 sm:flex-row sm:items-center">
+            <div className="flex flex-1 flex-col gap-8 sm:flex-row sm:items-center sm:gap-9">
               <NightingalePetalChart items={petalItems} />
 
-              <div className="min-w-0 space-y-5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h3 className="text-2xl sm:text-3xl font-medium tracking-tight text-zinc-100">
+              <div className="min-w-0 flex-1 space-y-5">
+                <div className="space-y-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="rounded-full border border-white/[0.14] bg-white/[0.05] px-2.5 py-0.5 font-mono-tech text-[10px] font-semibold uppercase tracking-wider text-zinc-200">
+                      {predictRes.top_prediction}
+                    </span>
+                    <span
+                      className="text-[11px] font-medium tracking-wide"
+                      style={{ color: confStyle.hex }}
+                    >
+                      {confStyle.label}
+                    </span>
+                  </div>
+
+                  <h3 className="text-2xl sm:text-[28px] font-semibold leading-[1.15] tracking-tight text-white">
                     {getCancerLabel(predictRes.top_prediction)}
                   </h3>
-                  <span className="rounded-md border border-white/[0.12] bg-white/[0.04] px-3 py-1 font-mono-tech text-xs font-medium text-zinc-300">
-                    {predictRes.top_prediction}
-                  </span>
+
+                  <div className="flex items-baseline gap-2.5 pt-0.5">
+                    <span
+                      className="font-mono-tech text-4xl font-bold tracking-tight tabular-nums"
+                      style={{ color: confStyle.hex }}
+                    >
+                      {topPctNum}%
+                    </span>
+                    {secondCode && (
+                      <span className="font-mono-tech text-xs text-zinc-500">
+                        +{((topProb - secondProb) * 100).toFixed(1)}% vs {secondCode}
+                      </span>
+                    )}
+                  </div>
                 </div>
 
-                <div className="flex flex-col gap-3 pt-1 text-sm">
-                  <div className="flex items-center gap-2 text-zinc-300">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: confStyle.hex }} />
-                    <span>Top Match:</span>
-                    <span className="font-mono-tech font-semibold text-white">{topPctNum}%</span>
+                <div className="divide-y divide-white/[0.07] border-t border-white/[0.07]">
+                  <div className="flex items-center justify-between py-2.5 text-[13px]">
+                    <span className="text-zinc-400">Signal Clarity</span>
+                    <span className="font-mono-tech font-semibold tabular-nums text-white">
+                      {clarityPct}%
+                    </span>
                   </div>
-                  <div className="flex items-center gap-2 text-zinc-300">
-                    <span className="h-2 w-2 rounded-full bg-zinc-200" />
-                    <span>Signal Clarity:</span>
-                    <span className="font-mono-tech font-semibold text-white">{clarityPct}%</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-zinc-300">
-                    <span className="h-2 w-2 rounded-full bg-sky-400" />
-                    <span>Genes Tested:</span>
-                    <span className="font-mono-tech font-semibold text-white">{pctCompleteness}%</span>
+                  <div className="flex items-center justify-between py-2.5 text-[13px]">
+                    <span className="text-zinc-400">Genes Tested</span>
+                    <span className="font-mono-tech font-semibold tabular-nums text-white">
+                      {pctCompleteness}%
+                    </span>
                   </div>
                 </div>
               </div>
@@ -238,20 +256,18 @@ export function OriginConformalView({
           </div>
 
           {/* Right: 02 · Key Sample Metrics */}
-          <div className="lg:col-span-6 lg:border-l lg:border-white/[0.08] lg:pl-10">
-            <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-              <div>
-                <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
-                  02
-                </span>
-                <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                  Key Sample Metrics
-                </h2>
-              </div>
+          <div className="flex flex-col lg:col-span-6 lg:border-l lg:border-white/[0.08] lg:pl-10">
+            <div className="mb-7">
+              <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+                02
+              </span>
+              <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
+                Key Sample Metrics
+              </h2>
             </div>
 
-            <div className="grid grid-cols-2 gap-x-6 gap-y-8">
-              <MetricArcGauge
+            <div className="grid flex-1 grid-cols-1 sm:grid-cols-2 divide-y divide-white/[0.08] sm:divide-y-0">
+              <MetricTelemetryTile
                 title="Safe Shortlist"
                 value={`${predictRes.conformal_set.length}`}
                 unit={predictRes.conformal_set.length === 1 ? 'origin' : 'origins'}
@@ -261,28 +277,34 @@ export function OriginConformalView({
                   Math.min(100, Math.round((1 / Math.max(1, predictRes.conformal_set.length)) * 100))
                 )}
                 color="#34D399"
+                className="sm:border-b sm:border-r sm:border-white/[0.08] sm:pr-7 sm:pb-7 sm:pt-1"
               />
-              <MetricArcGauge
+              <MetricTelemetryTile
                 title="Signal Clarity"
-                value={`${clarityPct}%`}
+                value={`${clarityPct}`}
+                unit="%"
                 subtitle={`entropy ${predictRes.entropy_ratio.toFixed(3)}`}
                 percent={clarityPct}
-                color="#38BDF8"
+                color="#E4E4E7"
+                className="sm:border-b sm:border-white/[0.08] sm:pl-7 sm:pb-7 sm:pt-1"
               />
-              <MetricArcGauge
+              <MetricTelemetryTile
                 title="Genes Observed"
-                value={`${pctCompleteness}%`}
+                value={`${pctCompleteness}`}
+                unit="%"
                 subtitle={`${predictRes.observed_genes_count}/${predictRes.total_canonical_genes} genes`}
                 percent={pctCompleteness}
-                color="#E4E4E7"
+                color="#38BDF8"
+                className="sm:border-r sm:border-white/[0.08] sm:pr-7 sm:pt-7 sm:pb-1"
               />
-              <MetricArcGauge
+              <MetricTelemetryTile
                 title="Inference Speed"
                 value={`${predictRes.inference_ms.toFixed(1)}`}
                 unit="ms"
                 subtitle={confStyle.label}
                 percent={Math.max(18, Math.min(100, Math.round(100 - (predictRes.inference_ms / 150) * 100)))}
-                color="#FBBF24"
+                color={confStyle.hex}
+                className="sm:pl-7 sm:pt-7 sm:pb-1"
               />
             </div>
           </div>
@@ -1045,109 +1067,179 @@ interface PetalItem {
 function NightingalePetalChart({ items }: { items: PetalItem[] }) {
   const [hoveredCode, setHoveredCode] = useState<string | null>(null);
 
-  const size = 420;
+  const size = 304;
   const cx = size / 2;
   const cy = size / 2;
-  const innerR = 36;
-  const outerR = 196;
+  const innerR = 52;
+  const outerR = 144;
   const n = Math.max(items.length, 1);
   const maxPct = Math.max(...items.map((d) => d.pct), 1);
 
   const trackArc = d3.arc<{ startAngle: number; endAngle: number }>()
     .innerRadius(innerR)
     .outerRadius(outerR)
-    .cornerRadius(12)
-    .padAngle(0.035);
+    .cornerRadius(9)
+    .padAngle(0.045);
 
   const hoveredItem = items.find((d) => d.code === hoveredCode) ?? null;
+  const activeItem = hoveredItem ?? items[0] ?? null;
 
   return (
-    <div className="relative flex shrink-0 items-center justify-center">
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="overflow-visible">
-        <g transform={`translate(${cx}, ${cy})`}>
-          {items.map((item, idx) => {
-            const startAngle = (idx * 2 * Math.PI) / n;
-            const endAngle = ((idx + 1) * 2 * Math.PI) / n;
-            const ratio = Math.sqrt(item.pct / maxPct);
-            const valueR = innerR + (outerR - innerR) * Math.max(0.24, Math.min(0.96, ratio * 0.96));
+    <div className="relative flex shrink-0 flex-col items-center justify-center">
+      <div className="relative">
+        <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="overflow-visible">
+          <defs>
+            <radialGradient id="petalTopGrad" cx="50%" cy="50%" r="70%">
+              <stop offset="0%" stopColor="#6EE7B7" />
+              <stop offset="100%" stopColor="#10B981" />
+            </radialGradient>
+            <radialGradient id="petalShortlistGrad" cx="50%" cy="50%" r="70%">
+              <stop offset="0%" stopColor="rgba(244,244,245,0.42)" />
+              <stop offset="100%" stopColor="rgba(228,228,231,0.22)" />
+            </radialGradient>
+          </defs>
+          <g transform={`translate(${cx}, ${cy})`}>
+            {items.map((item, idx) => {
+              const startAngle = (idx * 2 * Math.PI) / n;
+              const endAngle = ((idx + 1) * 2 * Math.PI) / n;
+              const ratio = Math.sqrt(item.pct / maxPct);
+              const valueR = innerR + (outerR - innerR) * Math.max(0.28, Math.min(0.98, ratio * 0.98));
 
-            const valueArc = d3.arc<{ startAngle: number; endAngle: number }>()
-              .innerRadius(innerR)
-              .outerRadius(valueR)
-              .cornerRadius(12)
-              .padAngle(0.035);
+              const valueArc = d3.arc<{ startAngle: number; endAngle: number }>()
+                .innerRadius(innerR)
+                .outerRadius(valueR)
+                .cornerRadius(9)
+                .padAngle(0.045);
 
-            const trackPath = trackArc({ startAngle, endAngle }) ?? '';
-            const valuePath = valueArc({ startAngle, endAngle }) ?? '';
+              const trackPath = trackArc({ startAngle, endAngle }) ?? '';
+              const valuePath = valueArc({ startAngle, endAngle }) ?? '';
 
-            // Bisector angle in SVG coordinates (0 rad is 12 o'clock in d3.arc)
-            const midAngle = (startAngle + endAngle) / 2 - Math.PI / 2;
-            const labelR = innerR + (outerR - innerR) * 0.66;
-            const lx = Math.cos(midAngle) * labelR;
-            const ly = Math.sin(midAngle) * labelR;
+              // Bisector angle in SVG coordinates (0 rad is 12 o'clock in d3.arc)
+              const midAngle = (startAngle + endAngle) / 2 - Math.PI / 2;
+              const labelR = innerR + (outerR - innerR) * 0.64;
+              const lx = Math.cos(midAngle) * labelR;
+              const ly = Math.sin(midAngle) * labelR;
 
-            const isHovered = hoveredCode === item.code;
-            const petalFill = item.isTop ? '#34D399' : item.inSet ? '#E6E3EA' : '#D4D4D8';
-            const textOnLight = valueR > labelR - 6;
+              const isHovered = hoveredCode === item.code;
+              const petalFill = item.isTop
+                ? 'url(#petalTopGrad)'
+                : item.inSet
+                ? 'url(#petalShortlistGrad)'
+                : 'rgba(255,255,255,0.12)';
+              const textOnBright = item.isTop && valueR > labelR - 4;
 
-            return (
-              <g
-                key={item.code}
-                onMouseEnter={() => setHoveredCode(item.code)}
-                onMouseLeave={() => setHoveredCode(null)}
-                className="cursor-pointer transition-opacity duration-200"
-                style={{ opacity: hoveredCode && !isHovered ? 0.55 : 1 }}
-              >
-                <path d={trackPath} fill="rgba(255,255,255,0.14)" />
-                <path d={valuePath} fill={petalFill} />
+              return (
+                <g
+                  key={item.code}
+                  onMouseEnter={() => setHoveredCode(item.code)}
+                  onMouseLeave={() => setHoveredCode(null)}
+                  className="cursor-pointer transition-opacity duration-200"
+                  style={{ opacity: hoveredCode && !isHovered ? 0.35 : 1 }}
+                >
+                  <path
+                    d={trackPath}
+                    fill="rgba(255,255,255,0.045)"
+                    stroke={isHovered ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.05)'}
+                    strokeWidth={1}
+                  />
+                  <path d={valuePath} fill={petalFill} />
+                  {(item.isTop || isHovered) && (
+                    <text
+                      x={lx}
+                      y={ly - 5}
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fill={textOnBright ? '#052E16' : '#F4F4F5'}
+                      fontSize="11"
+                      fontWeight="700"
+                      fontFamily="JetBrains Mono, monospace"
+                    >
+                      {item.pct >= 10 ? Math.round(item.pct) : item.pct.toFixed(1)}%
+                    </text>
+                  )}
+                  <text
+                    x={lx}
+                    y={item.isTop || isHovered ? ly + 9 : ly}
+                    textAnchor="middle"
+                    dominantBaseline="central"
+                    fill={textOnBright ? '#064E3B' : isHovered ? '#E4E4E7' : '#A1A1AA'}
+                    fontSize="9"
+                    fontWeight="600"
+                    letterSpacing="0.04em"
+                  >
+                    {item.code}
+                  </text>
+                </g>
+              );
+            })}
+
+            {/* Center hub readout */}
+            <circle
+              r={innerR - 6}
+              fill="#09090B"
+              stroke="rgba(255,255,255,0.10)"
+              strokeWidth={1}
+            />
+            {activeItem && (
+              <>
                 <text
-                  x={lx}
-                  y={ly - 5}
+                  y={-6}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fill={textOnLight ? '#09090B' : '#F4F4F5'}
-                  fontSize="13"
+                  fill={activeItem.isTop ? '#34D399' : '#FFFFFF'}
+                  fontSize="18"
                   fontWeight="700"
                   fontFamily="JetBrains Mono, monospace"
                 >
-                  {item.pct >= 10 ? Math.round(item.pct) : item.pct.toFixed(1)}%
+                  {activeItem.pct >= 10 ? Math.round(activeItem.pct) : activeItem.pct.toFixed(1)}%
                 </text>
                 <text
-                  x={lx}
-                  y={ly + 11}
+                  y={12}
                   textAnchor="middle"
                   dominantBaseline="central"
-                  fill={textOnLight ? '#27272A' : '#A1A1AA'}
-                  fontSize="10"
-                  fontWeight="500"
+                  fill="#A1A1AA"
+                  fontSize="9.5"
+                  fontWeight="600"
+                  fontFamily="JetBrains Mono, monospace"
+                  letterSpacing="0.1em"
                 >
-                  {item.code}
+                  {activeItem.code}
                 </text>
-              </g>
-            );
-          })}
-        </g>
-      </svg>
+              </>
+            )}
+          </g>
+        </svg>
 
-      {hoveredItem && (
-        <div className="pointer-events-none absolute top-full left-1/2 mt-3 -translate-x-1/2 whitespace-nowrap rounded-full border border-white/[0.15] bg-[#111114] px-3.5 py-1.5 text-xs shadow-xl z-10">
-          <span className="font-semibold text-white">{hoveredItem.name}</span>
-          <span className="ml-2 font-mono-tech text-[11px] text-emerald-400">
-            {hoveredItem.pct}%
-          </span>
-        </div>
-      )}
+        {hoveredItem && (
+          <div className="pointer-events-none absolute top-full left-1/2 mt-3 -translate-x-1/2 z-10 flex items-center gap-2.5 whitespace-nowrap rounded-full border border-white/[0.14] bg-[#0E0E12]/95 px-3.5 py-1.5 shadow-[0_12px_32px_rgba(0,0,0,0.55)] backdrop-blur-md">
+            <span className="text-[12.5px] font-semibold tracking-tight text-white">
+              {hoveredItem.name}
+            </span>
+            <span className="font-mono-tech text-[10px] font-medium uppercase tracking-wider text-zinc-400">
+              {hoveredItem.code}
+            </span>
+            <span className="h-3.5 w-px bg-white/[0.14]" />
+            <span
+              className="font-mono-tech text-[12px] font-semibold tabular-nums"
+              style={{ color: hoveredItem.isTop ? '#34D399' : '#F4F4F5' }}
+            >
+              {hoveredItem.pct.toFixed(1)}%
+            </span>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
-function MetricArcGauge({
+function MetricTelemetryTile({
   title,
   value,
   unit,
   subtitle,
   percent,
   color,
+  className = '',
 }: {
   title: string;
   value: string;
@@ -1155,51 +1247,47 @@ function MetricArcGauge({
   subtitle: string;
   percent: number;
   color: string;
+  className?: string;
 }) {
   const clamped = Math.max(0, Math.min(100, percent));
-  const totalSegments = 15;
-  const filledCount = Math.max(1, Math.round((clamped / 100) * totalSegments));
-  const startTotal = -Math.PI * 0.54;
-  const endTotal = Math.PI * 0.54;
-  const step = (endTotal - startTotal) / totalSegments;
-
-  const blockArc = d3.arc<{ startAngle: number; endAngle: number }>()
-    .innerRadius(52)
-    .outerRadius(78)
-    .cornerRadius(4)
-    .padAngle(0.055);
+  const totalTicks = 24;
+  const filledTicks = Math.max(1, Math.round((clamped / 100) * totalTicks));
 
   return (
-    <div className="flex flex-col items-center text-center">
-      <div className="relative h-[144px] w-[224px]">
-        <svg viewBox="0 0 180 112" className="h-full w-full overflow-visible">
-          <g transform="translate(90, 92)">
-            {Array.from({ length: totalSegments }).map((_, idx) => {
-              const s = startTotal + idx * step;
-              const e = s + step;
-              const d = blockArc({ startAngle: s, endAngle: e }) ?? '';
-              const active = idx < filledCount;
-              return (
-                <path
-                  key={idx}
-                  d={d}
-                  fill={active ? color : 'rgba(255,255,255,0.14)'}
-                />
-              );
-            })}
-          </g>
-        </svg>
-        <div className="pointer-events-none absolute inset-x-0 bottom-1 flex items-baseline justify-center">
-          <span className="font-mono-tech text-3xl font-bold tabular-nums text-white">
-            {value}
-          </span>
-          {unit && <span className="ml-1 text-sm font-normal text-zinc-400">{unit}</span>}
-        </div>
+    <div className={`flex flex-col justify-between py-5 sm:py-0 ${className}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+          {title}
+        </span>
+        <span className="truncate font-mono-tech text-[11px] text-zinc-500">
+          {subtitle}
+        </span>
       </div>
-      <div className="mt-2 text-xs font-medium uppercase tracking-wider text-zinc-300">
-        {title}
+
+      <div className="mt-4 flex items-baseline gap-1.5">
+        <span className="font-mono-tech text-4xl sm:text-[42px] font-bold leading-none tracking-tight tabular-nums text-white">
+          {value}
+        </span>
+        {unit && (
+          <span className="text-sm font-medium text-zinc-500">{unit}</span>
+        )}
       </div>
-      <div className="mt-0.5 text-xs text-zinc-500">{subtitle}</div>
+
+      <div className="mt-5 flex items-center gap-[3px]" aria-hidden="true">
+        {Array.from({ length: totalTicks }).map((_, idx) => {
+          const active = idx < filledTicks;
+          return (
+            <span
+              key={idx}
+              className="h-2.5 flex-1 rounded-[1.5px] transition-colors duration-300"
+              style={{
+                backgroundColor: active ? color : 'rgba(255,255,255,0.06)',
+                opacity: active ? 0.9 : 1,
+              }}
+            />
+          );
+        })}
+      </div>
     </div>
   );
 }
