@@ -746,6 +746,25 @@ function OrbitalNetworkGraph({
     const rootGroup = new THREE.Group();
     scene.add(rootGroup);
 
+    // Subtle orbital guide rings (inner = Pathways, outer = Genes)
+    const addOrbitRing = (rx: number, rz: number, opacity: number) => {
+      const pts: THREE.Vector3[] = [];
+      const segs = 96;
+      for (let i = 0; i <= segs; i++) {
+        const a = (i / segs) * Math.PI * 2;
+        pts.push(new THREE.Vector3(Math.cos(a) * rx, 0, Math.sin(a) * rz));
+      }
+      const geom = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = new THREE.LineBasicMaterial({
+        color: 0xffffff,
+        transparent: true,
+        opacity,
+      });
+      rootGroup.add(new THREE.Line(geom, mat));
+    };
+    addOrbitRing(3.9, 3.3, 0.08);
+    addOrbitRing(7.0, 5.6, 0.05);
+
     // Subtle background starfield dust
     const starCount = 240;
     const starPos = new Float32Array(starCount * 3);
@@ -791,13 +810,13 @@ function OrbitalNetworkGraph({
 
         const spriteMat = new THREE.SpriteMaterial({
           map: glowTexture,
-          color: 0xffffff,
+          color: 0x34d399,
           transparent: true,
-          opacity: 0.85,
+          opacity: 0.72,
           depthWrite: false,
         });
         const halo = new THREE.Sprite(spriteMat);
-        halo.scale.set(node.radius * 5.2, node.radius * 5.2, 1);
+        halo.scale.set(node.radius * 5.6, node.radius * 5.6, 1);
         group.add(halo);
       } else if (node.style === 'bright') {
         const mat = new THREE.MeshStandardMaterial({
@@ -1026,22 +1045,17 @@ function OrbitalNetworkGraph({
 
       const activeFocus = currentHover ?? selectedIdRef.current;
 
-      // Update edge colors & opacities based on active node (Green = outgoing, Red = incoming)
-      const outgoingNeighbors = new Set<string>();
-      const incomingNeighbors = new Set<string>();
+      // Update edge colors & opacities based on active node (single emerald accent)
+      const connectedNeighbors = new Set<string>();
       edgeObjects.forEach((eo) => {
         const mat = eo.line.material as THREE.LineBasicMaterial | THREE.LineDashedMaterial;
         if (!activeFocus) {
           mat.color.setHex(eo.baseColor);
           mat.opacity = eo.baseOpacity;
-        } else if (eo.source === activeFocus) {
-          mat.color.setHex(0x22c55e); // Emerald Green (outgoing)
+        } else if (eo.source === activeFocus || eo.target === activeFocus) {
+          mat.color.setHex(0x34d399);
           mat.opacity = 1;
-          outgoingNeighbors.add(eo.target);
-        } else if (eo.target === activeFocus) {
-          mat.color.setHex(0xef4444); // Coral Red (incoming)
-          mat.opacity = 1;
-          incomingNeighbors.add(eo.source);
+          connectedNeighbors.add(eo.source === activeFocus ? eo.target : eo.source);
         } else {
           mat.color.setHex(eo.baseColor);
           mat.opacity = 0.08;
@@ -1053,51 +1067,42 @@ function OrbitalNetworkGraph({
         const grp = nodeGroups.get(node.id);
         if (!grp) return;
         const isSelf = activeFocus === node.id;
-        const isOut = outgoingNeighbors.has(node.id);
-        const isIn = incomingNeighbors.has(node.id);
+        const isConnected = connectedNeighbors.has(node.id);
 
         grp.children.forEach((child) => {
           if (child instanceof THREE.Mesh && child.material instanceof THREE.MeshStandardMaterial) {
             if (!activeFocus) {
               const baseHex = node.style === 'core' ? 0xf8fafc : node.style === 'bright' ? 0xffffff : 0x71717a;
-              const baseEmissive = node.style === 'core' ? 0xffffff : node.style === 'bright' ? 0xe2e8f0 : 0x000000;
+              const baseEmissive = node.style === 'core' ? 0x34d399 : node.style === 'bright' ? 0xe2e8f0 : 0x000000;
               child.material.color.setHex(baseHex);
               child.material.emissive.setHex(baseEmissive);
-              child.material.emissiveIntensity = node.style === 'core' ? 0.25 : node.style === 'bright' ? 0.32 : 0;
+              child.material.emissiveIntensity = node.style === 'core' ? 0.32 : node.style === 'bright' ? 0.28 : 0;
             } else if (isSelf) {
-              const selfHex = node.type === 'gene' ? 0xef4444 : 0x22c55e;
-              child.material.color.setHex(selfHex);
-              child.material.emissive.setHex(selfHex);
-              child.material.emissiveIntensity = 0.75;
-            } else if (isOut) {
-              child.material.color.setHex(0x22c55e);
-              child.material.emissive.setHex(0x22c55e);
-              child.material.emissiveIntensity = 0.55;
-            } else if (isIn) {
-              child.material.color.setHex(0xef4444);
-              child.material.emissive.setHex(0xef4444);
-              child.material.emissiveIntensity = 0.55;
+              child.material.color.setHex(0x34d399);
+              child.material.emissive.setHex(0x34d399);
+              child.material.emissiveIntensity = 0.85;
+            } else if (isConnected) {
+              child.material.color.setHex(0xe4e4e7);
+              child.material.emissive.setHex(0x34d399);
+              child.material.emissiveIntensity = 0.35;
             } else {
-              child.material.color.setHex(0x3f3f46);
+              child.material.color.setHex(0x27272a);
               child.material.emissive.setHex(0x000000);
               child.material.emissiveIntensity = 0;
             }
           } else if (child instanceof THREE.Sprite && child.material instanceof THREE.SpriteMaterial) {
             if (!activeFocus) {
-              child.material.color.setHex(0xffffff);
-              child.material.opacity = node.style === 'core' ? 0.85 : 0.45;
+              child.material.color.setHex(node.style === 'core' ? 0x34d399 : 0xffffff);
+              child.material.opacity = node.style === 'core' ? 0.72 : 0.38;
             } else if (isSelf) {
-              child.material.color.setHex(node.type === 'gene' ? 0xef4444 : 0x22c55e);
+              child.material.color.setHex(0x34d399);
               child.material.opacity = 0.95;
-            } else if (isOut) {
-              child.material.color.setHex(0x22c55e);
-              child.material.opacity = 0.75;
-            } else if (isIn) {
-              child.material.color.setHex(0xef4444);
-              child.material.opacity = 0.75;
+            } else if (isConnected) {
+              child.material.color.setHex(0x34d399);
+              child.material.opacity = 0.55;
             } else {
               child.material.color.setHex(0xffffff);
-              child.material.opacity = 0.08;
+              child.material.opacity = 0.05;
             }
           }
         });
@@ -1120,13 +1125,16 @@ function OrbitalNetworkGraph({
         const x = (tempVec.x * 0.5 + 0.5) * w + 10;
         const y = (-tempVec.y * 0.5 + 0.5) * h - 10;
         const dist = camera.position.distanceTo(node.position);
-        const depthFade = Math.max(0.35, Math.min(1, 1.35 - dist / 22));
+        const depthFade = Math.max(0.38, Math.min(1, 1.38 - dist / 22));
         const isActive = activeFocus === node.id;
+        const isNeighbor = connectedNeighbors.has(node.id);
         labelEl.style.transform = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0)`;
         labelEl.style.opacity = activeFocus
           ? isActive
             ? '1'
-            : '0.28'
+            : isNeighbor
+              ? '0.92'
+              : '0.18'
           : `${depthFade}`;
       });
     };
@@ -1147,10 +1155,10 @@ function OrbitalNetworkGraph({
 
   return (
     <div
-      className="relative h-[380px] sm:h-[560px] w-full overflow-hidden rounded-2xl border border-white/[0.10]"
+      className="relative h-[calc(100svh-240px)] min-h-[340px] max-h-[500px] w-full overflow-hidden rounded-xl"
       style={{
         background:
-          'radial-gradient(circle at 50% 48%, #0E1522 0%, #05070B 52%, #000000 100%)',
+          'radial-gradient(circle at 50% 50%, #071310 0%, #040406 58%, #000000 100%)',
       }}
     >
       <div ref={mountRef} className="h-full w-full" />
@@ -1170,10 +1178,10 @@ function OrbitalNetworkGraph({
               style={{ willChange: 'transform, opacity' }}
               className={`absolute left-0 top-0 select-none whitespace-nowrap transition-colors ${
                 isHighlighted
-                  ? 'rounded-md bg-white px-2 py-0.5 text-[11px] font-semibold text-black shadow-lg'
+                  ? 'rounded bg-emerald-400 px-2 py-0.5 font-mono-tech text-[11px] font-bold text-black shadow-lg'
                   : node.style === 'core'
-                  ? 'text-xs font-semibold tracking-tight text-white drop-shadow-[0_1px_6px_rgba(0,0,0,0.9)]'
-                  : 'text-[11px] font-medium text-zinc-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]'
+                    ? 'font-mono-tech text-xs font-bold tracking-tight text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.95)]'
+                    : 'font-mono-tech text-[10px] font-medium text-zinc-200 drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]'
               }`}
             >
               {node.label}
@@ -1183,12 +1191,25 @@ function OrbitalNetworkGraph({
       </div>
 
       {/* Minimal HUD Controls */}
-      <div className="pointer-events-none absolute bottom-3.5 left-4 right-4 flex items-center justify-between text-[11px] font-mono-tech text-zinc-500">
-        <span>Drag to orbit · Scroll to zoom · Click sphere to inspect</span>
+      <div className="pointer-events-none absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+        <div className="flex items-center gap-4">
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            Origin
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-white" />
+            Pathway
+          </span>
+          <span className="flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full border border-zinc-400" />
+            Gene
+          </span>
+        </div>
         <button
           type="button"
           onClick={() => resetTriggerRef.current?.()}
-          className="pointer-events-auto rounded-full border border-white/[0.14] bg-black/75 px-3 py-1 text-zinc-300 transition-colors hover:bg-white hover:text-black"
+          className="pointer-events-auto rounded-md border border-white/[0.14] bg-black/75 px-3 py-1 text-zinc-300 transition-colors hover:border-white/[0.3] hover:text-white cursor-pointer"
         >
           Reset View
         </button>
