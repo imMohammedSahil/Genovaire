@@ -104,6 +104,7 @@ export function OriginConformalView({
         {benchmarkSummary && (
           <BenchmarkCard
             benchmarkSummary={benchmarkSummary}
+            accentHex="#34D399"
             expanded={showRawBenchmark}
             onToggle={() => setShowRawBenchmark((v) => !v)}
           />
