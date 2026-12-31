@@ -320,10 +320,12 @@ function PathwayWorkflowCanvas({
                 borderColor: isFilled
                   ? ACCENT_HEX
                   : isTopGene
-                    ? 'rgba(52,211,153,0.45)'
+                    ? 'rgba(52,211,153,0.85)'
                     : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
+              className={`absolute flex flex-col justify-between rounded-xl p-3.5 text-left transition-all duration-150 cursor-pointer ${
+                isTopGene ? 'border-2' : 'border'
+              }`}
             >
               <div className="flex items-center justify-between gap-2">
                 <span
@@ -466,10 +468,12 @@ function PathwayWorkflowCanvas({
                 borderColor: isFilled
                   ? accent
                   : isPrimary
-                    ? 'rgba(52,211,153,0.55)'
+                    ? 'rgba(52,211,153,0.85)'
                     : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
+              className={`absolute flex flex-col justify-between rounded-xl p-3.5 text-left transition-all duration-150 cursor-pointer ${
+                isPrimary ? 'border-2' : 'border'
+              }`}
             >
               <div className="flex items-start justify-between gap-2">
                 <span
