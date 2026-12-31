@@ -82,6 +82,7 @@ export function OriginConformalView({
   loading,
 }: OriginConformalViewProps) {
   const [showRawBenchmark, setShowRawBenchmark] = useState(false);
+  const [hoveredRadarIdx, setHoveredRadarIdx] = useState<number | null>(null);
 
   if (!predictRes) {
     return (
@@ -527,88 +528,116 @@ export function OriginConformalView({
 
       {/* 05 · Multi-Axis Origin Radar */}
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
-                05
-              </span>
-              <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                Candidate Profile Radar
-              </h2>
-            </div>
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+              05
+            </span>
+            <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
+              Candidate Profile Radar
+            </h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:items-center md:gap-12">
-            {/* Left: Smooth Organic Polar Spline Radar */}
+          <div className="flex flex-wrap items-center gap-5 font-mono-tech text-xs text-zinc-300">
+            <span className="flex items-center gap-2">
+              <span
+                className="h-2.5 w-2.5 rounded-full"
+                style={{ backgroundColor: confStyle.hex }}
+              />
+              {topCode}
+            </span>
+            <span className="flex items-center gap-2 text-zinc-400">
+              <span className="h-0 w-3.5 border-t-2 border-dashed border-zinc-400" />
+              {secondCode}
+            </span>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+          {/* Left: Smooth Organic Polar Spline Radar */}
+          <div className="lg:col-span-5">
             <SmoothPolarRadar
               data={radarData}
               primaryCode={topCode}
               secondaryCode={secondCode}
               accentHex={confStyle.hex}
+              hoveredIdx={hoveredRadarIdx}
+              onHoverChange={setHoveredRadarIdx}
             />
+          </div>
 
-            {/* Right: Head-to-Head Axis Breakdown */}
-            <div className="mx-auto w-full max-w-xl space-y-5">
-              <div className="flex items-baseline justify-between border-b border-white/[0.08] pb-3">
-                <div>
-                  <div className="text-xs text-zinc-400">Signal Lead</div>
-                  <div className="mt-0.5 text-xl font-bold tracking-tight text-white">
-                    {topCode} vs {secondCode}
-                  </div>
+          {/* Right: Head-to-Head Axis Breakdown */}
+          <div className="lg:col-span-7 lg:border-l lg:border-white/[0.08] lg:pl-12">
+            <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                  Signal Lead
                 </div>
-                <span
-                  className="font-mono-tech text-sm font-semibold"
-                  style={{ color: confStyle.hex }}
-                >
-                  +{((topProb - secondProb) * 100).toFixed(1)}% margin
-                </span>
+                <div className="mt-1.5 flex items-baseline gap-2.5">
+                  <span className="text-2xl font-semibold tracking-tight text-white">
+                    {topCode} <span className="font-normal text-zinc-500">vs</span> {secondCode}
+                  </span>
+                </div>
               </div>
+              <span
+                className="font-mono-tech text-sm font-semibold tabular-nums"
+                style={{ color: confStyle.hex }}
+              >
+                +{((topProb - secondProb) * 100).toFixed(1)}% margin
+              </span>
+            </div>
 
-              <div className="space-y-4">
-                {radarData.map((row) => {
-                  const diff = row.primary - row.secondary;
-                  return (
-                    <div key={row.axis} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-zinc-200">{row.axis}</span>
-                        <div className="flex items-center gap-3 font-mono-tech">
-                          <span style={{ color: confStyle.hex }} className="font-semibold">
-                            {row.primary}%
-                          </span>
-                          <span className="text-zinc-500">vs {row.secondary}%</span>
-                          <span
-                            className={`w-11 text-right text-[11px] ${
-                              diff > 0 ? 'text-emerald-400' : diff < 0 ? 'text-red-400' : 'text-zinc-500'
-                            }`}
-                          >
-                            {diff > 0 ? `+${diff}` : diff}
-                          </span>
-                        </div>
-                      </div>
-                      <div className="space-y-1">
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.06]">
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                              width: `${Math.max(4, row.primary)}%`,
-                              backgroundColor: confStyle.hex,
-                            }}
-                          />
-                        </div>
-                        <div className="h-1 w-full overflow-hidden rounded-full bg-white/[0.04]">
-                          <div
-                            className="h-full rounded-full bg-zinc-400/70 transition-all duration-500"
-                            style={{ width: `${Math.max(4, row.secondary)}%` }}
-                          />
-                        </div>
+            <div className="divide-y divide-white/[0.07] border-t border-b border-white/[0.07]">
+              {radarData.map((row, idx) => {
+                const diff = row.primary - row.secondary;
+                const isDimmed = hoveredRadarIdx !== null && hoveredRadarIdx !== idx;
+                return (
+                  <div
+                    key={row.axis}
+                    onMouseEnter={() => setHoveredRadarIdx(idx)}
+                    onMouseLeave={() => setHoveredRadarIdx(null)}
+                    className="-mx-2 space-y-2 rounded-lg px-2 py-3.5 transition-all duration-150 cursor-pointer hover:bg-white/[0.03]"
+                    style={{ opacity: isDimmed ? 0.35 : 1 }}
+                  >
+                    <div className="flex items-center justify-between gap-4 text-[13px]">
+                      <span className="font-medium text-zinc-100">{row.axis}</span>
+                      <div className="flex shrink-0 items-center gap-3 font-mono-tech text-xs tabular-nums">
+                        <span style={{ color: confStyle.hex }} className="font-semibold">
+                          {row.primary}%
+                        </span>
+                        <span className="text-zinc-500">vs {row.secondary}%</span>
+                        <span
+                          className="w-10 text-right font-medium"
+                          style={{ color: diff > 0 ? confStyle.hex : '#A1A1AA' }}
+                        >
+                          {diff > 0 ? `+${diff}` : diff}
+                        </span>
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                    <div className="space-y-1.5">
+                      <div className="h-[4px] w-full overflow-hidden rounded-full bg-white/[0.07]">
+                        <div
+                          className="h-full rounded-full transition-all duration-500"
+                          style={{
+                            width: `${Math.max(3, row.primary)}%`,
+                            backgroundColor: confStyle.hex,
+                          }}
+                        />
+                      </div>
+                      <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/[0.05]">
+                        <div
+                          className="h-full rounded-full bg-zinc-400/60 transition-all duration-500"
+                          style={{ width: `${Math.max(3, row.secondary)}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
       {/* 06 · Key Mutated Genes */}
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
@@ -1932,18 +1961,20 @@ function SmoothPolarRadar({
   primaryCode,
   secondaryCode,
   accentHex,
+  hoveredIdx,
+  onHoverChange,
 }: {
   data: RadarAxisDatum[];
   primaryCode: string;
   secondaryCode: string;
   accentHex: string;
+  hoveredIdx: number | null;
+  onHoverChange: (idx: number | null) => void;
 }) {
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-
-  const size = 340;
+  const size = 380;
   const cx = size / 2;
   const cy = size / 2;
-  const maxR = 112;
+  const maxR = 128;
   const rings = [25, 50, 75, 100];
   const n = data.length || 1;
 
@@ -1960,26 +1991,31 @@ function SmoothPolarRadar({
     angleFor(idx),
     radiusFor(d.primary),
   ]);
+  const secondaryPoints: [number, number][] = data.map((d, idx) => [
+    angleFor(idx),
+    radiusFor(d.secondary),
+  ]);
 
   const primaryPath = splineGenerator(primaryPoints) ?? '';
+  const secondaryPath = splineGenerator(secondaryPoints) ?? '';
 
-  // Diagonal angle for concentric scale labels (between axis 1 and 2, bottom-right)
+  // Diagonal angle for concentric scale labels
   const scaleAngle = (3 / 4) * Math.PI;
   const hoveredDatum = hoveredIdx !== null ? data[hoveredIdx] : null;
 
   return (
-    <div className="relative flex h-[340px] w-full items-center justify-center">
+    <div className="relative flex h-[360px] w-full items-center justify-center sm:h-[380px]">
       <svg
         viewBox={`0 0 ${size} ${size}`}
-        className="h-full w-full max-w-[360px] overflow-visible"
+        className="h-full w-full max-w-[390px] overflow-visible"
       >
         <defs>
           <linearGradient id="smoothRadarFill" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor={accentHex} stopOpacity={0.14} />
-            <stop offset="100%" stopColor={accentHex} stopOpacity={0.42} />
+            <stop offset="100%" stopColor={accentHex} stopOpacity={0.38} />
           </linearGradient>
           <linearGradient id="smoothRadarStroke" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={accentHex} stopOpacity={0.45} />
+            <stop offset="0%" stopColor={accentHex} stopOpacity={0.55} />
             <stop offset="100%" stopColor={accentHex} stopOpacity={1} />
           </linearGradient>
         </defs>
@@ -1990,7 +2026,7 @@ function SmoothPolarRadar({
             cx={0}
             cy={0}
             r={maxR}
-            fill="rgba(255,255,255,0.025)"
+            fill="rgba(255,255,255,0.02)"
             stroke="rgba(255,255,255,0.12)"
             strokeWidth={1}
           />
@@ -2005,6 +2041,7 @@ function SmoothPolarRadar({
               fill="none"
               stroke="rgba(255,255,255,0.08)"
               strokeWidth={1}
+              strokeDasharray="3 4"
             />
           ))}
 
@@ -2018,8 +2055,8 @@ function SmoothPolarRadar({
                 key={`scale-${tick}`}
                 x={lx + 4}
                 y={ly + 3}
-                fill="#52525B"
-                fontSize={9}
+                fill="#71717A"
+                fontSize={9.5}
                 fontFamily="JetBrains Mono, monospace"
               >
                 {tick}
@@ -2032,8 +2069,8 @@ function SmoothPolarRadar({
             const theta = angleFor(idx);
             const sx = Math.sin(theta) * maxR;
             const sy = -Math.cos(theta) * maxR;
-            const lx = Math.sin(theta) * (maxR + 22);
-            const ly = -Math.cos(theta) * (maxR + 22);
+            const lx = Math.sin(theta) * (maxR + 24);
+            const ly = -Math.cos(theta) * (maxR + 24);
             const isHovered = hoveredIdx === idx;
 
             const anchor =
@@ -2047,8 +2084,8 @@ function SmoothPolarRadar({
               <g
                 key={d.axis}
                 className="cursor-pointer"
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onMouseLeave={() => setHoveredIdx(null)}
+                onMouseEnter={() => onHoverChange(idx)}
+                onMouseLeave={() => onHoverChange(null)}
               >
                 <line
                   x1={0}
@@ -2056,23 +2093,24 @@ function SmoothPolarRadar({
                   x2={sx}
                   y2={sy}
                   stroke={
-                    isHovered ? 'rgba(255,255,255,0.28)' : 'rgba(255,255,255,0.10)'
+                    isHovered ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.10)'
                   }
                   strokeWidth={isHovered ? 1.5 : 1}
                 />
+                {/* Generous invisible hit circle for easy hovering */}
+                <circle cx={sx} cy={sy} r={14} fill="transparent" />
                 {/* Outer spoke tip dot */}
                 <circle
                   cx={sx}
                   cy={sy}
                   r={isHovered ? 4.5 : 3.2}
-                  fill={accentHex}
-                  opacity={isHovered ? 1 : 0.85}
+                  fill={isHovered ? accentHex : 'rgba(255,255,255,0.3)'}
                 />
                 <text
                   x={lx}
                   y={ly + 3}
                   textAnchor={anchor}
-                  fill={isHovered ? '#FFFFFF' : '#A1A1AA'}
+                  fill={isHovered ? '#FFFFFF' : '#D4D4D8'}
                   fontSize={11}
                   fontWeight={isHovered ? 600 : 500}
                   fontFamily="JetBrains Mono, monospace"
@@ -2083,6 +2121,16 @@ function SmoothPolarRadar({
             );
           })}
 
+          {/* #2 Secondary dashed contour */}
+          <path
+            d={secondaryPath}
+            fill="rgba(255,255,255,0.03)"
+            stroke="rgba(161,161,170,0.65)"
+            strokeWidth={1.5}
+            strokeDasharray="4 4"
+            className="pointer-events-none"
+          />
+
           {/* #1 Primary smooth organic curve */}
           <path
             d={primaryPath}
@@ -2092,22 +2140,25 @@ function SmoothPolarRadar({
             className="pointer-events-none"
           />
 
-          {/* Hovered axis value markers on the curves */}
+          {/* Hovered axis value markers on both curves */}
           {hoveredIdx !== null && (
             <>
               <circle
-                cx={
-                  Math.sin(angleFor(hoveredIdx)) *
-                  radiusFor(data[hoveredIdx].primary)
-                }
-                cy={
-                  -Math.cos(angleFor(hoveredIdx)) *
-                  radiusFor(data[hoveredIdx].primary)
-                }
-                r={4.5}
+                cx={Math.sin(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].secondary)}
+                cy={-Math.cos(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].secondary)}
+                r={3.5}
                 fill="#000000"
-                stroke={accentHex}
-                strokeWidth={2.25}
+                stroke="#A1A1AA"
+                strokeWidth={2}
+                className="pointer-events-none"
+              />
+              <circle
+                cx={Math.sin(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].primary)}
+                cy={-Math.cos(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].primary)}
+                r={5}
+                fill={accentHex}
+                stroke="#000000"
+                strokeWidth={1.75}
                 className="pointer-events-none"
               />
             </>
@@ -2116,9 +2167,9 @@ function SmoothPolarRadar({
       </svg>
 
       {hoveredDatum && (
-        <div className="pointer-events-none absolute top-2 right-2 rounded-xl border border-white/[0.14] bg-[#0B0B0E]/95 px-3 py-2 text-xs shadow-xl">
+        <div className="pointer-events-none absolute top-0 right-0 rounded-xl border border-white/[0.14] bg-[#0B0B0E]/95 px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur">
           <div className="font-semibold text-white">{hoveredDatum.axis}</div>
-          <div className="mt-1 font-mono-tech text-[11px]" style={{ color: accentHex }}>
+          <div className="mt-1 font-mono-tech text-[11px] font-medium" style={{ color: accentHex }}>
             {primaryCode}: {hoveredDatum.primary}%
           </div>
           <div className="font-mono-tech text-[11px] text-zinc-400">
