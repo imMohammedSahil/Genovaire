@@ -7,6 +7,7 @@ import {
   BarChart,
   CartesianGrid,
   Cell,
+  LabelList,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -641,106 +642,136 @@ export function OriginConformalView({
 
       {/* 06 · Key Mutated Genes */}
       <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
-          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
-                06
-              </span>
-              <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
-                Gene Saliency Telemetry
-              </h2>
-            </div>
+        <div className="mb-8 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
+              06
+            </span>
+            <h2 className="mt-1.5 text-2xl sm:text-[26px] font-semibold tracking-tight text-white">
+              Gene Saliency Telemetry
+            </h2>
           </div>
 
-          {explainRes && geneChartData.length > 0 ? (
-            <div>
-              {/* Top KPI Strip */}
-              <div className="mb-8 flex flex-wrap items-center gap-8 sm:gap-12">
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-zinc-500">Top Driver</span>
-                  <span className="font-mono-tech text-xl font-semibold tracking-tight text-white">
+          {explainRes && geneChartData.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-4 lg:divide-x lg:divide-white/[0.08]">
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                  Top Driver
+                </div>
+                <div className="mt-1 flex items-baseline gap-2.5">
+                  <span className="font-mono-tech text-3xl font-bold leading-none tracking-tight text-white">
                     {topGene?.gene}
                   </span>
-                  <span className="inline-flex items-center rounded-full bg-[#3B82F6]/15 px-2.5 py-0.5 font-mono-tech text-[11px] font-medium text-[#60A5FA]">
-                    ↗ {topGene?.impact ?? 0}%
-                  </span>
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="text-sm text-zinc-500">Mean Impact</span>
-                  <span className="font-mono-tech text-xl font-semibold tracking-tight text-white">
-                    {avgGeneImpact}%
-                  </span>
-                  <span className="inline-flex items-center rounded-full bg-white/[0.07] px-2.5 py-0.5 font-mono-tech text-[11px] font-medium text-zinc-300">
-                    {geneChartData.length} genes
-                  </span>
-                </div>
-              </div>
-
-              <div className="h-[240px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={geneChartData}
-                    margin={{ top: 10, right: 8, left: -16, bottom: 4 }}
-                    barCategoryGap="22%"
+                  <span
+                    className="font-mono-tech text-sm font-semibold tabular-nums"
+                    style={{ color: confStyle.hex }}
                   >
-                    <XAxis
-                      dataKey="gene"
-                      tick={{ fill: '#71717A', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                      axisLine={false}
-                      tickLine={false}
-                      dy={8}
-                    />
-                    <YAxis
-                      domain={[0, 100]}
-                      ticks={[25, 50, 100]}
-                      tick={{ fill: '#52525B', fontSize: 10, fontFamily: 'JetBrains Mono, monospace' }}
-                      axisLine={false}
-                      tickLine={false}
-                      unit="%"
-                    />
-                    <Tooltip
-                      cursor={false}
-                      content={({ active, payload }) => {
-                        if (!active || !payload?.length) return null;
-                        const row = payload[0].payload as {
-                          gene: string;
-                          impact: number;
-                          rawScore: number;
-                          isTop: boolean;
-                        };
-                        return (
-                          <div className="rounded-xl border border-white/[0.15] bg-[#111114] px-3 py-2 text-xs shadow-xl">
-                            <div className="flex items-center gap-2">
-                              <span
-                                className="h-2 w-2 rounded-full"
-                                style={{ backgroundColor: row.isTop ? '#3B82F6' : '#52525B' }}
-                              />
-                              <span className="font-mono-tech font-semibold text-white">{row.gene}</span>
-                            </div>
-                            <div className="mt-1 font-mono-tech text-[11px] text-zinc-400">
-                              {row.impact}% impact · weight {row.rawScore.toFixed(4)}
-                            </div>
-                          </div>
-                        );
-                      }}
-                    />
-                    <Bar dataKey="impact" radius={[999, 999, 999, 999]} maxBarSize={32}>
-                      {geneChartData.map((entry) => (
-                        <Cell
-                          key={entry.gene}
-                          fill={entry.isTop ? '#3B82F6' : '#27272A'}
-                        />
-                      ))}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                    {topGene?.impact ?? 0}%
+                  </span>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="py-12 text-center text-xs text-zinc-500">
-              Gene saliency data is not available for this sample.
+              <div className="lg:pl-8">
+                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                  Mean Impact
+                </div>
+                <div className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-white">
+                  {avgGeneImpact}%
+                </div>
+              </div>
+              <div className="lg:pl-8">
+                <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
+                  Genes Shown
+                </div>
+                <div className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-white">
+                  {geneChartData.length}
+                </div>
+              </div>
             </div>
           )}
+        </div>
+
+        {explainRes && geneChartData.length > 0 ? (
+          <div className="h-[300px] w-full sm:h-[320px]">
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart
+                data={geneChartData}
+                margin={{ top: 28, right: 16, left: 0, bottom: 8 }}
+                barCategoryGap="24%"
+              >
+                <CartesianGrid
+                  stroke="rgba(255,255,255,0.08)"
+                  strokeDasharray="3 4"
+                  vertical={false}
+                  horizontal={true}
+                />
+                <XAxis
+                  dataKey="gene"
+                  tick={{ fill: '#D4D4D8', fontSize: 11.5, fontFamily: 'JetBrains Mono, monospace' }}
+                  axisLine={{ stroke: 'rgba(255,255,255,0.14)' }}
+                  tickLine={false}
+                  dy={8}
+                />
+                <YAxis
+                  domain={[0, 100]}
+                  ticks={[0, 25, 50, 75, 100]}
+                  width={44}
+                  tick={{ fill: '#A1A1AA', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
+                  axisLine={false}
+                  tickLine={false}
+                  unit="%"
+                />
+                <Tooltip
+                  cursor={{ fill: 'rgba(255,255,255,0.04)' }}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const row = payload[0].payload as {
+                      gene: string;
+                      impact: number;
+                      rawScore: number;
+                      isTop: boolean;
+                    };
+                    return (
+                      <div className="rounded-xl border border-white/[0.14] bg-[#0B0B0E]/95 px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur">
+                        <div className="flex items-center gap-2">
+                          <span
+                            className="h-2.5 w-2.5 rounded-full"
+                            style={{ backgroundColor: row.isTop ? confStyle.hex : 'rgba(255,255,255,0.4)' }}
+                          />
+                          <span className="font-mono-tech font-semibold text-white">{row.gene}</span>
+                        </div>
+                        <div className="mt-1 font-mono-tech text-[11px] text-zinc-300">
+                          <span className="font-semibold text-white">{row.impact}%</span> impact · weight{' '}
+                          {row.rawScore.toFixed(4)}
+                        </div>
+                      </div>
+                    );
+                  }}
+                />
+                <Bar dataKey="impact" radius={[8, 8, 2, 2]} maxBarSize={44}>
+                  {geneChartData.map((entry) => (
+                    <Cell
+                      key={entry.gene}
+                      fill={entry.isTop ? confStyle.hex : 'rgba(255,255,255,0.22)'}
+                    />
+                  ))}
+                  <LabelList
+                    dataKey="impact"
+                    position="top"
+                    formatter={(val: unknown) => `${val}%`}
+                    fill="#D4D4D8"
+                    fontSize={11}
+                    fontFamily="JetBrains Mono, monospace"
+                    offset={8}
+                  />
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
+        ) : (
+          <div className="py-12 text-center text-xs text-zinc-500">
+            Gene saliency data is not available for this sample.
+          </div>
+        )}
       </section>
 
       {/* 07 · Affected Cell Pathways Flow */}
