@@ -588,12 +588,32 @@ function OrbitalNetworkGraph({
   selectedId: string | null;
   onSelect: (node: SelectedNodeInfo | null) => void;
 }) {
+  const graphWrapRef = useRef<HTMLDivElement | null>(null);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const labelsRef = useRef<Map<string, HTMLDivElement>>(new Map());
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const resetTriggerRef = useRef<(() => void) | null>(null);
   const selectedIdRef = useRef<string | null>(selectedId);
   selectedIdRef.current = selectedId;
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(document.fullscreenElement === graphWrapRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    const el = graphWrapRef.current;
+    if (!el) return;
+    if (document.fullscreenElement === el) {
+      void document.exitFullscreen();
+    } else if (el.requestFullscreen) {
+      void el.requestFullscreen();
+    }
+  };
 
   const graphData = useMemo(() => {
     const rawNodes = explain.cytoscape_nodes ?? [];
@@ -1024,6 +1044,8 @@ function OrbitalNetworkGraph({
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
+    const ro = new ResizeObserver(onResize);
+    ro.observe(container);
     window.addEventListener('resize', onResize);
 
     let animId = 0;
@@ -1146,6 +1168,7 @@ function OrbitalNetworkGraph({
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerup', onPointerUp);
       dom.removeEventListener('wheel', onWheel);
+      ro.disconnect();
       window.removeEventListener('resize', onResize);
       glowTexture.dispose();
       renderer.dispose();
@@ -1155,13 +1178,30 @@ function OrbitalNetworkGraph({
 
   return (
     <div
-      className="relative h-[calc(100svh-240px)] min-h-[340px] max-h-[500px] w-full overflow-hidden rounded-xl"
+      ref={graphWrapRef}
+      className={`relative w-full overflow-hidden ${
+        isFullscreen
+          ? 'h-screen w-screen rounded-none'
+          : 'h-[calc(100svh-240px)] min-h-[340px] max-h-[500px] rounded-xl'
+      }`}
       style={{
         background:
           'radial-gradient(circle at 50% 50%, #071310 0%, #040406 58%, #000000 100%)',
       }}
     >
       <div ref={mountRef} className="h-full w-full" />
+
+      {/* Audience title overlay in Fullscreen */}
+      {isFullscreen && (
+        <div className="pointer-events-none absolute top-6 left-8 flex items-center gap-3">
+          <span className="rounded-md border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 font-mono-tech text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">
+            Signal Flow Graph
+          </span>
+          <span className="text-lg font-semibold tracking-tight text-white">
+            {explain.predicted_origin}
+          </span>
+        </div>
+      )}
 
       {/* Projected 3D-to-2D Floating Node Labels */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
@@ -1178,10 +1218,16 @@ function OrbitalNetworkGraph({
               style={{ willChange: 'transform, opacity' }}
               className={`absolute left-0 top-0 select-none whitespace-nowrap transition-colors ${
                 isHighlighted
-                  ? 'rounded bg-emerald-400 px-2 py-0.5 font-mono-tech text-[11px] font-bold text-black shadow-lg'
+                  ? isFullscreen
+                    ? 'rounded bg-emerald-400 px-2.5 py-1 font-mono-tech text-sm font-bold text-black shadow-lg'
+                    : 'rounded bg-emerald-400 px-2 py-0.5 font-mono-tech text-xs font-bold text-black shadow-lg'
                   : node.style === 'core'
-                    ? 'font-mono-tech text-xs font-bold tracking-tight text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.95)]'
-                    : 'font-mono-tech text-[10px] font-medium text-zinc-200 drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]'
+                    ? isFullscreen
+                      ? 'font-mono-tech text-lg font-bold tracking-tight text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.98)]'
+                      : 'font-mono-tech text-sm font-bold tracking-tight text-white drop-shadow-[0_1px_8px_rgba(0,0,0,0.95)]'
+                    : isFullscreen
+                      ? 'font-mono-tech text-sm font-semibold text-zinc-100 drop-shadow-[0_2px_8px_rgba(0,0,0,0.98)]'
+                      : 'font-mono-tech text-xs font-medium text-zinc-100 drop-shadow-[0_1px_6px_rgba(0,0,0,0.95)]'
               }`}
             >
               {node.label}
@@ -1191,28 +1237,41 @@ function OrbitalNetworkGraph({
       </div>
 
       {/* Minimal HUD Controls */}
-      <div className="pointer-events-none absolute bottom-3.5 left-4 right-4 flex flex-wrap items-center justify-between gap-2 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
-        <div className="flex items-center gap-4">
+      <div
+        className={`pointer-events-none absolute left-4 right-4 flex flex-wrap items-center justify-between gap-3 font-mono-tech uppercase tracking-[0.12em] text-zinc-300 ${
+          isFullscreen ? 'bottom-6 left-8 right-8 text-xs' : 'bottom-3.5 text-[10px]'
+        }`}
+      >
+        <div className="flex items-center gap-5">
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full bg-emerald-400`} />
             Origin
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full bg-white" />
+            <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full bg-white`} />
             Pathway
           </span>
           <span className="flex items-center gap-1.5">
-            <span className="h-2 w-2 rounded-full border border-zinc-400" />
+            <span className={`${isFullscreen ? 'h-2.5 w-2.5' : 'h-2 w-2'} rounded-full border border-zinc-300`} />
             Gene
           </span>
         </div>
-        <button
-          type="button"
-          onClick={() => resetTriggerRef.current?.()}
-          className="pointer-events-auto rounded-md border border-white/[0.14] bg-black/75 px-3 py-1 text-zinc-300 transition-colors hover:border-white/[0.3] hover:text-white cursor-pointer"
-        >
-          Reset View
-        </button>
+        <div className="pointer-events-auto flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => resetTriggerRef.current?.()}
+            className="rounded-md border border-white/[0.16] bg-black/75 px-3 py-1.5 text-zinc-200 transition-colors hover:border-white/[0.35] hover:text-white cursor-pointer"
+          >
+            Reset View
+          </button>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="rounded-md border border-emerald-400/40 bg-emerald-400/10 px-3 py-1.5 font-semibold text-emerald-300 transition-colors hover:bg-emerald-400 hover:text-black cursor-pointer"
+          >
+            {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          </button>
+        </div>
       </div>
     </div>
   );
