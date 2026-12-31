@@ -200,11 +200,26 @@ function PathwayWorkflowCanvas({
           transform: `scale(${canvasScale})`,
         }}
       >
-        {/* Clean column headers */}
-        <div className="pointer-events-none absolute top-4 left-8 right-8 grid grid-cols-3 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
-          <span>Mutated Genes</span>
-          <span className="text-center">Cell Pathways</span>
-          <span className="text-right">Cancer Origins</span>
+        {/* Column headers aligned to card columns */}
+        <div className="pointer-events-none font-mono-tech text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
+          <span
+            className="absolute top-4"
+            style={{ left: `${colX.gene}px`, width: `${cardW}px` }}
+          >
+            Mutated Genes
+          </span>
+          <span
+            className="absolute top-4"
+            style={{ left: `${colX.pathway}px`, width: `${cardW}px` }}
+          >
+            Cell Pathways
+          </span>
+          <span
+            className="absolute top-4"
+            style={{ left: `${colX.origin}px`, width: `${cardW}px` }}
+          >
+            Cancer Origins
+          </span>
         </div>
 
         {/* SVG Bezier Wires */}
