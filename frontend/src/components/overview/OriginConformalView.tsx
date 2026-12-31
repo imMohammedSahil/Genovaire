@@ -351,7 +351,10 @@ export function OriginConformalView({
               <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
                 Top Match
               </div>
-              <div className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums text-emerald-400">
+              <div
+                className="mt-1 font-mono-tech text-3xl font-bold leading-none tracking-tight tabular-nums"
+                style={{ color: confStyle.hex }}
+              >
                 {(topProb * 100).toFixed(1)}%
               </div>
             </div>
@@ -379,44 +382,9 @@ export function OriginConformalView({
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={curveData} margin={{ top: 32, right: 28, left: 4, bottom: 8 }}>
               <defs>
-                <linearGradient id="probStroke" x1="0" y1="0" x2="1" y2="0">
-                  {predictRes.abstain || topProb < 0.4 ? (
-                    <>
-                      <stop offset="0%" stopColor="#EF4444" />
-                      <stop offset="100%" stopColor="#DC2626" />
-                    </>
-                  ) : topProb >= 0.75 ? (
-                    <>
-                      <stop offset="0%" stopColor="#34D399" />
-                      <stop offset="45%" stopColor="#F59E0B" />
-                      <stop offset="100%" stopColor="#EF4444" />
-                    </>
-                  ) : (
-                    <>
-                      <stop offset="0%" stopColor="#F59E0B" />
-                      <stop offset="100%" stopColor="#EF4444" />
-                    </>
-                  )}
-                </linearGradient>
                 <linearGradient id="probFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop
-                    offset="0%"
-                    stopColor={
-                      predictRes.abstain || topProb < 0.4
-                        ? '#EF4444'
-                        : topProb >= 0.75
-                        ? '#34D399'
-                        : '#F59E0B'
-                    }
-                    stopOpacity={0.28}
-                  />
-                  <stop
-                    offset="100%"
-                    stopColor={
-                      predictRes.abstain || topProb < 0.4 ? '#EF4444' : '#34D399'
-                    }
-                    stopOpacity={0.0}
-                  />
+                  <stop offset="0%" stopColor={confStyle.hex} stopOpacity={0.28} />
+                  <stop offset="100%" stopColor={confStyle.hex} stopOpacity={0.0} />
                 </linearGradient>
               </defs>
               <CartesianGrid
@@ -460,7 +428,7 @@ export function OriginConformalView({
                         <span className="text-zinc-600">·</span>
                         <span className="font-semibold text-white">{row.pct.toFixed(1)}%</span>
                         <span className="text-zinc-600">·</span>
-                        <span className={row.inSet ? 'text-emerald-400' : 'text-red-400'}>
+                        <span className={row.inSet ? 'text-zinc-100' : 'text-zinc-500'}>
                           {row.inSet ? 'In Safe Shortlist' : 'Excluded'}
                         </span>
                       </div>
@@ -487,27 +455,14 @@ export function OriginConformalView({
               <Area
                 type="monotone"
                 dataKey="pct"
-                stroke="url(#probStroke)"
+                stroke={confStyle.hex}
                 strokeWidth={2.5}
                 fill="url(#probFill)"
                 dot={(props: { cx?: number; cy?: number; index?: number; payload?: { pct?: number; inSet?: boolean } }) => {
                   const { cx, cy, index, payload } = props;
                   if (cx == null || cy == null) return <g key={`empty-${index}`} />;
                   const pctVal = payload?.pct ?? 0;
-                  const dotColor =
-                    predictRes.abstain || (!payload?.inSet && pctVal < 15)
-                      ? '#EF4444'
-                      : pctVal >= 50
-                      ? '#34D399'
-                      : payload?.inSet
-                      ? '#F59E0B'
-                      : '#EF4444';
-                  const haloColor =
-                    predictRes.abstain || topProb < 0.4
-                      ? 'rgba(239,68,68,0.22)'
-                      : topProb >= 0.75
-                      ? 'rgba(52,211,153,0.22)'
-                      : 'rgba(245,158,11,0.22)';
+                  const inSet = Boolean(payload?.inSet);
 
                   if (index === 0) {
                     return (
@@ -523,8 +478,8 @@ export function OriginConformalView({
                         >
                           {pctVal.toFixed(1)}%
                         </text>
-                        <circle cx={cx} cy={cy} r={12} fill={haloColor} />
-                        <circle cx={cx} cy={cy} r={5.5} fill={dotColor} stroke="#000000" strokeWidth={1.5} />
+                        <circle cx={cx} cy={cy} r={12} fill={confStyle.hex} fillOpacity={0.2} />
+                        <circle cx={cx} cy={cy} r={5.5} fill={confStyle.hex} stroke="#000000" strokeWidth={1.5} />
                       </g>
                     );
                   }
@@ -534,7 +489,7 @@ export function OriginConformalView({
                         x={cx}
                         y={cy - 14}
                         textAnchor="middle"
-                        fill={payload?.inSet ? '#E4E4E7' : '#A1A1AA'}
+                        fill={inSet ? '#E4E4E7' : '#71717A'}
                         fontSize={10.5}
                         fontWeight={500}
                         fontFamily="JetBrains Mono, monospace"
@@ -546,7 +501,7 @@ export function OriginConformalView({
                         cy={cy}
                         r={4.5}
                         fill="#000000"
-                        stroke={dotColor}
+                        stroke={inSet ? confStyle.hex : '#52525B'}
                         strokeWidth={2.5}
                       />
                     </g>
@@ -560,11 +515,11 @@ export function OriginConformalView({
 
         <div className="mt-4 flex flex-wrap items-center justify-end gap-5 font-mono-tech text-[11px] text-zinc-400">
           <span className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-emerald-400" />
+            <span className="h-2 w-2 rounded-full" style={{ backgroundColor: confStyle.hex }} />
             In Safe Shortlist
           </span>
           <span className="flex items-center gap-2">
-            <span className="h-2 w-2 rounded-full bg-red-400" />
+            <span className="h-2 w-2 rounded-full border border-zinc-500 bg-black" />
             Excluded
           </span>
         </div>
