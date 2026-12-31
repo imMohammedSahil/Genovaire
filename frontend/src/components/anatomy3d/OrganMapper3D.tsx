@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { Eye, EyeOff, RotateCcw, Pause, Play, Crosshair } from 'lucide-react';
+import { Eye, EyeOff, RotateCcw, Pause, Play, Crosshair, Maximize2, Minimize2 } from 'lucide-react';
 
 interface Props {
   predictedOrigin: string | null;
@@ -203,6 +203,7 @@ const SYSTEM_FILES: { key: SystemKey; label: string; url: string }[] = [
 
 export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const viewerWrapRef = useRef<HTMLDivElement | null>(null);
 
   const [visibleSystems, setVisibleSystems] = useState<Record<SystemKey, boolean>>({
     skeletal: true,
@@ -212,8 +213,27 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     lymphatic: false,
   });
   const [autoRotate, setAutoRotate] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [loadedCount, setLoadedCount] = useState(0);
   const [hoveredPart, setHoveredPart] = useState<string | null>(null);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(document.fullscreenElement === viewerWrapRef.current);
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const toggleFullscreen = () => {
+    const el = viewerWrapRef.current;
+    if (!el) return;
+    if (document.fullscreenElement === el) {
+      document.exitFullscreen?.().catch(() => {});
+    } else {
+      el.requestFullscreen?.().catch(() => {});
+    }
+  };
 
   const systemGroupsRef = useRef<Partial<Record<SystemKey, THREE.Group>>>({});
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -247,7 +267,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     const height = container.clientHeight || 600;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x000000);
+    scene.background = new THREE.Color(0x040406);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 50);
     camera.position.set(0.45, 0.18, 1.85);
@@ -399,18 +419,18 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         activeCurve = curve;
 
         const tube = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 44, 0.006, 8, false),
+          new THREE.TubeGeometry(curve, 44, 0.0055, 8, false),
           new THREE.MeshBasicMaterial({
-            color: 0x38bdf8,
+            color: 0xffffff,
             transparent: true,
-            opacity: 0.78,
+            opacity: 0.72,
           })
         );
         overlayGroup.add(tube);
 
         travelerMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.015, 16, 16),
-          new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+          new THREE.SphereGeometry(0.014, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0x34d399 })
         );
         overlayGroup.add(travelerMesh);
       }
@@ -532,11 +552,14 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
     };
+    const ro = new ResizeObserver(handleResize);
+    ro.observe(container);
     window.addEventListener('resize', handleResize);
 
     return () => {
       disposed = true;
       cancelAnimationFrame(animId);
+      ro.disconnect();
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('dblclick', onDoubleClick);
@@ -558,45 +581,85 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
   };
 
   return (
-    <div className="space-y-0">
-      <section className="px-3 py-10 sm:px-6 sm:py-12 space-y-8">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-2">
+      <section className="px-4 py-6 sm:px-8 sm:py-8 space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <div className="text-[11px] font-mono uppercase tracking-[0.2em] text-zinc-500">
-              01 · 3D Anatomy
-            </div>
-            <h2 className="mt-1.5 text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
+              01
+            </span>
+            <h2 className="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
               3D Organ Mapper
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-zinc-400">
-              Real Z-Anatomy 3D human organs showing where the cancer likely started, where the biopsy was taken, and the path between them.
+            <p className="mt-1 max-w-2xl text-sm text-zinc-400">
+              Real Z-Anatomy 3D human organs mapping the likely tumor origin, biopsy site, and metastatic path.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 text-xs text-zinc-400">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/[0.04] px-3 py-1.5 font-mono">
-              {loadedCount < SYSTEM_FILES.length
-                ? `Loading 3D organs (${loadedCount}/${SYSTEM_FILES.length})...`
-                : 'Drag to orbit · Scroll to zoom'}
-            </span>
+          <div className="flex flex-wrap items-center divide-x divide-white/[0.12]">
+            <div className="pr-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Origin
+              </div>
+              <div className="mt-1 text-sm font-semibold text-emerald-400">
+                {originSpec ? originSpec.label.split(' ')[0] : 'Pending'}
+              </div>
+            </div>
+            <div className="px-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Biopsy
+              </div>
+              <div className="mt-1 text-sm font-semibold text-amber-400">
+                {biopsySpec.label.split(' ')[0]}
+              </div>
+            </div>
+            <div className="pl-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Status
+              </div>
+              <div className="mt-1 font-mono-tech text-xs font-semibold text-zinc-200 tabular-nums">
+                {loadedCount < SYSTEM_FILES.length
+                  ? `${loadedCount}/${SYSTEM_FILES.length} loaded`
+                  : 'Ready'}
+              </div>
+            </div>
           </div>
         </div>
 
         {/* Full-bleed dark 3D viewport */}
-        <div className="relative h-[400px] sm:h-[640px] w-full overflow-hidden rounded-2xl border border-white/[0.10] bg-black">
+        <div
+          ref={viewerWrapRef}
+          className={`relative w-full overflow-hidden border border-white/[0.08] bg-[#040406] ${
+            isFullscreen
+              ? 'h-screen w-screen rounded-none border-0'
+              : 'h-[calc(100svh-245px)] min-h-[380px] max-h-[600px] rounded-xl'
+          }`}
+        >
           <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+
+          {/* Audience title overlay in Fullscreen */}
+          {isFullscreen && (
+            <div className="pointer-events-none absolute top-6 left-8 flex items-center gap-3">
+              <span className="rounded-md border border-emerald-400/40 bg-emerald-400/10 px-2.5 py-1 font-mono-tech text-xs font-semibold uppercase tracking-[0.14em] text-emerald-300">
+                3D Anatomy
+              </span>
+              <span className="text-lg font-semibold tracking-tight text-white">
+                {originSpec ? `${originSpec.label} → ${biopsySpec.label}` : biopsySpec.label}
+              </span>
+            </div>
+          )}
 
           {/* Hovered anatomical structure indicator */}
           {hoveredPart && (
-            <div className="pointer-events-none absolute right-4 top-4 z-10 flex items-center gap-2 rounded-full border border-white/[0.14] bg-black/85 px-3 py-1.5 text-xs text-zinc-200 backdrop-blur-md">
-              <Crosshair className="h-3.5 w-3.5 text-sky-400" />
+            <div className="pointer-events-none absolute right-4 top-4 z-10 flex items-center gap-2 rounded-md border border-white/[0.14] bg-black/85 px-3 py-1.5 font-mono-tech text-xs text-zinc-200 backdrop-blur-md">
+              <Crosshair className="h-3.5 w-3.5 text-emerald-400" />
               <span>{hoveredPart}</span>
             </div>
           )}
 
-          {/* Layer & camera controls floating bottom-left */}
-          <div className="absolute bottom-4 left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-            <div className="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+          {/* Layer & camera controls floating bottom */}
+          <div className={`pointer-events-none absolute left-4 right-4 z-10 flex flex-wrap items-center justify-between gap-2 ${isFullscreen ? 'bottom-6 left-8 right-8' : 'bottom-4'}`}>
+            <div className="pointer-events-auto flex flex-wrap items-center gap-1 rounded-md border border-white/[0.12] bg-black/75 p-1 backdrop-blur-md">
               {SYSTEM_FILES.map(({ key, label }) => {
                 const active = visibleSystems[key];
                 return (
@@ -604,10 +667,10 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
                     key={key}
                     type="button"
                     onClick={() => toggleSystem(key)}
-                    className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors backdrop-blur-md ${
+                    className={`inline-flex items-center gap-1.5 rounded px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-[0.1em] transition-colors cursor-pointer ${
                       active
-                        ? 'bg-white text-black'
-                        : 'bg-black/75 text-zinc-400 border border-white/[0.12] hover:text-white'
+                        ? 'bg-white/[0.16] font-semibold text-white'
+                        : 'text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
                     {active ? <Eye className="h-3 w-3" /> : <EyeOff className="h-3 w-3" />}
@@ -617,11 +680,11 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
               })}
             </div>
 
-            <div className="flex items-center gap-1.5 pointer-events-auto">
+            <div className="pointer-events-auto flex items-center gap-2">
               <button
                 type="button"
                 onClick={() => setAutoRotate((v) => !v)}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-black/75 px-3 py-1.5 text-xs text-zinc-300 backdrop-blur-md hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.12] bg-black/75 px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.1em] text-zinc-300 backdrop-blur-md hover:border-white/[0.28] hover:text-white cursor-pointer"
               >
                 {autoRotate ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3" />}
                 {autoRotate ? 'Pause' : 'Spin'}
@@ -629,50 +692,46 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
               <button
                 type="button"
                 onClick={handleResetView}
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.12] bg-black/75 px-3 py-1.5 text-xs text-zinc-300 backdrop-blur-md hover:text-white"
+                className="inline-flex items-center gap-1.5 rounded-md border border-white/[0.12] bg-black/75 px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.1em] text-zinc-300 backdrop-blur-md hover:border-white/[0.28] hover:text-white cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3" />
                 Reset
+              </button>
+              <button
+                type="button"
+                onClick={toggleFullscreen}
+                className="inline-flex items-center gap-1.5 rounded-md bg-emerald-400 px-3.5 py-1.5 font-mono-tech text-[10px] font-bold uppercase tracking-[0.1em] text-black shadow-[0_0_18px_rgba(52,211,153,0.35)] transition-all hover:bg-emerald-300 cursor-pointer"
+              >
+                {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                {isFullscreen ? 'Exit' : 'Fullscreen'}
               </button>
             </div>
           </div>
         </div>
 
-        {/* Open 3-column summary strip below canvas */}
-        <div className="grid grid-cols-1 gap-6 border-t border-white/[0.10] pt-6 sm:grid-cols-3">
-          <div>
-            <div className="text-xs font-medium text-emerald-400">
-              Predicted Primary Organ
-            </div>
-            <div className="mt-1.5 text-lg font-semibold text-white">
-              {originSpec ? originSpec.label : 'Run prediction first'}
-            </div>
-            <p className="mt-1 text-xs text-zinc-500">
-              Highlighted in emerald inside the 3D anatomy model.
-            </p>
+        {/* Clean 3-column summary strip below canvas */}
+        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-3.5 text-xs">
+          <div className="flex flex-wrap items-center gap-6 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
+              Predicted Origin · <span className="text-white">{originSpec ? originSpec.label : 'Pending'}</span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400" />
+              Biopsy Site · <span className="text-white">{biopsySpec.label}</span>
+            </span>
+            <span className="inline-flex items-center gap-2">
+              <span className="h-0.5 w-4 rounded-full bg-white" />
+              Tropism Route ·{' '}
+              <span className="text-white">
+                {originSpec ? `${originSpec.label.split(' ')[0]} → ${biopsySpec.label.split(' ')[0]}` : 'Pending'}
+              </span>
+            </span>
           </div>
 
-          <div>
-            <div className="text-xs font-medium text-amber-400">
-              Observed Biopsy Site
-            </div>
-            <div className="mt-1.5 text-lg font-semibold text-white">{biopsySpec.label}</div>
-            <p className="mt-1 text-xs text-zinc-500">
-              Highlighted in amber where the tumor sample was collected.
-            </p>
-          </div>
-
-          <div>
-            <div className="text-xs font-medium text-sky-400">
-              Metastatic Tropism Route
-            </div>
-            <div className="mt-1.5 text-lg font-semibold text-white">
-              {originSpec ? `${originSpec.label.split(' ')[0]} → ${biopsySpec.label.split(' ')[0]}` : 'Awaiting prediction'}
-            </div>
-            <p className="mt-1 text-xs text-zinc-500">
-              Illustrative 3D arc connecting the likely primary tissue to the sampled site.
-            </p>
-          </div>
+          <span className="text-zinc-500">
+            Drag to orbit · Scroll to zoom · Double-click organ to focus
+          </span>
         </div>
       </section>
     </div>
