@@ -79,3 +79,18 @@ Full table in [IEEE_16_References_Proof.md](file:///c:/Holidays/Genovaire-v2/doc
 - **Matched ablations:** Compare every single v2 addition individually (e.g., `+pathway_self_attn`, `+CNA`, `+SV`, `APS vs. RAPS vs. Mondrian-RAPS`) on identical fold splits.
 - **Statistical reporting:** Report `mean ± std` across 5 folds, paired McNemar p-value (accuracy/error differences), and DeLong p-value (AUROC differences).
 - **Real CUP separation:** Evaluate `case_list_Cancer_of_Unknown_Primary.txt` strictly as an **unlabeled real-world OOD/clinical inference cohort** (report set size, entropy, abstention, predicted organ distribution — never claim ground-truth accuracy on unlabeled CUP).
+
+---
+
+## 5. Added 2025–2026 IEEE Literature (Verified `10.1109/` DOIs via OpenAlex)
+
+| # | Year | Paper Title | IEEE Venue | DOI | Open Research Gap Targeted by Genovaire |
+|---|---:|---|---|---|---|
+| I1 | 2026 | *PEaRL: Pathway-Enhanced Representation Learning for Gene and Pathway Expression Prediction from Histology* | IEEE WACV | [10.1109/wacv61042.2026.00777](https://doi.org/10.1109/wacv61042.2026.00777) | Uses pathways for histology→expression, **not** calibrated CUP origin across partial panels. |
+| I2 | 2026 | *Uncertainty Quantification for Multimodal Generation in Cancer AI* | IEEE ISBI | [10.1109/isbi61048.2026.11515703](https://doi.org/10.1109/isbi61048.2026.11515703) | Multimodal cancer UQ, **not** Mondrian conformal under rare-class shift or missing omics. |
+| I3 | 2026 | *DeepDTF: Dual-Branch Transformer Fusion for Multi-Omics Anticancer Drug Response Prediction* | IEEE EMBC | [10.1109/embc60369.2026.11836613](https://doi.org/10.1109/embc60369.2026.11836613) | Dual-branch fusion for drug response, **not** missing-modality robustness + conformal sets. |
+| I4 | 2025 | *DriverMONI: Cancer Driver Gene Prediction With Multimodal Deep Learning Integrating Multiomics Data and Condition-Specific Network Information* | IEEE TCBB | [10.1109/tcbbio.2025.3643887](https://doi.org/10.1109/tcbbio.2025.3643887) | Multi-omics + network info for driver genes, **not** tissue-of-origin or clonal trees. |
+| I5 | 2025 | *Trans-Driver: A Deep Learning Approach for Cancer Driver Gene Discovery With Multi-Omics Data* | IEEE TCBB | [10.1109/tcbbio.2025.3612010](https://doi.org/10.1109/tcbbio.2025.3612010) | Transformer multi-omics, **no** uncertainty calibration or rare-class coverage guarantees. |
+| I6 | 2025 | *Conformal Prediction for Uncertainty Quantification and Reliable HER2 Status Classification in Breast Cancer IHC Images* | IEEE Access | [10.1109/access.2025.3552934](https://doi.org/10.1109/access.2025.3552934) | Binary IHC images only — **no** 28–33 class pan-cancer genomics or Mondrian tiers. |
+
+> **Target Gap (v4):** Combine **rare-vs-common Mondrian conformal prediction** with **missing-modality stress testing** (missing SNV + 20%–50% RNA gene dropout) on 33-class TCGA Pan-Cancer multi-omics (`experiments/run_tcga_conformal_robustness.py`).

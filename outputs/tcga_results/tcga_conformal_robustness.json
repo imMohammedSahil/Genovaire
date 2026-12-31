@@ -1,0 +1,188 @@
+{
+  "n_samples_total": 9875,
+  "n_train": 6418,
+  "n_cal": 1728,
+  "n_test": 1729,
+  "n_classes": 33,
+  "alpha": 0.1,
+  "k_rna": 800,
+  "k_snv": 250,
+  "elapsed_sec": 90.5,
+  "conformal_comparison_complete": {
+    "Global_APS": {
+      "condition": "Complete_Global_APS",
+      "top1_acc": 0.9525737420474263,
+      "top3_acc": 0.9919028340080972,
+      "macro_f1": 0.9304421963352302,
+      "macro_auroc": 0.9973924095517254,
+      "marginal_coverage": 0.9895893580104106,
+      "avg_set_size": 1.4679005205320994,
+      "worst_group_coverage": 0.9796747967479674,
+      "coverage_gap": 0.015639167638161866,
+      "group_coverage": {
+        "rare": 0.9823529411764705,
+        "medium": 0.9796747967479674,
+        "common": 0.9953139643861293
+      }
+    },
+    "Mondrian_APS": {
+      "condition": "Complete_Mondrian_APS",
+      "top1_acc": 0.9525737420474263,
+      "top3_acc": 0.9919028340080972,
+      "macro_f1": 0.9304421963352302,
+      "macro_auroc": 0.9973924095517254,
+      "marginal_coverage": 0.9589358010410642,
+      "avg_set_size": 12.483516483516484,
+      "worst_group_coverage": 0.8470588235294118,
+      "coverage_gap": 0.15294117647058825,
+      "group_coverage": {
+        "rare": 0.8470588235294118,
+        "medium": 0.9085365853658537,
+        "common": 1.0
+      }
+    },
+    "Mondrian_RAPS": {
+      "condition": "Complete_Mondrian_RAPS",
+      "top1_acc": 0.9525737420474263,
+      "top3_acc": 0.9919028340080972,
+      "macro_f1": 0.9304421963352302,
+      "macro_auroc": 0.9973924095517254,
+      "marginal_coverage": 0.9710815500289185,
+      "avg_set_size": 1.8860613071139387,
+      "worst_group_coverage": 0.8941176470588236,
+      "coverage_gap": 0.10400793869562819,
+      "group_coverage": {
+        "rare": 0.8941176470588236,
+        "medium": 0.9390243902439024,
+        "common": 0.9981255857544518
+      }
+    }
+  },
+  "missing_modality_stress_test": [
+    {
+      "condition": "Complete (RNA + SNV)",
+      "top1_acc": 0.9525737420474263,
+      "top3_acc": 0.9919028340080972,
+      "macro_f1": 0.9304421963352302,
+      "macro_auroc": 0.9973924095517254,
+      "marginal_coverage": 0.9895893580104106,
+      "avg_set_size": 1.4679005205320994,
+      "worst_group_coverage": 0.9796747967479674,
+      "coverage_gap": 0.015639167638161866,
+      "group_coverage": {
+        "rare": 0.9823529411764705,
+        "medium": 0.9796747967479674,
+        "common": 0.9953139643861293
+      },
+      "mondrian_marginal_cov": 0.9589358010410642,
+      "mondrian_worst_group_cov": 0.8470588235294118,
+      "mondrian_gap": 0.15294117647058825,
+      "mondrian_avg_set_size": 12.483516483516484,
+      "mondrian_group_coverage": {
+        "rare": 0.8470588235294118,
+        "medium": 0.9085365853658537,
+        "common": 1.0
+      }
+    },
+    {
+      "condition": "Missing SNV (RNA only)",
+      "top1_acc": 0.9525737420474263,
+      "top3_acc": 0.9919028340080972,
+      "macro_f1": 0.9304421963352302,
+      "macro_auroc": 0.9973875752474712,
+      "marginal_coverage": 0.9895893580104106,
+      "avg_set_size": 1.482938114517062,
+      "worst_group_coverage": 0.9796747967479674,
+      "coverage_gap": 0.015639167638161866,
+      "group_coverage": {
+        "rare": 0.9823529411764705,
+        "medium": 0.9796747967479674,
+        "common": 0.9953139643861293
+      },
+      "mondrian_marginal_cov": 0.9595141700404858,
+      "mondrian_worst_group_cov": 0.8529411764705882,
+      "mondrian_gap": 0.1470588235294118,
+      "mondrian_avg_set_size": 12.481781376518219,
+      "mondrian_group_coverage": {
+        "rare": 0.8529411764705882,
+        "medium": 0.9085365853658537,
+        "common": 1.0
+      }
+    },
+    {
+      "condition": "20% RNA gene dropout",
+      "top1_acc": 0.9334875650665124,
+      "top3_acc": 0.989010989010989,
+      "macro_f1": 0.8971345065218476,
+      "macro_auroc": 0.9962804185501863,
+      "marginal_coverage": 0.9907460960092539,
+      "avg_set_size": 3.798149219201851,
+      "worst_group_coverage": 0.9796747967479674,
+      "coverage_gap": 0.017513581883710216,
+      "group_coverage": {
+        "rare": 0.9823529411764705,
+        "medium": 0.9796747967479674,
+        "common": 0.9971883786316776
+      },
+      "mondrian_marginal_cov": 0.9994216310005783,
+      "mondrian_worst_group_cov": 0.9941176470588236,
+      "mondrian_gap": 0.00588235294117645,
+      "mondrian_avg_set_size": 25.76229034123771,
+      "mondrian_group_coverage": {
+        "rare": 0.9941176470588236,
+        "medium": 1.0,
+        "common": 1.0
+      }
+    },
+    {
+      "condition": "50% RNA gene dropout",
+      "top1_acc": 0.849624060150376,
+      "top3_acc": 0.97165991902834,
+      "macro_f1": 0.7729019691617741,
+      "macro_auroc": 0.9932068939739698,
+      "marginal_coverage": 0.9976865240023135,
+      "avg_set_size": 17.897628687102372,
+      "worst_group_coverage": 0.991869918699187,
+      "coverage_gap": 0.008130081300813052,
+      "group_coverage": {
+        "rare": 1.0,
+        "medium": 0.991869918699187,
+        "common": 1.0
+      },
+      "mondrian_marginal_cov": 1.0,
+      "mondrian_worst_group_cov": 1.0,
+      "mondrian_gap": 0.0,
+      "mondrian_avg_set_size": 31.50028918449971,
+      "mondrian_group_coverage": {
+        "rare": 1.0,
+        "medium": 1.0,
+        "common": 1.0
+      }
+    },
+    {
+      "condition": "Missing SNV + 50% RNA drop",
+      "top1_acc": 0.8467322151532678,
+      "top3_acc": 0.9710815500289185,
+      "macro_f1": 0.7681256075904814,
+      "macro_auroc": 0.9930402696733908,
+      "marginal_coverage": 0.9976865240023135,
+      "avg_set_size": 17.994216310005783,
+      "worst_group_coverage": 0.991869918699187,
+      "coverage_gap": 0.008130081300813052,
+      "group_coverage": {
+        "rare": 1.0,
+        "medium": 0.991869918699187,
+        "common": 1.0
+      },
+      "mondrian_marginal_cov": 1.0,
+      "mondrian_worst_group_cov": 1.0,
+      "mondrian_gap": 0.0,
+      "mondrian_avg_set_size": 31.505494505494507,
+      "mondrian_group_coverage": {
+        "rare": 1.0,
+        "medium": 1.0,
+        "common": 1.0
+      }
+    }
+  ]
+}
