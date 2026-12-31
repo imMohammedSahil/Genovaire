@@ -477,7 +477,9 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       const limitingFov = Math.min(vFov, hFov);
       const fitDist = (sphere.radius / Math.sin(limitingFov / 2)) * padding;
       const dist = Math.max(minDist, Math.min(2.0, fitDist));
-      const dir = new THREE.Vector3(0.24, 0.12, 1.0).normalize();
+      const dir = resetRot
+        ? new THREE.Vector3(0, 0.08, 1.0).normalize()
+        : new THREE.Vector3(0.18, 0.1, 1.0).normalize();
       const camPos = worldCenter.clone().addScaledVector(dir, dist);
       startTransition(worldCenter, camPos, resetRot);
     };
@@ -497,7 +499,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           combined.expandByScalar(0.06);
           frameBox(combined, new THREE.Vector3(0, 0.16, 0), 0.72, 1.18, true);
         } else {
-          startTransition(new THREE.Vector3(0, 0.16, 0), new THREE.Vector3(0.26, 0.24, 1.18), true);
+          startTransition(new THREE.Vector3(0, 0.16, 0), new THREE.Vector3(0, 0.24, 1.18), true);
         }
         return;
       }
