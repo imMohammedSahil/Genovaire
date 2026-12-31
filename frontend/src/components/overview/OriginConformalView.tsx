@@ -1177,7 +1177,7 @@ function BenchmarkCard({
                   key={g.key}
                   onMouseEnter={() => setHoveredIdx(i)}
                   onMouseLeave={() => setHoveredIdx(null)}
-                  className="cursor-pointer border-t-2 pt-3 text-center transition-all duration-200"
+                  className="cursor-pointer border-t-4 pt-3 text-center transition-all duration-200"
                   style={{
                     borderTopColor: isHighlighted ? accentHex : 'rgba(255,255,255,0.10)',
                     opacity: isDimmed ? 0.35 : 1,
