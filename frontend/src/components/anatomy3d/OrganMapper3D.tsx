@@ -24,19 +24,19 @@ const ORGAN_SPECS: Record<string, OrganSpec> = {
   LUAD: {
     label: 'Lung (LUAD)',
     system: 'respiratory',
-    meshKeywords: ['lobe of right lung', 'lobe of left lung', 'bronchus'],
+    meshKeywords: ['lung', 'lobe of right lung', 'lobe of left lung'],
     fallbackPos: [-0.14, 0.34, 0.04],
   },
   LUSC: {
     label: 'Lung (LUSC)',
     system: 'respiratory',
-    meshKeywords: ['lobe of left lung', 'lobe of right lung', 'trachea'],
+    meshKeywords: ['lung', 'lobe of left lung', 'lobe of right lung'],
     fallbackPos: [0.14, 0.34, 0.04],
   },
   Lung: {
     label: 'Lung',
     system: 'respiratory',
-    meshKeywords: ['lobe of right lung', 'lobe of left lung'],
+    meshKeywords: ['lung', 'lobe of right lung', 'lobe of left lung'],
     fallbackPos: [-0.14, 0.34, 0.04],
   },
   LIHC: {
@@ -193,6 +193,24 @@ function matchesKeywords(meshName: string, keywords: string[]): boolean {
   return keywords.some((kw) => lower.includes(kw.toLowerCase()));
 }
 
+function createHaloTexture(hex: string): THREE.CanvasTexture {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  grad.addColorStop(0, '#ffffff');
+  grad.addColorStop(0.22, hex);
+  grad.addColorStop(0.55, `${hex}44`);
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, size, size);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.needsUpdate = true;
+  return tex;
+}
+
 const SYSTEM_FILES: { key: SystemKey; label: string; url: string }[] = [
   { key: 'skeletal', label: 'Skeleton', url: '/models/skeletal.glb' },
   { key: 'respiratory', label: 'Lungs', url: '/models/respiratory.glb' },
@@ -292,27 +310,27 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     controls.target.set(0, 0.06, 0);
     controlsRef.current = controls;
 
-    // Studio rim lighting for crisp dark anatomical visibility
-    scene.add(new THREE.AmbientLight(0xffffff, 1.0));
-    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x1e293b, 0.85));
-    const keyLight = new THREE.DirectionalLight(0xf1f5f9, 2.0);
-    keyLight.position.set(2.5, 3.5, 3.0);
+    // Dramatic 3-point + dual-rim studio lighting so organs show real 3D curvature & shadows
+    scene.add(new THREE.AmbientLight(0xffffff, 0.32));
+    scene.add(new THREE.HemisphereLight(0xe2e8f0, 0x090d16, 0.55));
+    const keyLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    keyLight.position.set(2.8, 3.8, 3.2);
     scene.add(keyLight);
 
-    const frontFill = new THREE.DirectionalLight(0xe2e8f0, 0.9);
-    frontFill.position.set(0, 0.6, 3.0);
+    const frontFill = new THREE.DirectionalLight(0xcbd5e1, 0.55);
+    frontFill.position.set(-1.5, 0.4, 2.8);
     scene.add(frontFill);
 
-    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.25);
-    rimLight.position.set(-2.5, 1.5, -2.5);
+    const rimLight = new THREE.DirectionalLight(0x94a3b8, 1.8);
+    rimLight.position.set(-2.6, 1.8, -2.6);
     scene.add(rimLight);
 
-    const bottomFill = new THREE.DirectionalLight(0x10b981, 0.35);
-    bottomFill.position.set(0, -2.5, 1.5);
+    const bottomFill = new THREE.DirectionalLight(0x34d399, 0.65);
+    bottomFill.position.set(0, -2.8, 1.4);
     scene.add(bottomFill);
 
-    // Subtle floor grid ring for 3D spatial grounding
-    const gridRing = new THREE.PolarGridHelper(0.75, 12, 6, 64, 0x1e293b, 0x0f172a);
+    // Subtle floor polar calibration ring for spatial grounding
+    const gridRing = new THREE.PolarGridHelper(0.72, 12, 5, 64, 0x27272a, 0x18181b);
     gridRing.position.set(0, -0.92, 0);
     scene.add(gridRing);
 
@@ -322,58 +340,93 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     const overlayGroup = new THREE.Group();
     anatomyRoot.add(overlayGroup);
 
-    // Z-Anatomy models are ~1.7m tall in Y-up meters; center around Y=0.85 -> scale cleanly
+    // Z-Anatomy models are ~1.7m tall in Y-up meters; center around Y=0.88
     const normalizedCenter = new THREE.Vector3(0, -0.88, 0);
 
+    // Delicate x-ray glass skeleton so ribs frame organs without obscuring them
     const skeletalBaseMat = new THREE.MeshPhysicalMaterial({
-      color: 0x94a3b8,
-      emissive: 0x1e293b,
-      emissiveIntensity: 0.45,
+      color: 0xa1a1aa,
+      emissive: 0x09090b,
+      emissiveIntensity: 0.14,
       transparent: true,
-      opacity: 0.34,
-      roughness: 0.45,
-      metalness: 0.12,
+      opacity: 0.18,
+      roughness: 0.52,
+      metalness: 0.1,
       depthWrite: false,
     });
 
+    // Smoked obsidian-glass surrounding organs
     const organGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x64748b,
-      emissive: 0x0f172a,
-      emissiveIntensity: 0.35,
+      color: 0x334155,
+      emissive: 0x020617,
+      emissiveIntensity: 0.16,
       transparent: true,
-      opacity: 0.48,
-      roughness: 0.28,
-      metalness: 0.08,
+      opacity: 0.28,
+      roughness: 0.22,
+      metalness: 0.18,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.18,
       depthWrite: false,
     });
 
-    const originMat = new THREE.MeshStandardMaterial({
+    // Sculpted bioluminescent emerald for predicted primary organ (rich shading, not flat plastic)
+    const originMat = new THREE.MeshPhysicalMaterial({
       color: 0x10b981,
-      emissive: 0x059669,
-      emissiveIntensity: 0.85,
-      roughness: 0.25,
-      metalness: 0.15,
+      emissive: 0x047857,
+      emissiveIntensity: 0.36,
+      roughness: 0.22,
+      metalness: 0.06,
+      clearcoat: 0.78,
+      clearcoatRoughness: 0.16,
+      transparent: true,
+      opacity: 0.82,
     });
 
-    const biopsyMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.85,
-      roughness: 0.25,
-      metalness: 0.15,
+    // Sculpted warm copper-amber for observed biopsy organ
+    const biopsyMat = new THREE.MeshPhysicalMaterial({
+      color: 0xd97706,
+      emissive: 0x78350f,
+      emissiveIntensity: 0.26,
+      roughness: 0.26,
+      metalness: 0.08,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.2,
+      transparent: true,
+      opacity: 0.86,
     });
 
+    const emeraldHaloTex = createHaloTexture('#34d399');
+    const amberHaloTex = createHaloTexture('#fbbf24');
     const originPoints: THREE.Vector3[] = [];
     const biopsyPoints: THREE.Vector3[] = [];
     const interactiveMeshes: THREE.Mesh[] = [];
-    let travelerMesh: THREE.Mesh | null = null;
+    let travelerMesh: THREE.Group | null = null;
+    let originPulseRing: THREE.Mesh | null = null;
+    let biopsyPulseRing: THREE.Mesh | null = null;
     let activeCurve: THREE.QuadraticBezierCurve3 | null = null;
     let originWorldAnchor = new THREE.Vector3(...(originSpec?.fallbackPos ?? [0, 0.3, 0]));
     let biopsyWorldAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
 
+    const makePulseRing = (color: number) => {
+      const ring = new THREE.Mesh(
+        new THREE.RingGeometry(0.032, 0.04, 48),
+        new THREE.MeshBasicMaterial({
+          color,
+          side: THREE.DoubleSide,
+          transparent: true,
+          opacity: 0.75,
+          depthTest: false,
+        })
+      );
+      ring.renderOrder = 6;
+      return ring;
+    };
+
     const rebuildOverlay = () => {
       overlayGroup.clear();
       travelerMesh = null;
+      originPulseRing = null;
+      biopsyPulseRing = null;
       activeCurve = null;
 
       if (originPoints.length > 0) {
@@ -394,45 +447,112 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
         biopsyWorldAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
       }
 
-      // Biopsy beacon sphere
-      const biopsyBeacon = new THREE.Mesh(
-        new THREE.SphereGeometry(0.022, 20, 20),
-        new THREE.MeshBasicMaterial({ color: 0xfbbf24 })
+      // Biopsy core beacon + soft halo + pulsing ring
+      const biopsyCore = new THREE.Mesh(
+        new THREE.SphereGeometry(0.014, 20, 20),
+        new THREE.MeshBasicMaterial({ color: 0xfde68a, depthTest: false })
       );
-      biopsyBeacon.position.copy(biopsyWorldAnchor);
-      overlayGroup.add(biopsyBeacon);
+      biopsyCore.position.copy(biopsyWorldAnchor);
+      biopsyCore.renderOrder = 7;
+      overlayGroup.add(biopsyCore);
+
+      const biopsyHalo = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: amberHaloTex,
+          transparent: true,
+          opacity: 0.85,
+          depthWrite: false,
+          depthTest: false,
+        })
+      );
+      biopsyHalo.scale.set(0.14, 0.14, 1);
+      biopsyHalo.position.copy(biopsyWorldAnchor);
+      biopsyHalo.renderOrder = 6;
+      overlayGroup.add(biopsyHalo);
+
+      biopsyPulseRing = makePulseRing(0xfbbf24);
+      biopsyPulseRing.position.copy(biopsyWorldAnchor);
+      overlayGroup.add(biopsyPulseRing);
 
       if (originSpec) {
-        const originBeacon = new THREE.Mesh(
-          new THREE.SphereGeometry(0.026, 20, 20),
-          new THREE.MeshBasicMaterial({ color: 0x34d399 })
+        // Origin core beacon + soft halo + pulsing ring
+        const originCore = new THREE.Mesh(
+          new THREE.SphereGeometry(0.016, 20, 20),
+          new THREE.MeshBasicMaterial({ color: 0xa7f3d0, depthTest: false })
         );
-        originBeacon.position.copy(originWorldAnchor);
-        overlayGroup.add(originBeacon);
+        originCore.position.copy(originWorldAnchor);
+        originCore.renderOrder = 7;
+        overlayGroup.add(originCore);
+
+        const originHalo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: emeraldHaloTex,
+            transparent: true,
+            opacity: 0.9,
+            depthWrite: false,
+            depthTest: false,
+          })
+        );
+        originHalo.scale.set(0.16, 0.16, 1);
+        originHalo.position.copy(originWorldAnchor);
+        originHalo.renderOrder = 6;
+        overlayGroup.add(originHalo);
+
+        originPulseRing = makePulseRing(0x34d399);
+        originPulseRing.position.copy(originWorldAnchor);
+        overlayGroup.add(originPulseRing);
 
         // Metastatic tropism arc connecting Origin -> Biopsy
         const mid = originWorldAnchor.clone().add(biopsyWorldAnchor).multiplyScalar(0.5);
         const dist = originWorldAnchor.distanceTo(biopsyWorldAnchor);
-        mid.z += Math.max(0.18, dist * 0.42);
+        mid.z += Math.max(0.2, dist * 0.46);
 
         const curve = new THREE.QuadraticBezierCurve3(originWorldAnchor, mid, biopsyWorldAnchor);
         activeCurve = curve;
 
+        // Outer soft glowing sheath
+        const outerTube = new THREE.Mesh(
+          new THREE.TubeGeometry(curve, 56, 0.012, 8, false),
+          new THREE.MeshBasicMaterial({
+            color: 0x34d399,
+            transparent: true,
+            opacity: 0.16,
+            depthWrite: false,
+          })
+        );
+        overlayGroup.add(outerTube);
+
+        // Crisp inner signal arc
         const tube = new THREE.Mesh(
-          new THREE.TubeGeometry(curve, 44, 0.0055, 8, false),
+          new THREE.TubeGeometry(curve, 56, 0.0042, 8, false),
           new THREE.MeshBasicMaterial({
             color: 0xffffff,
             transparent: true,
-            opacity: 0.72,
+            opacity: 0.88,
           })
         );
         overlayGroup.add(tube);
 
-        travelerMesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.014, 16, 16),
-          new THREE.MeshBasicMaterial({ color: 0x34d399 })
+        // Traveling luminous pulse group
+        const grp = new THREE.Group();
+        grp.add(
+          new THREE.Mesh(
+            new THREE.SphereGeometry(0.009, 14, 14),
+            new THREE.MeshBasicMaterial({ color: 0xffffff })
+          )
         );
-        overlayGroup.add(travelerMesh);
+        const tHalo = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: emeraldHaloTex,
+            transparent: true,
+            opacity: 0.95,
+            depthWrite: false,
+          })
+        );
+        tHalo.scale.set(0.085, 0.085, 1);
+        grp.add(tHalo);
+        travelerMesh = grp;
+        overlayGroup.add(grp);
       }
     };
 
@@ -535,8 +655,24 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       }
 
       if (travelerMesh && activeCurve) {
-        const t = (elapsed * 0.42) % 1;
+        const t = (elapsed * 0.45) % 1;
         travelerMesh.position.copy(activeCurve.getPointAt(t));
+      }
+
+      // Animate pulsing radar rings facing the camera
+      const p1 = (elapsed * 0.7) % 1;
+      const p2 = (elapsed * 0.7 + 0.5) % 1;
+      if (originPulseRing) {
+        originPulseRing.lookAt(camera.position);
+        const s = 0.7 + p1 * 1.9;
+        originPulseRing.scale.set(s, s, 1);
+        (originPulseRing.material as THREE.MeshBasicMaterial).opacity = (1 - p1) * 0.72;
+      }
+      if (biopsyPulseRing) {
+        biopsyPulseRing.lookAt(camera.position);
+        const s = 0.7 + p2 * 1.8;
+        biopsyPulseRing.scale.set(s, s, 1);
+        (biopsyPulseRing.material as THREE.MeshBasicMaterial).opacity = (1 - p2) * 0.68;
       }
 
       controls.update();
@@ -563,6 +699,8 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       window.removeEventListener('resize', handleResize);
       renderer.domElement.removeEventListener('pointermove', onPointerMove);
       renderer.domElement.removeEventListener('dblclick', onDoubleClick);
+      emeraldHaloTex.dispose();
+      amberHaloTex.dispose();
       controls.dispose();
       renderer.dispose();
     };
