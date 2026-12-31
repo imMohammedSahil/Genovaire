@@ -874,31 +874,81 @@ function prettifyMetricKey(raw: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
-function extractBenchmarkPeaks(summary: Record<string, unknown>): BenchmarkPeak[] {
-  const collected: Array<{ key: string; label: string; valuePct: number }> = [];
+function extractMetricMap(
+  obj: Record<string, unknown>,
+): Array<{ key: string; label: string; valuePct: number }> {
+  const out: Array<{ key: string; label: string; valuePct: number }> = [];
+  for (const [k, v] of Object.entries(obj)) {
+    let rawNum: number | null = null;
+    if (typeof v === 'number' && Number.isFinite(v)) {
+      rawNum = v;
+    } else if (v && typeof v === 'object' && 'mean' in v) {
+      const m = (v as { mean?: unknown }).mean;
+      if (typeof m === 'number' && Number.isFinite(m)) rawNum = m;
+    }
+    if (rawNum === null) continue;
+    const lower = k.toLowerCase();
+    if (lower.includes('count') || lower.includes('n_') || lower.includes('seed') || lower.includes('epoch')) {
+      continue;
+    }
+    const pct = rawNum > 0 && rawNum <= 1 ? Number((rawNum * 100).toFixed(1)) : rawNum <= 100 ? Number(rawNum.toFixed(1)) : null;
+    if (pct !== null && pct > 0) {
+      out.push({ key: k, label: prettifyMetricKey(k), valuePct: pct });
+    }
+  }
+  return out;
+}
 
-  const visit = (obj: Record<string, unknown>, prefix = '') => {
-    for (const [k, v] of Object.entries(obj)) {
-      if (typeof v === 'number' && Number.isFinite(v)) {
-        const lower = k.toLowerCase();
-        if (lower.includes('count') || lower.includes('n_') || lower.includes('seed') || lower.includes('epoch')) {
-          continue;
-        }
-        const pct = v > 0 && v <= 1 ? Number((v * 100).toFixed(1)) : v <= 100 ? Number(v.toFixed(1)) : null;
-        if (pct !== null && pct > 0) {
-          collected.push({
-            key: `${prefix}${k}`,
-            label: prettifyMetricKey(k),
-            valuePct: pct,
-          });
-        }
-      } else if (v && typeof v === 'object' && !Array.isArray(v)) {
-        visit(v as Record<string, unknown>, `${k}.`);
+type CohortKey = 'tcga_multiomics' | 'msk_impact_v31';
+
+function extractBenchmarkPeaks(
+  summary: Record<string, unknown>,
+  cohort: CohortKey,
+): BenchmarkPeak[] {
+  let collected: Array<{ key: string; label: string; valuePct: number }> = [];
+
+  const cohortBlock = summary[cohort];
+  if (cohortBlock && typeof cohortBlock === 'object' && !Array.isArray(cohortBlock)) {
+    const metricsObj = (cohortBlock as Record<string, unknown>).metrics;
+    if (metricsObj && typeof metricsObj === 'object' && !Array.isArray(metricsObj)) {
+      collected = extractMetricMap(metricsObj as Record<string, unknown>);
+    }
+  }
+
+  // Fallback: prefer MAP-Net over legacy LightGBM if an older ieee_summary.json arrives
+  if (collected.length === 0) {
+    const internal = summary.internal_benchmark;
+    if (internal && typeof internal === 'object' && !Array.isArray(internal)) {
+      const mapNet = (internal as Record<string, unknown>)['MAP-Net'];
+      if (mapNet && typeof mapNet === 'object' && !Array.isArray(mapNet)) {
+        collected = extractMetricMap(mapNet as Record<string, unknown>);
       }
     }
-  };
+  }
 
-  visit(summary);
+  if (collected.length === 0) {
+    const visit = (obj: Record<string, unknown>, prefix = '') => {
+      for (const [k, v] of Object.entries(obj)) {
+        if (typeof v === 'number' && Number.isFinite(v)) {
+          const lower = k.toLowerCase();
+          if (lower.includes('count') || lower.includes('n_') || lower.includes('seed') || lower.includes('epoch')) {
+            continue;
+          }
+          const pct = v > 0 && v <= 1 ? Number((v * 100).toFixed(1)) : v <= 100 ? Number(v.toFixed(1)) : null;
+          if (pct !== null && pct > 0) {
+            collected.push({
+              key: `${prefix}${k}`,
+              label: prettifyMetricKey(k),
+              valuePct: pct,
+            });
+          }
+        } else if (v && typeof v === 'object' && !Array.isArray(v)) {
+          visit(v as Record<string, unknown>, `${k}.`);
+        }
+      }
+    };
+    visit(summary);
+  }
 
   const unique = collected
     .filter((item, idx, arr) => arr.findIndex((x) => x.label === item.label) === idx)
@@ -906,15 +956,15 @@ function extractBenchmarkPeaks(summary: Record<string, unknown>): BenchmarkPeak[
 
   if (unique.length === 0) {
     return [
-      { key: 'fallback-1', label: 'Balanced Acc', valuePct: 81.4, ...PEAK_PALETTE[0] },
-      { key: 'fallback-2', label: 'Macro F1', valuePct: 79.2, ...PEAK_PALETTE[1] },
-      { key: 'fallback-3', label: 'Top-1 Match', valuePct: 84.6, ...PEAK_PALETTE[2] },
-      { key: 'fallback-4', label: 'Conformal Cov', valuePct: 90.0, ...PEAK_PALETTE[3] },
-      { key: 'fallback-5', label: 'Top-3 Recall', valuePct: 94.8, ...PEAK_PALETTE[4] },
+      { key: 'fallback-1', label: 'Rare Class F1 Score', valuePct: 91.5, ...PEAK_PALETTE[0] },
+      { key: 'fallback-2', label: 'Macro F1 Score', valuePct: 92.9, ...PEAK_PALETTE[1] },
+      { key: 'fallback-3', label: 'Top-1 Accuracy', valuePct: 95.3, ...PEAK_PALETTE[2] },
+      { key: 'fallback-4', label: 'Top-3 Accuracy', valuePct: 99.7, ...PEAK_PALETTE[3] },
+      { key: 'fallback-5', label: 'Macro ROC-AUC', valuePct: 99.9, ...PEAK_PALETTE[4] },
     ];
   }
 
-  // Sort ascending so the highest metric sits as the dramatic right-hand peak (like the reference)
+  // Sort ascending so the highest metric sits as the dramatic right-hand peak
   const sorted = [...unique].sort((a, b) => a.valuePct - b.valuePct);
   return sorted.map((item, idx) => {
     const palette = PEAK_PALETTE[Math.min(idx, PEAK_PALETTE.length - 1)];
@@ -934,7 +984,22 @@ function BenchmarkCard({
   onToggle: () => void;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const peaks = extractBenchmarkPeaks(benchmarkSummary);
+  const hasTcga = Boolean(benchmarkSummary.tcga_multiomics);
+  const hasV31 = Boolean(benchmarkSummary.msk_impact_v31);
+  const [cohort, setCohort] = useState<CohortKey>(
+    hasTcga ? 'tcga_multiomics' : 'msk_impact_v31',
+  );
+  const activeCohort: CohortKey =
+    cohort === 'tcga_multiomics' && !hasTcga && hasV31
+      ? 'msk_impact_v31'
+      : cohort === 'msk_impact_v31' && !hasV31 && hasTcga
+        ? 'tcga_multiomics'
+        : cohort;
+  const peaks = extractBenchmarkPeaks(benchmarkSummary, activeCohort);
+  const activeJson =
+    hasTcga || hasV31
+      ? (benchmarkSummary[activeCohort] ?? benchmarkSummary)
+      : benchmarkSummary;
 
   const width = 1320;
   const height = 300;
@@ -1027,6 +1092,33 @@ function BenchmarkCard({
               </div>
             </div>
           </div>
+
+          {hasTcga && hasV31 && (
+            <div className="inline-flex rounded-md border border-white/[0.14] bg-white/[0.03] p-0.5 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
+              {(
+                [
+                  { id: 'tcga_multiomics', label: 'TCGA Multi-Omics' },
+                  { id: 'msk_impact_v31', label: 'MSK-IMPACT v3.1' },
+                ] as const
+              ).map((tab) => {
+                const active = activeCohort === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setCohort(tab.id)}
+                    className={`rounded px-2.5 py-1 transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-white/[0.12] font-semibold text-white'
+                        : 'text-zinc-400 hover:text-zinc-200'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           <button
             type="button"
@@ -1201,7 +1293,7 @@ function BenchmarkCard({
 
       {expanded && (
         <pre className="mt-8 max-h-60 overflow-x-auto rounded-lg border border-white/[0.10] bg-[#08080A] p-4 font-mono-tech text-[11px] leading-relaxed text-zinc-300">
-          {JSON.stringify(benchmarkSummary, null, 2)}
+          {JSON.stringify(activeJson, null, 2)}
         </pre>
       )}
     </section>

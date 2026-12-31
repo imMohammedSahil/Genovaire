@@ -74,7 +74,22 @@ $$
 
 ## Verified Benchmark Results
 
-All metrics below are reproduced from `outputs/ieee_results/ieee_summary.json` and `outputs/ieee_results/msk_impact_summary.json`.
+### Latest v2/v3 Suites (`outputs/tcga_results/tcga_summary.json` & `outputs/v3_results/v31_ablation_summary.json`)
+
+| Suite | Model | Top-1 Acc | Top-3 Acc | Macro F1 | Macro AUROC | Rare-Class F1 |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **TCGA Multi-Omics** (33 types, 9,875 samples) | **Ensemble_TCGA_multiomics** | **0.9534** | **0.9972** | **0.9290** | **0.9988** | **0.9145** |
+| TCGA Multi-Omics (33 types) | XGB_RNA_plus_SNV | 0.9525 | 0.9957 | 0.9267 | 0.9987 | 0.9113 |
+| TCGA Multi-Omics (33 types) | LGBM_RNA_only | 0.9510 | 0.9948 | 0.9250 | 0.9985 | 0.9090 |
+| TCGA Multi-Omics (33 types) | LGBM_RNA_plus_SNV | 0.9506 | 0.9949 | 0.9258 | 0.9984 | 0.9105 |
+| TCGA Multi-Omics (33 types) | MLP_RNA_plus_SNV | 0.9463 | 0.9955 | 0.9210 | 0.9983 | 0.9053 |
+| **MSK-IMPACT v3.1** (28 types, 1,357 features) | **Ensemble_v31_prior_tuned** | **0.7053** | 0.8554 | **0.5969** | **0.9623** | **0.5622** |
+| MSK-IMPACT v3.1 (28 types) | Ensemble_v31_clean | 0.6975 | **0.8583** | 0.5698 | 0.9621 | 0.5344 |
+| MSK-IMPACT v3.1 (28 types) | LGBM_v31_hotspots_arms | 0.6960 | 0.8471 | 0.5675 | 0.9541 | 0.5295 |
+| MSK-IMPACT v3.1 (28 types) | XGB_v31_hotspots_arms | 0.6909 | 0.8411 | 0.5554 | 0.9565 | 0.5179 |
+| MSK-IMPACT v3.1 (28 types) | CatBoost_v31_hotspots_arms | 0.6851 | 0.8500 | 0.5524 | 0.9599 | 0.5168 |
+
+### Legacy v1 Baseline (`outputs/ieee_results/ieee_summary.json` & `outputs/ieee_results/msk_impact_summary.json`)
 
 ### 1. Internal Cohort Performance
 
@@ -186,7 +201,7 @@ Base prefix: `/api/v1`
 | `POST` | `/predict` | Returns top-k calibrated probabilities, conformal set $C_\alpha(X)$, entropy ratio, abstention flag, and panel QC metrics. |
 | `POST` | `/explain` | Returns top gene/pathway attributions and Cytoscape graph elements (`Gene -> Pathway -> Origin`). |
 | `POST` | `/evolve` | Reconstructs clonal phylogenetic tree, truncal/branch/private mutations, and pairwise divergence matrix across biopsies. |
-| `GET` | `/benchmark/summary` | Serves verified `ieee_summary.json` metrics. |
+| `GET` | `/benchmark/summary` | Serves updated TCGA Multi-Omics & MSK-IMPACT v3.1 verified metrics (legacy fallback). |
 | `GET` | `/cohorts/demo` | Provides curated single-biopsy profiles and a labeled synthetic multi-region evolution demo. |
 
 ---

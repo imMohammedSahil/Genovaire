@@ -52,10 +52,50 @@ def evolve_tumor(payload: EvolveRequest) -> Dict[str, object]:
 
 @router.get("/benchmark/summary")
 def get_benchmark_summary() -> Dict[str, object]:
-    summary_path = ROOT / "outputs" / "ieee_results" / "ieee_summary.json"
-    if not summary_path.exists():
-        raise HTTPException(status_code=404, detail="IEEE benchmark summary not generated yet.")
-    return json.loads(summary_path.read_text())
+    v31_path = ROOT / "outputs" / "v3_results" / "v31_ablation_summary.json"
+    tcga_path = ROOT / "outputs" / "tcga_results" / "tcga_summary.json"
+    legacy_path = ROOT / "outputs" / "ieee_results" / "ieee_summary.json"
+
+    payload: Dict[str, object] = {}
+    if tcga_path.exists():
+        tcga_raw = json.loads(tcga_path.read_text())
+        tcga_ens = tcga_raw.get("cv_5fold_mean_std", {}).get("Ensemble_TCGA_multiomics", {})
+        payload["tcga_multiomics"] = {
+            "label": "TCGA Multi-Omics",
+            "model": "Ensemble_TCGA_multiomics",
+            "n_samples": tcga_raw.get("n_samples"),
+            "n_classes": tcga_raw.get("n_classes"),
+            "metrics": {
+                k: round(float(v["mean"]), 6)
+                for k, v in tcga_ens.items()
+                if isinstance(v, dict) and "mean" in v
+            },
+            "cv_5fold_mean_std": tcga_raw.get("cv_5fold_mean_std", {}),
+        }
+
+    if v31_path.exists():
+        v31_raw = json.loads(v31_path.read_text())
+        v31_ens = v31_raw.get("cv_5fold_mean_std", {}).get("Ensemble_v31_prior_tuned", {})
+        payload["msk_impact_v31"] = {
+            "label": "MSK-IMPACT v3.1",
+            "model": "Ensemble_v31_prior_tuned",
+            "n_features": v31_raw.get("n_features_hotspots_arms"),
+            "n_classes": 28,
+            "metrics": {
+                k: round(float(v["mean"]), 6)
+                for k, v in v31_ens.items()
+                if isinstance(v, dict) and "mean" in v
+            },
+            "cv_5fold_mean_std": v31_raw.get("cv_5fold_mean_std", {}),
+        }
+
+    if payload:
+        payload["default_cohort"] = "tcga_multiomics" if "tcga_multiomics" in payload else "msk_impact_v31"
+        return payload
+
+    if not legacy_path.exists():
+        raise HTTPException(status_code=404, detail="Benchmark summary not generated yet.")
+    return json.loads(legacy_path.read_text())
 
 
 @router.get("/cohorts/demo")
