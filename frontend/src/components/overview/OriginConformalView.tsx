@@ -1898,8 +1898,8 @@ function PathwayAlluvialFlow({
                   x={g.x}
                   y={g.y}
                   width={geneW}
-                  height={Math.max(g.h - 4, 14)}
-                  rx={6}
+                  height={g.h}
+                  rx={0}
                   fill={fill}
                   stroke={darkText ? 'transparent' : 'rgba(255,255,255,0.16)'}
                   strokeWidth={1}
@@ -1907,7 +1907,7 @@ function PathwayAlluvialFlow({
                 {g.h >= 24 && (
                   <text
                     x={g.x + 12}
-                    y={g.y + Math.max(g.h - 4, 14) / 2 + 4}
+                    y={g.y + g.h / 2 + 4}
                     fill={darkText ? '#09090B' : '#F4F4F5'}
                     fontSize={11.5}
                     fontWeight={darkText ? 700 : 600}
@@ -1919,7 +1919,7 @@ function PathwayAlluvialFlow({
                 {g.h >= 24 && (
                   <text
                     x={g.x + geneW - 12}
-                    y={g.y + Math.max(g.h - 4, 14) / 2 + 4}
+                    y={g.y + g.h / 2 + 4}
                     textAnchor="end"
                     fill={darkText ? '#09090B' : '#D4D4D8'}
                     fontSize={10.5}
@@ -1954,7 +1954,7 @@ function PathwayAlluvialFlow({
                   y={p.y}
                   width={pathwayW}
                   height={p.h}
-                  rx={6}
+                  rx={0}
                   fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : 'rgba(255,255,255,0.12)'}
                   stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.16)'}
                   strokeWidth={1}
@@ -2006,7 +2006,7 @@ function PathwayAlluvialFlow({
                   y={o.y}
                   width={originW}
                   height={o.h}
-                  rx={4}
+                  rx={0}
                   fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : 'rgba(255,255,255,0.22)'}
                 />
                 <circle
