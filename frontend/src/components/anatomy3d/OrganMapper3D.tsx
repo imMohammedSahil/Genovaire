@@ -403,17 +403,17 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
       depthWrite: false,
     });
 
-    // Crisp luminous teal-silver material so fine lymphatic vessels & nodes stand out clearly
+    // Crisp bright teal material so fine lymphatic nodes & organs read clearly next to skeleton
     const lymphaticMat = new THREE.MeshPhysicalMaterial({
-      color: 0x99f6e4,
-      emissive: 0x0f766e,
-      emissiveIntensity: 0.34,
+      color: 0x5eead4,
+      emissive: 0x14b8a6,
+      emissiveIntensity: 0.62,
       transparent: true,
-      opacity: 0.72,
-      roughness: 0.28,
-      metalness: 0.1,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.22,
+      opacity: 0.9,
+      roughness: 0.22,
+      metalness: 0.08,
+      clearcoat: 0.72,
+      clearcoatRoughness: 0.2,
       depthWrite: true,
     });
 
@@ -718,6 +718,29 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
             } else if (key === 'lymphatic') {
               obj.material = lymphaticMat;
               obj.renderOrder = 3;
+              // Gently enlarge tiny lymph nodes around their own center so they read clearly
+              // without scaling up larger organs (spleen, thymus).
+              const lowerName = name.toLowerCase();
+              const isMajorLymphOrgan =
+                lowerName.includes('spleen') || lowerName.includes('thymus');
+              if (!isMajorLymphOrgan && obj.geometry) {
+                const g = obj.geometry.clone();
+                g.computeBoundingBox();
+                if (g.boundingBox) {
+                  const sphere = g.boundingBox.getBoundingSphere(new THREE.Sphere());
+                  if (sphere.radius > 0 && sphere.radius < 0.025) {
+                    const c = g.boundingBox.getCenter(new THREE.Vector3());
+                    g.translate(-c.x, -c.y, -c.z);
+                    g.scale(1.6, 1.6, 1.6);
+                    g.translate(c.x, c.y, c.z);
+                    obj.geometry = g;
+                  } else {
+                    g.dispose();
+                  }
+                } else {
+                  g.dispose();
+                }
+              }
             } else {
               obj.material = key === 'skeletal' ? skeletalBaseMat : organGlassMat;
             }
