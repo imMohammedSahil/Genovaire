@@ -769,8 +769,8 @@ export function OriginConformalView({
       </section>
 
       {/* 07 · Affected Cell Pathways Flow */}
-      <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+      <section className="scroll-mt-20 border-t border-white/[0.08] px-4 py-8 sm:px-8 sm:py-10">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-6">
           <div>
             <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               07
@@ -1842,7 +1842,7 @@ function PathwayAlluvialFlow({
     <div className="w-full overflow-x-auto">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full min-w-[720px] select-none overflow-visible"
+        className="w-full min-w-[720px] max-h-[480px] select-none overflow-visible"
         role="img"
         aria-label="Alluvial flow from mutated genes through cell pathways to predicted cancer origins"
       >
