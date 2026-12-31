@@ -24,7 +24,8 @@ interface SelectedNodeInfo {
   score?: number;
 }
 
-const ORIGIN_COLORS = ['#22C55E', '#38BDF8', '#F59E0B', '#F43F5E'];
+const ACCENT_HEX = '#34D399';
+const ORIGIN_COLORS = [ACCENT_HEX, '#A1A1AA', '#71717A', '#52525B'];
 
 function formatImpact(score?: number): string {
   if (score === undefined || Number.isNaN(score)) return '—';
@@ -181,12 +182,12 @@ function PathwayWorkflowCanvas({
   return (
     <div
       ref={wrapRef}
-      className="relative w-full overflow-hidden rounded-2xl border border-white/[0.10] bg-[#040406]"
+      className="relative w-full overflow-hidden rounded-xl bg-[#040406]"
       style={{
         height: `${Math.round(H * canvasScale)}px`,
         backgroundImage:
-          'radial-gradient(circle, rgba(255,255,255,0.11) 1px, transparent 1px)',
-        backgroundSize: '20px 20px',
+          'radial-gradient(circle, rgba(255,255,255,0.06) 1px, transparent 1px)',
+        backgroundSize: '24px 24px',
       }}
     >
       <div
@@ -197,17 +198,11 @@ function PathwayWorkflowCanvas({
           transform: `scale(${canvasScale})`,
         }}
       >
-        {/* Column stage pills */}
-        <div className="pointer-events-none absolute top-3.5 left-8 right-8 flex justify-between font-mono-tech text-xs font-semibold uppercase tracking-[0.14em]">
-          <span className="rounded-full border border-sky-400/35 bg-[#0A0D12]/90 px-3.5 py-1 text-sky-200 shadow-sm">
-            01 · Mutated Genes
-          </span>
-          <span className="rounded-full border border-white/[0.22] bg-[#0B0B0E]/90 px-3.5 py-1 text-white shadow-sm">
-            02 · Cell Pathways
-          </span>
-          <span className="rounded-full border border-emerald-400/35 bg-[#090F0D]/90 px-3.5 py-1 text-emerald-200 shadow-sm">
-            03 · Cancer Origin
-          </span>
+        {/* Clean column headers */}
+        <div className="pointer-events-none absolute top-4 left-8 right-8 grid grid-cols-3 font-mono-tech text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
+          <span>Mutated Genes</span>
+          <span className="text-center">Cell Pathways</span>
+          <span className="text-right">Cancer Origins</span>
         </div>
 
         {/* SVG Bezier Wires */}
@@ -231,22 +226,20 @@ function PathwayWorkflowCanvas({
             const isHighlighted = !activeId || isOutgoing || isIncoming;
             const normW = Math.min(1, Math.abs(edge.weight || 0) / maxEdgeWeight);
 
-            const originColor = originColorMap.get(edge.target);
+            const isTopOriginEdge = originLayout[0]?.item.id === edge.target;
             const strokeColor = activeId
-              ? isOutgoing
-                ? '#22C55E'
-                : isIncoming
-                ? '#EF4444'
-                : '#3F3F46'
-              : originColor
-              ? originColor
-              : '#E4E4E7';
+              ? isOutgoing || isIncoming
+                ? ACCENT_HEX
+                : '#27272A'
+              : isTopOriginEdge
+                ? ACCENT_HEX
+                : 'rgba(255,255,255,0.22)';
 
             return (
               <g
                 key={`${edge.source}-${edge.target}-${idx}`}
                 style={{
-                  opacity: activeId ? (isHighlighted ? 0.95 : 0.14) : 0.72,
+                  opacity: activeId ? (isHighlighted ? 0.95 : 0.12) : isTopOriginEdge ? 0.85 : 0.55,
                   transition: 'opacity 180ms ease',
                 }}
               >
@@ -254,25 +247,25 @@ function PathwayWorkflowCanvas({
                   d={d}
                   fill="none"
                   stroke={strokeColor}
-                  strokeWidth={1.6 + normW * 2.4}
+                  strokeWidth={isTopOriginEdge || (activeId && isHighlighted) ? 1.8 + normW * 2.2 : 1.1 + normW * 1.4}
                   strokeLinecap="round"
                 />
                 {/* Start & End Port Dots */}
                 <circle
                   cx={src.outX}
                   cy={src.outY}
-                  r={3.5}
-                  fill="#09090B"
+                  r={3}
+                  fill="#040406"
                   stroke={strokeColor}
-                  strokeWidth={1.75}
+                  strokeWidth={1.5}
                 />
                 <circle
                   cx={tgt.inX}
                   cy={tgt.inY}
-                  r={3.5}
-                  fill="#09090B"
+                  r={3}
+                  fill="#040406"
                   stroke={strokeColor}
-                  strokeWidth={1.75}
+                  strokeWidth={1.5}
                 />
               </g>
             );
@@ -280,10 +273,11 @@ function PathwayWorkflowCanvas({
         </svg>
 
         {/* Stage 1: Gene Trigger Cards */}
-        {geneLayout.map(({ item, x, y, w, h }) => {
+        {geneLayout.map(({ item, x, y, w, h }, idx) => {
           const isSelected = selectedId === item.id;
           const isHovered = hoveredId === item.id;
           const isFilled = isHovered || isSelected;
+          const isTopGene = idx === 0;
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
           return (
@@ -309,70 +303,53 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.3 : 1,
-                backgroundColor: isFilled ? '#38BDF8' : '#09090C',
-                borderColor: isFilled ? '#38BDF8' : 'rgba(255,255,255,0.14)',
+                opacity: dimmed ? 0.24 : 1,
+                backgroundColor: isFilled ? ACCENT_HEX : '#0A0A0C',
+                borderColor: isFilled
+                  ? ACCENT_HEX
+                  : isTopGene
+                    ? 'rgba(52,211,153,0.45)'
+                    : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150"
+              className="absolute flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`truncate font-mono-tech text-xs font-semibold ${
+                  className={`truncate font-mono-tech text-sm font-bold tracking-tight ${
                     isFilled ? 'text-black' : 'text-white'
                   }`}
                 >
                   {item.label}
                 </span>
                 <span
-                  className={`text-[10px] font-mono-tech uppercase tracking-wider ${
-                    isFilled ? 'text-black/70 font-semibold' : 'text-zinc-500'
+                  className={`font-mono-tech text-xs font-bold tabular-nums ${
+                    isFilled ? 'text-black' : isTopGene ? 'text-emerald-400' : 'text-zinc-300'
                   }`}
                 >
-                  Gene
+                  {formatImpact(item.score)}
                 </span>
               </div>
 
-              <div
-                className={`rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1 ${
-                  isFilled
-                    ? 'border-black/15 bg-black/10'
-                    : 'border-white/[0.07] bg-black/50'
-                }`}
+              <div className="flex items-center justify-between border-t pt-2.5 text-[11px]"
+                style={{ borderColor: isFilled ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }}
               >
-                <div className="flex items-center justify-between">
-                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
-                    Impact
-                  </span>
-                  <span
-                    className={`font-mono-tech font-medium ${
-                      isFilled ? 'text-black' : 'text-sky-300'
-                    }`}
-                  >
-                    {formatImpact(item.score)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
-                    Connections
-                  </span>
-                  <span
-                    className={`font-mono-tech ${
-                      isFilled ? 'text-black font-medium' : 'text-zinc-200'
-                    }`}
-                  >
-                    {countLinks(item.id)} pathways
-                  </span>
-                </div>
+                <span className={isFilled ? 'text-black/70 font-medium' : 'text-zinc-500'}>
+                  Gene · {countLinks(item.id)} pathways
+                </span>
+                <span className={`font-mono-tech text-[10px] uppercase tracking-wider ${isFilled ? 'text-black/75 font-semibold' : 'text-zinc-500'}`}>
+                  #{idx + 1}
+                </span>
               </div>
             </button>
           );
         })}
 
         {/* Stage 2: Pathway Processor Cards */}
-        {pathwayLayout.map(({ item, x, y, w, h }) => {
+        {pathwayLayout.map(({ item, x, y, w, h }, idx) => {
           const isSelected = selectedId === item.id;
           const isHovered = hoveredId === item.id;
           const isFilled = isHovered || isSelected;
+          const isTopPathway = idx === 0;
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
           return (
@@ -398,60 +375,42 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.3 : 1,
-                backgroundColor: isFilled ? '#FFFFFF' : '#09090C',
-                borderColor: isFilled ? '#FFFFFF' : 'rgba(255,255,255,0.14)',
+                opacity: dimmed ? 0.24 : 1,
+                backgroundColor: isFilled ? '#FFFFFF' : '#0A0A0C',
+                borderColor: isFilled
+                  ? '#FFFFFF'
+                  : isTopPathway
+                    ? 'rgba(255,255,255,0.32)'
+                    : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3 text-left transition-all duration-150"
+              className="absolute flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 cursor-pointer"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start justify-between gap-2">
                 <span
-                  className={`truncate text-xs font-semibold ${
+                  className={`line-clamp-1 text-sm font-semibold leading-tight ${
                     isFilled ? 'text-black' : 'text-white'
                   }`}
                 >
                   {item.label}
                 </span>
                 <span
-                  className={`text-[10px] font-mono-tech uppercase tracking-wider ${
-                    isFilled ? 'text-black/70 font-semibold' : 'text-zinc-500'
+                  className={`shrink-0 font-mono-tech text-xs font-bold tabular-nums ${
+                    isFilled ? 'text-black' : 'text-zinc-200'
                   }`}
                 >
-                  Pathway
+                  {formatImpact(item.score)}
                 </span>
               </div>
 
-              <div
-                className={`rounded-lg border px-2.5 py-1.5 text-[11px] space-y-1 ${
-                  isFilled
-                    ? 'border-black/15 bg-black/10'
-                    : 'border-white/[0.07] bg-black/50'
-                }`}
+              <div className="flex items-center justify-between border-t pt-2.5 text-[11px]"
+                style={{ borderColor: isFilled ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }}
               >
-                <div className="flex items-center justify-between">
-                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
-                    Signal Weight
-                  </span>
-                  <span
-                    className={`font-mono-tech font-medium ${
-                      isFilled ? 'text-black' : 'text-white'
-                    }`}
-                  >
-                    {formatImpact(item.score)}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
-                    Active Links
-                  </span>
-                  <span
-                    className={`font-mono-tech ${
-                      isFilled ? 'text-black font-medium' : 'text-zinc-300'
-                    }`}
-                  >
-                    {countLinks(item.id)} edges
-                  </span>
-                </div>
+                <span className={isFilled ? 'text-black/70 font-medium' : 'text-zinc-500'}>
+                  Pathway · {countLinks(item.id)} links
+                </span>
+                <span className={`font-mono-tech text-[10px] uppercase tracking-wider ${isFilled ? 'text-black/75 font-semibold' : 'text-zinc-500'}`}>
+                  #{idx + 1}
+                </span>
               </div>
             </button>
           );
@@ -464,9 +423,9 @@ function PathwayWorkflowCanvas({
           const isFilled = isHovered || isSelected;
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
-          const color = ORIGIN_COLORS[idx % ORIGIN_COLORS.length];
           const isPrimary =
             item.label === explain.predicted_origin || idx === 0;
+          const accent = isPrimary ? ACCENT_HEX : '#E4E4E7';
           return (
             <button
               key={item.id}
@@ -490,70 +449,51 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.3 : 1,
-                backgroundColor: isFilled ? color : '#0A0A0D',
-                borderColor: isFilled ? color : 'rgba(255,255,255,0.16)',
+                opacity: dimmed ? 0.24 : 1,
+                backgroundColor: isFilled ? accent : '#0A0A0C',
+                borderColor: isFilled
+                  ? accent
+                  : isPrimary
+                    ? 'rgba(52,211,153,0.55)'
+                    : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150"
+              className="absolute flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 cursor-pointer"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-start justify-between gap-2">
                 <span
-                  className={`truncate text-xs font-semibold ${
+                  className={`truncate text-sm font-semibold ${
                     isFilled ? 'text-black' : 'text-white'
                   }`}
                 >
                   {item.label}
                 </span>
                 <span
-                  className="rounded-full px-2 py-0.5 text-[10px] font-mono-tech uppercase font-semibold"
-                  style={
+                  className={`shrink-0 rounded px-1.5 py-0.5 font-mono-tech text-[9px] font-semibold uppercase tracking-[0.12em] ${
                     isFilled
-                      ? {
-                          color: '#000000',
-                          backgroundColor: 'rgba(0,0,0,0.14)',
-                        }
-                      : {
-                          color,
-                          backgroundColor: `${color}1A`,
-                        }
-                  }
+                      ? 'bg-black/15 text-black'
+                      : isPrimary
+                        ? 'bg-emerald-500/15 text-emerald-400'
+                        : 'bg-white/[0.06] text-zinc-400'
+                  }`}
                 >
-                  {isPrimary ? 'Top Match' : 'Candidate'}
+                  {isPrimary ? 'Top' : `#${idx + 1}`}
                 </span>
               </div>
 
-              <div
-                className={`rounded-lg border px-2.5 py-2 text-[11px] space-y-1 ${
-                  isFilled
-                    ? 'border-black/15 bg-black/10'
-                    : 'border-white/[0.07] bg-black/55'
-                }`}
+              <div className="flex items-baseline justify-between border-t pt-2.5"
+                style={{ borderColor: isFilled ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }}
               >
-                <div className="flex items-center justify-between">
-                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
-                    Origin Score
-                  </span>
-                  <span
-                    className="font-mono-tech font-medium"
-                    style={{ color: isFilled ? '#000000' : color }}
-                  >
-                    {item.score !== undefined
-                      ? `${(item.score * 100).toFixed(1)}%`
-                      : 'Matched'}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className={isFilled ? 'text-black/75' : 'text-zinc-500'}>
-                    Input Pathways
-                  </span>
-                  <span
-                    className={`font-mono-tech ${
-                      isFilled ? 'text-black font-medium' : 'text-zinc-200'
-                    }`}
-                  >
-                    {countLinks(item.id)} active
-                  </span>
-                </div>
+                <span className={`text-[11px] ${isFilled ? 'text-black/70 font-medium' : 'text-zinc-500'}`}>
+                  {countLinks(item.id)} active inputs
+                </span>
+                <span
+                  className="font-mono-tech text-lg font-bold leading-none tabular-nums"
+                  style={{ color: isFilled ? '#000000' : isPrimary ? ACCENT_HEX : '#FFFFFF' }}
+                >
+                  {item.score !== undefined
+                    ? `${(item.score * 100).toFixed(1)}%`
+                    : '—'}
+                </span>
               </div>
             </button>
           );
@@ -1330,47 +1270,76 @@ export function PathwayNetwork({ explain, loading }: Props) {
   return (
     <div className="w-full space-y-2">
       {/* 01 · Signal Flow Pipeline */}
-      <section className="px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <span className="mt-1 font-mono-tech text-xs text-zinc-500">01</span>
-            <div>
-              <h2 className="text-2xl font-semibold tracking-tight text-white sm:text-3xl">
-                Signal Flow Network
-              </h2>
-              <p className="mt-1 text-sm text-zinc-400">
-                How mutated genes trigger cell pathways to point toward{' '}
-                <span className="font-medium text-white">
-                  {explain.predicted_origin}
-                </span>
-                .
-              </p>
-            </div>
+      <section className="px-4 py-12 sm:px-8 sm:py-14">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
+              01
+            </span>
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Signal Flow Network
+            </h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              How mutated genes trigger cell pathways toward{' '}
+              <span className="font-medium text-white">
+                {explain.predicted_origin}
+              </span>
+              .
+            </p>
           </div>
 
-          <div className="inline-flex rounded-full border border-white/[0.12] bg-[#0A0A0D] p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('workflow')}
-              className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
-                viewMode === 'workflow'
-                  ? 'bg-white text-black'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              Flow Canvas
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('graph')}
-              className={`rounded-full px-3.5 py-1 text-xs font-medium transition-colors ${
-                viewMode === 'graph'
-                  ? 'bg-white text-black'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              Interactive Graph
-            </button>
+          <div className="flex flex-wrap items-center gap-6">
+            <div className="flex items-center divide-x divide-white/[0.12]">
+              <div className="pr-5">
+                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                  Genes
+                </div>
+                <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
+                  {Math.min(explain.top_genes.length, 4)}
+                </div>
+              </div>
+              <div className="px-5">
+                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                  Pathways
+                </div>
+                <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
+                  {Math.min(explain.top_pathways.length, 4)}
+                </div>
+              </div>
+              <div className="pl-5">
+                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                  Links
+                </div>
+                <div className="mt-1 font-mono-tech text-lg font-bold leading-none tabular-nums" style={{ color: ACCENT_HEX }}>
+                  {explain.cytoscape_edges.length}
+                </div>
+              </div>
+            </div>
+
+            <div className="inline-flex rounded-md border border-white/[0.14] bg-white/[0.03] p-0.5 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
+              <button
+                type="button"
+                onClick={() => setViewMode('workflow')}
+                className={`rounded px-3 py-1.5 transition-colors cursor-pointer ${
+                  viewMode === 'workflow'
+                    ? 'bg-white/[0.14] font-semibold text-white'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Flow Canvas
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('graph')}
+                className={`rounded px-3 py-1.5 transition-colors cursor-pointer ${
+                  viewMode === 'graph'
+                    ? 'bg-white/[0.14] font-semibold text-white'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                Graph
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1391,18 +1360,21 @@ export function PathwayNetwork({ explain, loading }: Props) {
         )}
 
         {/* Selected Node Detail Strip */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-xs">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4 text-xs">
           {selectedNode ? (
             <>
               <div className="flex flex-wrap items-center gap-3">
-                <span className="rounded-full border border-white/[0.14] px-2.5 py-0.5 font-mono-tech uppercase text-zinc-300">
+                <span className="rounded border border-white/[0.14] bg-white/[0.04] px-2 py-0.5 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-300">
                   {selectedNode.type}
                 </span>
                 <span className="text-sm font-semibold text-white">
                   {selectedNode.label}
                 </span>
                 {selectedNode.score !== undefined && (
-                  <span className="font-mono-tech text-sky-300">
+                  <span
+                    className="font-mono-tech font-semibold tabular-nums"
+                    style={{ color: ACCENT_HEX }}
+                  >
                     Impact {selectedNode.score.toFixed(4)}
                   </span>
                 )}
@@ -1413,15 +1385,15 @@ export function PathwayNetwork({ explain, loading }: Props) {
               <button
                 type="button"
                 onClick={() => setSelectedNode(null)}
-                className="text-zinc-400 hover:text-white"
+                className="rounded border border-white/[0.12] px-2.5 py-1 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:border-white/[0.28] hover:text-white cursor-pointer"
               >
-                Clear selection
+                Clear
               </button>
             </>
           ) : (
             <span className="text-zinc-500">
               {viewMode === 'workflow'
-                ? 'Hover or click any node card to trace its active signal path.'
+                ? 'Hover or click any card to trace its active signal path.'
                 : 'Click any node to inspect its score, or drag and scroll to explore.'}
             </span>
           )}
