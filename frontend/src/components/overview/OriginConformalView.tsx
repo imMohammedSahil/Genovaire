@@ -186,9 +186,9 @@ export function OriginConformalView({
   });
 
   return (
-    <div className="space-y-2 pb-12">
+    <div className="pb-0">
       {/* 01 & 02 · Origin Telemetry + Key Sample Metrics (Side-by-Side) */}
-      <section className="px-4 pt-8 pb-12 sm:px-8 sm:pt-12 sm:pb-16">
+      <section className="flex min-h-[calc(100svh-56px)] flex-col justify-center px-4 py-10 sm:px-8 sm:py-12">
         <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:items-center">
           {/* Left: 01 · Most Likely Cancer Origin */}
           <div className="flex flex-col lg:col-span-6">
@@ -312,7 +312,7 @@ export function OriginConformalView({
       </section>
 
       {/* 03 · Safe Shortlist */}
-      <section className="mt-6 border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
+      <section className="flex min-h-[calc(100svh-56px)] flex-col justify-center border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
         <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
           <div>
             <span className="font-mono-tech text-[11px] uppercase tracking-[0.2em] text-zinc-500">
@@ -334,7 +334,7 @@ export function OriginConformalView({
       </section>
 
       {/* 04 · Conformal Probability Curve + Cutoff Threshold */}
-      <section className="border-t border-white/[0.08] px-3 py-4 sm:px-6 sm:py-5">
+      <section className="flex min-h-[calc(100svh-56px)] flex-col justify-center border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
           <div className="mb-3">
             <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
               04
@@ -527,7 +527,7 @@ export function OriginConformalView({
       </section>
 
       {/* 05 · Multi-Axis Origin Radar */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
+      <section className="flex min-h-[calc(100svh-56px)] flex-col justify-center border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-3">
             <div>
               <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
@@ -612,7 +612,7 @@ export function OriginConformalView({
         </section>
 
       {/* 06 · Key Mutated Genes */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
+      <section className="flex min-h-[calc(100svh-56px)] flex-col justify-center border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
@@ -716,7 +716,7 @@ export function OriginConformalView({
       </section>
 
       {/* 07 · Affected Cell Pathways Flow */}
-      <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
+      <section className="flex min-h-[calc(100svh-56px)] flex-col justify-center border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
           <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
             <div>
               <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
@@ -889,7 +889,7 @@ function BenchmarkCard({
   const crestLinePoints = peakGeoms.map((g) => `${g.cx.toFixed(1)},${g.apexY.toFixed(1)}`).join(' ');
 
   return (
-    <section className="border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
+    <section className="flex min-h-[calc(100svh-56px)] flex-col justify-center border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="font-mono-tech text-xs uppercase tracking-widest text-zinc-500">
