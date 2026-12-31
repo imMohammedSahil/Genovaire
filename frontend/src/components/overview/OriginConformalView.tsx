@@ -721,6 +721,27 @@ export function OriginConformalView({
                   tickLine={false}
                   unit="%"
                 />
+                <Tooltip
+                  cursor={false}
+                  content={({ active, payload }) => {
+                    if (!active || !payload?.length) return null;
+                    const row = payload[0].payload as {
+                      gene: string;
+                      impact: number;
+                      rawScore: number;
+                      isTop: boolean;
+                    };
+                    return (
+                      <div className="rounded-full border border-white/[0.14] bg-[#0B0B0E]/95 px-3.5 py-1.5 text-xs shadow-2xl backdrop-blur">
+                        <span className="font-mono-tech font-semibold text-white">{row.gene}</span>
+                        <span className="ml-2 font-mono-tech text-[11px] text-zinc-300">
+                          <span className="font-semibold text-white">{row.impact}%</span> ·{' '}
+                          {row.rawScore.toFixed(4)}
+                        </span>
+                      </div>
+                    );
+                  }}
+                />
                 <Bar dataKey="impact" radius={[12, 12, 3, 3]} maxBarSize={220}>
                   {geneChartData.map((entry) => (
                     <Cell
