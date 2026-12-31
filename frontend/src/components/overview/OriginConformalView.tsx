@@ -1921,8 +1921,6 @@ function PathwayAlluvialFlow({
                     height={g.h}
                     rx={16}
                     fill={fill}
-                    stroke={darkText ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.14)'}
-                    strokeWidth={1}
                   />
                   {g.h >= 34 && (
                     <>
@@ -1981,8 +1979,6 @@ function PathwayAlluvialFlow({
                     height={p.h}
                     rx={16}
                     fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#1F1F23'}
-                    stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.14)'}
-                    strokeWidth={1}
                   />
                   {p.h >= 46 ? (
                     <>
