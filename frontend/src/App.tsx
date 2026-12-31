@@ -14,6 +14,7 @@ import { OriginConformalView } from './components/overview/OriginConformalView';
 import { PathwayNetwork } from './components/network/PathwayNetwork';
 import { ClonalTree } from './components/evolution/ClonalTree';
 import { OrganMapper3D } from './components/anatomy3d/OrganMapper3D';
+import { useHeavyScroll } from './hooks/useHeavyScroll';
 
 type TabKey = 'overview' | 'network' | 'evolution' | 'anatomy';
 
@@ -238,9 +239,7 @@ export default function App() {
     root.dataset.theme = 'dark';
   }, []);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [activeTab, showSetup, showLanding]);
+  useHeavyScroll(`${showLanding}-${showSetup}-${activeTab}`);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
