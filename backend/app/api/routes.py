@@ -126,9 +126,46 @@ def get_demo_cases() -> Dict[str, object]:
             "patient_id": "SYNTHETIC_LINEAGE_01",
             "is_synthetic_demo": True,
             "biopsies": [
-                {"site_name": "Primary_Lung", "mutations": {"EGFR": 1, "STK11": 1, "KRAS": 1}},
-                {"site_name": "Met_Liver", "mutations": {"EGFR": 1, "PIK3CA": 1, "PTEN": 1}},
-                {"site_name": "Met_Brain", "mutations": {"EGFR": 1, "CDKN2A": 1, "RB1": 1}},
+                {
+                    "site_name": "Primary_Lung",
+                    "mutations": {"EGFR": 1, "KRAS": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
+                {
+                    "site_name": "Lymph_Node",
+                    "mutations": {"EGFR": 1, "KRAS": 1, "STK11": 1, "MET": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
+                {
+                    "site_name": "Met_Pleura",
+                    "mutations": {"EGFR": 1, "KRAS": 1, "STK11": 1, "MET": 1, "ALK": 1, "RET": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
+                {
+                    "site_name": "Met_Liver_A",
+                    "mutations": {"EGFR": 1, "KRAS": 1, "PIK3CA": 1, "PTEN": 1, "APC": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
+                {
+                    "site_name": "Met_Liver_B",
+                    "mutations": {"EGFR": 1, "KRAS": 1, "PIK3CA": 1, "PTEN": 1, "APC": 1, "SMAD4": 1, "CTNNB1": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
+                {
+                    "site_name": "Met_Brain",
+                    "mutations": {"EGFR": 1, "KRAS": 1, "CDKN2A": 1, "RB1": 1, "ATRX": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
+                {
+                    "site_name": "Met_Bone",
+                    "mutations": {"EGFR": 1, "KRAS": 1, "CDKN2A": 1, "RB1": 1, "ERBB2": 1, "FGFR3": 1, "BRCA2": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
+                {
+                    "site_name": "Met_Adrenal",
+                    "mutations": {"EGFR": 1, "KRAS": 1, "BRAF": 1, "ATM": 1, "SETD2": 1},
+                    "sequenced_genes": ["EGFR", "KRAS", "STK11", "MET", "NF1", "ALK", "RET", "PIK3CA", "PTEN", "APC", "AXIN1", "SMAD4", "CTNNB1", "GNAS", "CDKN2A", "RB1", "ATRX", "IDH1", "ERBB2", "FGFR3", "BRCA2", "BRAF", "ATM", "SETD2", "KEAP1"],
+                },
             ],
         },
     }
