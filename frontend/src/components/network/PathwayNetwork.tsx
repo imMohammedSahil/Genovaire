@@ -1486,23 +1486,93 @@ export function PathwayNetwork({ explain, loading }: Props) {
       </section>
 
       {/* 02 · Pathway & Gene Impact Comparison */}
-      <section className="min-h-[calc(100vh-5rem)] flex flex-col justify-center border-t border-white/[0.08] px-3 py-8 sm:px-6 sm:py-10">
-        <div className="mb-8 flex items-start gap-4">
-          <span className="mt-1 font-mono-tech text-xs text-zinc-500">02</span>
+      <section className="min-h-[calc(100svh-56px)] flex flex-col justify-center border-t border-white/[0.08] px-4 py-12 sm:px-8 sm:py-14">
+        <div className="mb-10 flex flex-wrap items-end justify-between gap-6">
           <div>
-            <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
+              02
+            </span>
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
               Top Pathways &amp; Driver Genes
             </h2>
             <p className="mt-1 text-sm text-zinc-400">
               Strongest biological pathways and mutated genes driving this prediction.
             </p>
           </div>
+
+          <div className="flex flex-wrap items-center divide-x divide-white/[0.12]">
+            {pathwayData[0] && (
+              <div className="pr-5">
+                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                  Top Pathway
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="text-sm font-semibold text-white">
+                    {pathwayData[0].name}
+                  </span>
+                  <span
+                    className="font-mono-tech text-xs font-bold tabular-nums"
+                    style={{ color: ACCENT_HEX }}
+                  >
+                    {pathwayData[0].primary.toFixed(3)}
+                  </span>
+                </div>
+              </div>
+            )}
+            {geneData[0] && (
+              <div className="px-5">
+                <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                  Top Gene
+                </div>
+                <div className="mt-1 flex items-baseline gap-2">
+                  <span className="font-mono-tech text-sm font-bold text-white">
+                    {geneData[0].name}
+                  </span>
+                  <span
+                    className="font-mono-tech text-xs font-bold tabular-nums"
+                    style={{ color: ACCENT_HEX }}
+                  >
+                    {geneData[0].primary.toFixed(3)}
+                  </span>
+                </div>
+              </div>
+            )}
+            <div className="pl-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Shown
+              </div>
+              <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
+                {pathwayData.length + geneData.length}
+              </div>
+            </div>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
           {/* Left: Top Pathways Horizontal Grouped Pill Bar Chart */}
           <div>
-            <div className="h-[310px] w-full">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+              <div className="flex items-center gap-2">
+                <h3 className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+                  Cell Pathways
+                </h3>
+                <span className="font-mono-tech text-[11px] text-zinc-500">
+                  · {pathwayData.length}
+                </span>
+              </div>
+              <div className="flex items-center gap-4 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-400" />
+                  Impact
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-400/60" />
+                  Linked Flow
+                </span>
+              </div>
+            </div>
+
+            <div className="h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={pathwayData}
@@ -1522,12 +1592,12 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   <CartesianGrid
                     horizontal={false}
                     vertical={true}
-                    strokeDasharray="3 3"
-                    stroke="rgba(255,255,255,0.08)"
+                    strokeDasharray="3 5"
+                    stroke="rgba(255,255,255,0.06)"
                   />
                   <XAxis
                     type="number"
-                    tick={{ fill: '#71717a', fontSize: 11 }}
+                    tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
                     axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
                     tickLine={false}
                   />
@@ -1540,12 +1610,12 @@ export function PathwayNetwork({ explain, loading }: Props) {
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={false}
+                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                     content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null;
                       return (
-                        <div className="rounded-xl border border-white/10 bg-[#18181B] px-3 py-2 shadow-2xl">
-                          <p className="mb-1.5 text-[11px] font-medium text-zinc-400">
+                        <div className="rounded-lg border border-white/[0.14] bg-[#0B0B0E] px-3 py-2 shadow-2xl">
+                          <p className="mb-1.5 text-[11px] font-semibold text-white">
                             {label}
                           </p>
                           <div className="space-y-1">
@@ -1554,14 +1624,14 @@ export function PathwayNetwork({ explain, loading }: Props) {
                                 key={String(entry.dataKey)}
                                 className="flex items-center justify-between gap-4 text-xs"
                               >
-                                <span className="inline-flex items-center gap-2 text-zinc-200">
+                                <span className="inline-flex items-center gap-2 text-zinc-300">
                                   <span
-                                    className="h-2.5 w-2.5 rounded-[3px]"
+                                    className="h-2 w-2 rounded-[2px]"
                                     style={{ backgroundColor: entry.color }}
                                   />
                                   {entry.name}
                                 </span>
-                                <span className="font-mono-tech font-medium text-white">
+                                <span className="font-mono-tech font-semibold text-white tabular-nums">
                                   {Number(entry.value).toFixed(3)}
                                 </span>
                               </div>
@@ -1574,9 +1644,9 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   <Bar
                     dataKey="primary"
                     name="Pathway Impact"
-                    fill="#5B5CEB"
-                    radius={[6, 6, 6, 6]}
-                    barSize={11}
+                    fill={ACCENT_HEX}
+                    radius={[5, 5, 5, 5]}
+                    barSize={12}
                   >
                     {pathwayData.map((entry, idx) => {
                       const dimmed =
@@ -1584,7 +1654,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       return (
                         <Cell
                           key={entry.name}
-                          fill={dimmed ? '#3F3F46' : '#5B5CEB'}
+                          fill={dimmed ? '#27272A' : idx === 0 ? ACCENT_HEX : 'rgba(52,211,153,0.62)'}
                           fillOpacity={dimmed ? 0.35 : 1}
                           style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
                         />
@@ -1593,10 +1663,10 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   </Bar>
                   <Bar
                     dataKey="secondary"
-                    name="Linked Gene Flow"
-                    fill="#93B4E8"
-                    radius={[6, 6, 6, 6]}
-                    barSize={11}
+                    name="Linked Flow"
+                    fill="rgba(255,255,255,0.28)"
+                    radius={[5, 5, 5, 5]}
+                    barSize={12}
                   >
                     {pathwayData.map((entry, idx) => {
                       const dimmed =
@@ -1604,8 +1674,8 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       return (
                         <Cell
                           key={entry.name}
-                          fill={dimmed ? '#52525B' : '#93B4E8'}
-                          fillOpacity={dimmed ? 0.3 : 1}
+                          fill={dimmed ? '#27272A' : 'rgba(255,255,255,0.28)'}
+                          fillOpacity={dimmed ? 0.25 : 1}
                           style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
                         />
                       );
@@ -1614,31 +1684,32 @@ export function PathwayNetwork({ explain, loading }: Props) {
                 </BarChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
-              <div className="flex items-center gap-2.5">
-                <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                  Most Active Cell Pathways
-                </h3>
-                <span className="font-mono-tech text-xs text-zinc-500">
-                  · {pathwayData.length} shown
-                </span>
-              </div>
-              <div className="flex items-center gap-5 text-xs text-zinc-300">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
-                  Pathway Impact
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
-                  Linked Gene Flow
-                </span>
-              </div>
-            </div>
           </div>
 
           {/* Right: Top Genes Horizontal Grouped Pill Bar Chart */}
           <div>
-            <div className="h-[310px] w-full">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+              <div className="flex items-center gap-2">
+                <h3 className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+                  Mutated Genes
+                </h3>
+                <span className="font-mono-tech text-[11px] text-zinc-500">
+                  · {geneData.length}
+                </span>
+              </div>
+              <div className="flex items-center gap-4 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-400" />
+                  Impact
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-400/60" />
+                  Pathway Flow
+                </span>
+              </div>
+            </div>
+
+            <div className="h-[320px] w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={geneData}
@@ -1658,12 +1729,12 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   <CartesianGrid
                     horizontal={false}
                     vertical={true}
-                    strokeDasharray="3 3"
-                    stroke="rgba(255,255,255,0.08)"
+                    strokeDasharray="3 5"
+                    stroke="rgba(255,255,255,0.06)"
                   />
                   <XAxis
                     type="number"
-                    tick={{ fill: '#71717a', fontSize: 11 }}
+                    tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
                     axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
                     tickLine={false}
                   />
@@ -1671,17 +1742,17 @@ export function PathwayNetwork({ explain, loading }: Props) {
                     type="category"
                     dataKey="name"
                     width={90}
-                    tick={{ fill: '#e4e4e7', fontSize: 11 }}
+                    tick={{ fill: '#e4e4e7', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
                     axisLine={false}
                     tickLine={false}
                   />
                   <Tooltip
-                    cursor={false}
+                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
                     content={({ active, payload, label }) => {
                       if (!active || !payload?.length) return null;
                       return (
-                        <div className="rounded-xl border border-white/10 bg-[#18181B] px-3 py-2 shadow-2xl">
-                          <p className="mb-1.5 text-[11px] font-medium text-zinc-400">
+                        <div className="rounded-lg border border-white/[0.14] bg-[#0B0B0E] px-3 py-2 shadow-2xl">
+                          <p className="mb-1.5 font-mono-tech text-[11px] font-semibold text-white">
                             {label}
                           </p>
                           <div className="space-y-1">
@@ -1690,14 +1761,14 @@ export function PathwayNetwork({ explain, loading }: Props) {
                                 key={String(entry.dataKey)}
                                 className="flex items-center justify-between gap-4 text-xs"
                               >
-                                <span className="inline-flex items-center gap-2 text-zinc-200">
+                                <span className="inline-flex items-center gap-2 text-zinc-300">
                                   <span
-                                    className="h-2.5 w-2.5 rounded-[3px]"
+                                    className="h-2 w-2 rounded-[2px]"
                                     style={{ backgroundColor: entry.color }}
                                   />
                                   {entry.name}
                                 </span>
-                                <span className="font-mono-tech font-medium text-white">
+                                <span className="font-mono-tech font-semibold text-white tabular-nums">
                                   {Number(entry.value).toFixed(3)}
                                 </span>
                               </div>
@@ -1710,9 +1781,9 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   <Bar
                     dataKey="primary"
                     name="Gene Impact"
-                    fill="#5B5CEB"
-                    radius={[6, 6, 6, 6]}
-                    barSize={11}
+                    fill={ACCENT_HEX}
+                    radius={[5, 5, 5, 5]}
+                    barSize={12}
                   >
                     {geneData.map((entry, idx) => {
                       const dimmed =
@@ -1720,7 +1791,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       return (
                         <Cell
                           key={entry.name}
-                          fill={dimmed ? '#3F3F46' : '#5B5CEB'}
+                          fill={dimmed ? '#27272A' : idx === 0 ? ACCENT_HEX : 'rgba(52,211,153,0.62)'}
                           fillOpacity={dimmed ? 0.35 : 1}
                           style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
                         />
@@ -1730,9 +1801,9 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   <Bar
                     dataKey="secondary"
                     name="Pathway Flow"
-                    fill="#93B4E8"
-                    radius={[6, 6, 6, 6]}
-                    barSize={11}
+                    fill="rgba(255,255,255,0.28)"
+                    radius={[5, 5, 5, 5]}
+                    barSize={12}
                   >
                     {geneData.map((entry, idx) => {
                       const dimmed =
@@ -1740,8 +1811,8 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       return (
                         <Cell
                           key={entry.name}
-                          fill={dimmed ? '#52525B' : '#93B4E8'}
-                          fillOpacity={dimmed ? 0.3 : 1}
+                          fill={dimmed ? '#27272A' : 'rgba(255,255,255,0.28)'}
+                          fillOpacity={dimmed ? 0.25 : 1}
                           style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
                         />
                       );
@@ -1749,26 +1820,6 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   </Bar>
                 </BarChart>
               </ResponsiveContainer>
-            </div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.06] pt-3">
-              <div className="flex items-center gap-2.5">
-                <h3 className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                  Top Mutated Genes
-                </h3>
-                <span className="font-mono-tech text-xs text-zinc-500">
-                  · {geneData.length} shown
-                </span>
-              </div>
-              <div className="flex items-center gap-5 text-xs text-zinc-300">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-[4px] bg-[#5B5CEB]" />
-                  Gene Impact
-                </span>
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-3 w-3 rounded-[4px] bg-[#93B4E8]" />
-                  Pathway Flow
-                </span>
-              </div>
             </div>
           </div>
         </div>
