@@ -624,9 +624,9 @@ export function OriginConformalView({
                           }}
                         />
                       </div>
-                      <div className="h-[3px] w-full overflow-hidden rounded-full bg-white/[0.05]">
+                      <div className="h-[4px] w-full overflow-hidden rounded-full bg-white/[0.08]">
                         <div
-                          className="h-full rounded-full bg-zinc-400/60 transition-all duration-500"
+                          className="h-full rounded-full bg-zinc-200/85 transition-all duration-500"
                           style={{ width: `${Math.max(3, row.secondary)}%` }}
                         />
                       </div>
@@ -2011,11 +2011,11 @@ function SmoothPolarRadar({
       >
         <defs>
           <linearGradient id="smoothRadarFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={accentHex} stopOpacity={0.14} />
-            <stop offset="100%" stopColor={accentHex} stopOpacity={0.38} />
+            <stop offset="0%" stopColor={accentHex} stopOpacity={0.22} />
+            <stop offset="100%" stopColor={accentHex} stopOpacity={0.5} />
           </linearGradient>
           <linearGradient id="smoothRadarStroke" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={accentHex} stopOpacity={0.55} />
+            <stop offset="0%" stopColor={accentHex} stopOpacity={0.75} />
             <stop offset="100%" stopColor={accentHex} stopOpacity={1} />
           </linearGradient>
         </defs>
@@ -2026,9 +2026,9 @@ function SmoothPolarRadar({
             cx={0}
             cy={0}
             r={maxR}
-            fill="rgba(255,255,255,0.02)"
-            stroke="rgba(255,255,255,0.12)"
-            strokeWidth={1}
+            fill="rgba(255,255,255,0.03)"
+            stroke="rgba(255,255,255,0.22)"
+            strokeWidth={1.25}
           />
 
           {/* Inner concentric rings */}
@@ -2039,7 +2039,7 @@ function SmoothPolarRadar({
               cy={0}
               r={(tick / 100) * maxR}
               fill="none"
-              stroke="rgba(255,255,255,0.08)"
+              stroke="rgba(255,255,255,0.16)"
               strokeWidth={1}
               strokeDasharray="3 4"
             />
@@ -2055,8 +2055,9 @@ function SmoothPolarRadar({
                 key={`scale-${tick}`}
                 x={lx + 4}
                 y={ly + 3}
-                fill="#71717A"
-                fontSize={9.5}
+                fill="#A1A1AA"
+                fontSize={10.5}
+                fontWeight={500}
                 fontFamily="JetBrains Mono, monospace"
               >
                 {tick}
@@ -2093,9 +2094,9 @@ function SmoothPolarRadar({
                   x2={sx}
                   y2={sy}
                   stroke={
-                    isHovered ? 'rgba(255,255,255,0.42)' : 'rgba(255,255,255,0.10)'
+                    isHovered ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.22)'
                   }
-                  strokeWidth={isHovered ? 1.5 : 1}
+                  strokeWidth={isHovered ? 1.75 : 1}
                 />
                 {/* Generous invisible hit circle for easy hovering */}
                 <circle cx={sx} cy={sy} r={14} fill="transparent" />
@@ -2103,16 +2104,17 @@ function SmoothPolarRadar({
                 <circle
                   cx={sx}
                   cy={sy}
-                  r={isHovered ? 4.5 : 3.2}
-                  fill={isHovered ? accentHex : 'rgba(255,255,255,0.3)'}
+                  r={isHovered ? 5 : 3.8}
+                  fill={isHovered ? accentHex : '#FFFFFF'}
+                  opacity={isHovered ? 1 : 0.75}
                 />
                 <text
                   x={lx}
                   y={ly + 3}
                   textAnchor={anchor}
-                  fill={isHovered ? '#FFFFFF' : '#D4D4D8'}
-                  fontSize={11}
-                  fontWeight={isHovered ? 600 : 500}
+                  fill={isHovered ? '#FFFFFF' : '#E4E4E7'}
+                  fontSize={11.5}
+                  fontWeight={isHovered ? 700 : 500}
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {d.axis}
@@ -2124,10 +2126,10 @@ function SmoothPolarRadar({
           {/* #2 Secondary dashed contour */}
           <path
             d={secondaryPath}
-            fill="rgba(255,255,255,0.03)"
-            stroke="rgba(161,161,170,0.65)"
-            strokeWidth={1.5}
-            strokeDasharray="4 4"
+            fill="rgba(255,255,255,0.08)"
+            stroke="rgba(255,255,255,0.8)"
+            strokeWidth={2}
+            strokeDasharray="5 4"
             className="pointer-events-none"
           />
 
@@ -2136,33 +2138,39 @@ function SmoothPolarRadar({
             d={primaryPath}
             fill="url(#smoothRadarFill)"
             stroke="url(#smoothRadarStroke)"
-            strokeWidth={2.5}
+            strokeWidth={3}
             className="pointer-events-none"
           />
 
-          {/* Hovered axis value markers on both curves */}
-          {hoveredIdx !== null && (
-            <>
-              <circle
-                cx={Math.sin(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].secondary)}
-                cy={-Math.cos(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].secondary)}
-                r={3.5}
-                fill="#000000"
-                stroke="#A1A1AA"
-                strokeWidth={2}
-                className="pointer-events-none"
-              />
-              <circle
-                cx={Math.sin(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].primary)}
-                cy={-Math.cos(angleFor(hoveredIdx)) * radiusFor(data[hoveredIdx].primary)}
-                r={5}
-                fill={accentHex}
-                stroke="#000000"
-                strokeWidth={1.75}
-                className="pointer-events-none"
-              />
-            </>
-          )}
+          {/* Always-visible vertex dots on both curves */}
+          {data.map((d, idx) => {
+            const theta = angleFor(idx);
+            const isHovered = hoveredIdx === idx;
+            const px = Math.sin(theta) * radiusFor(d.primary);
+            const py = -Math.cos(theta) * radiusFor(d.primary);
+            const sx = Math.sin(theta) * radiusFor(d.secondary);
+            const sy = -Math.cos(theta) * radiusFor(d.secondary);
+            return (
+              <g key={`v-${d.axis}`} className="pointer-events-none">
+                <circle
+                  cx={sx}
+                  cy={sy}
+                  r={isHovered ? 4.5 : 3}
+                  fill="#000000"
+                  stroke="#FFFFFF"
+                  strokeWidth={isHovered ? 2.25 : 1.5}
+                />
+                <circle
+                  cx={px}
+                  cy={py}
+                  r={isHovered ? 6 : 4}
+                  fill={accentHex}
+                  stroke="#000000"
+                  strokeWidth={1.75}
+                />
+              </g>
+            );
+          })}
         </g>
       </svg>
 
