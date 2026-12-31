@@ -123,6 +123,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
   const fadeRafRef = useRef<number | null>(null);
   const watchdogRef = useRef<number | null>(null);
   const pendingPlayRef = useRef(false);
+  const hasStartedRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -168,10 +169,13 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     [cancelFade]
   );
 
-  const playFromStart = useCallback(
+  const playOrResume = useCallback(
     (player: YTPlayer) => {
       try {
-        player.seekTo(START_SECONDS, true);
+        if (!hasStartedRef.current) {
+          player.seekTo(START_SECONDS, true);
+          hasStartedRef.current = true;
+        }
         player.playVideo();
         startFadeIn(player);
         setPlaying(true);
@@ -207,7 +211,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
             e.target.setVolume(0);
             if (pendingPlayRef.current) {
               pendingPlayRef.current = false;
-              playFromStart(e.target);
+              playOrResume(e.target);
             }
           } catch {
             // Allow manual retry on next click
@@ -234,7 +238,9 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
             clearWatchdog();
             watchdogRef.current = window.setTimeout(() => {
               try {
-                e.target.seekTo(START_SECONDS, true);
+                if (!hasStartedRef.current) {
+                  e.target.seekTo(START_SECONDS, true);
+                }
                 e.target.playVideo();
               } catch {
                 setPlaying(false);
@@ -250,7 +256,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
         },
       },
     });
-  }, [cancelFade, clearWatchdog, playFromStart]);
+  }, [cancelFade, clearWatchdog, playOrResume]);
 
   useEffect(() => {
     if (window.YT?.Player) {
@@ -293,7 +299,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
 
       const player = playerRef.current;
       if (player && ready) {
-        playFromStart(player);
+        playOrResume(player);
       } else {
         pendingPlayRef.current = true;
       }
@@ -301,7 +307,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
 
     window.addEventListener('click', onFirstClick, { once: true });
     return () => window.removeEventListener('click', onFirstClick);
-  }, [hasInteracted, playFromStart, ready]);
+  }, [hasInteracted, playOrResume, ready]);
 
   const toggle = useCallback(() => {
     setHasInteracted(true);
@@ -321,9 +327,9 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
       }
       setPlaying(false);
     } else {
-      playFromStart(player);
+      playOrResume(player);
     }
-  }, [cancelFade, clearWatchdog, playFromStart, playing, ready]);
+  }, [cancelFade, clearWatchdog, playOrResume, playing, ready]);
 
   return (
     <AmbientSoundContext.Provider value={{ playing, ready, toggle }}>
