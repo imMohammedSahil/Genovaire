@@ -375,7 +375,7 @@ export function OriginConformalView({
           </div>
         </div>
 
-        <div className="h-[240px] w-full sm:h-[260px]">
+        <div className="h-[320px] w-full sm:h-[360px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={curveData} margin={{ top: 32, right: 28, left: 4, bottom: 8 }}>
               <defs>
