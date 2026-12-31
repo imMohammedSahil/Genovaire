@@ -295,7 +295,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     scene.background = new THREE.Color(0x040406);
 
     const camera = new THREE.PerspectiveCamera(36, width / height, 0.05, 50);
-    camera.position.set(0.45, 0.18, 1.85);
+    camera.position.set(0.28, 0.24, 1.25);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -323,6 +323,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     const goalCamPos = new THREE.Vector3();
     const goalTarget = new THREE.Vector3();
     let isDragging = false;
+    let hasUserInteracted = false;
 
     const startTransition = (targetPos: THREE.Vector3, camPos: THREE.Vector3, resetRot = false) => {
       goalTarget.copy(targetPos);
@@ -333,6 +334,7 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
 
     const onControlStart = () => {
       isDragging = true;
+      hasUserInteracted = true;
       transitionActive = false;
       resetRotationActive = false;
     };
@@ -441,47 +443,68 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
     let originLocalAnchor = new THREE.Vector3(...(originSpec?.fallbackPos ?? [0, 0.3, 0]));
     let biopsyLocalAnchor = new THREE.Vector3(...biopsySpec.fallbackPos);
 
-    const frameBox = (localBox: THREE.Box3, fallbackLocal: THREE.Vector3, minDist = 0.52) => {
+    const frameBox = (
+      localBox: THREE.Box3,
+      fallbackLocal: THREE.Vector3,
+      minDist = 0.36,
+      padding = 1.12,
+      resetRot = false
+    ) => {
       const hasBox = !localBox.isEmpty();
       const localCenter = hasBox ? localBox.getCenter(new THREE.Vector3()) : fallbackLocal.clone();
-      const worldCenter = anatomyRoot.localToWorld(localCenter.clone());
+      const worldCenter = resetRot
+        ? localCenter.clone()
+        : anatomyRoot.localToWorld(localCenter.clone());
       const sphere = hasBox
         ? localBox.getBoundingSphere(new THREE.Sphere())
-        : new THREE.Sphere(fallbackLocal.clone(), 0.16);
-      const fovRad = THREE.MathUtils.degToRad(camera.fov);
-      const fitDist = (sphere.radius / Math.sin(fovRad / 2)) * 1.45;
-      const dist = Math.max(minDist, Math.min(2.6, fitDist));
-      const dir = new THREE.Vector3(0.28, 0.14, 1.0).normalize();
+        : new THREE.Sphere(fallbackLocal.clone(), 0.14);
+      const vFov = THREE.MathUtils.degToRad(camera.fov);
+      const hFov = 2 * Math.atan(Math.tan(vFov / 2) * Math.max(0.8, camera.aspect));
+      const limitingFov = Math.min(vFov, hFov);
+      const fitDist = (sphere.radius / Math.sin(limitingFov / 2)) * padding;
+      const dist = Math.max(minDist, Math.min(2.0, fitDist));
+      const dir = new THREE.Vector3(0.24, 0.12, 1.0).normalize();
       const camPos = worldCenter.clone().addScaledVector(dir, dist);
-      startTransition(worldCenter, camPos);
+      startTransition(worldCenter, camPos, resetRot);
+    };
+
+    const getSitesBox = () => {
+      const combined = new THREE.Box3();
+      if (!originBox.isEmpty()) combined.union(originBox);
+      if (!biopsyBox.isEmpty()) combined.union(biopsyBox);
+      return combined;
     };
 
     const focusView = (mode: 'overview' | 'origin' | 'biopsy' | 'reset') => {
       if (mode === 'reset') {
         setSelectedView('overview');
-        startTransition(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0.45, 0.18, 1.85), true);
+        const combined = getSitesBox();
+        if (!combined.isEmpty()) {
+          combined.expandByScalar(0.06);
+          frameBox(combined, new THREE.Vector3(0, 0.16, 0), 0.72, 1.18, true);
+        } else {
+          startTransition(new THREE.Vector3(0, 0.16, 0), new THREE.Vector3(0.26, 0.24, 1.18), true);
+        }
         return;
       }
       setSelectedView(mode);
       if (mode === 'origin' && originSpec) {
         setAutoRotate(false);
-        frameBox(originBox, originLocalAnchor, 0.52);
+        frameBox(originBox, originLocalAnchor, 0.36, 1.08);
         return;
       }
       if (mode === 'biopsy') {
         setAutoRotate(false);
-        frameBox(biopsyBox, biopsyLocalAnchor, 0.48);
+        frameBox(biopsyBox, biopsyLocalAnchor, 0.34, 1.08);
         return;
       }
-      // Overview: nicely frame origin + biopsy + connecting arc in a 3/4 view
-      const combined = new THREE.Box3();
-      if (!originBox.isEmpty()) combined.union(originBox);
-      if (!biopsyBox.isEmpty()) combined.union(biopsyBox);
+      // Overview: tightly frame origin + biopsy + connecting arc
+      const combined = getSitesBox();
       if (!combined.isEmpty()) {
-        combined.expandByScalar(0.14);
-        frameBox(combined, new THREE.Vector3(0, 0.12, 0), 1.05);
+        combined.expandByScalar(0.06);
+        frameBox(combined, new THREE.Vector3(0, 0.16, 0), 0.72, 1.18);
       } else {
-        startTransition(new THREE.Vector3(0, 0.06, 0), new THREE.Vector3(0.45, 0.18, 1.85), true);
+        startTransition(new THREE.Vector3(0, 0.16, 0), new THREE.Vector3(0.26, 0.24, 1.18), true);
       }
     };
     focusViewRef.current = focusView;
@@ -690,6 +713,9 @@ export function OrganMapper3D({ predictedOrigin, observedSite }: Props) {
           doneCount += 1;
           setLoadedCount(doneCount);
           rebuildOverlay();
+          if (doneCount === SYSTEM_FILES.length && !hasUserInteracted) {
+            focusView('overview');
+          }
         },
         undefined,
         () => {
