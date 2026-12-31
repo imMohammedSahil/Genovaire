@@ -14,6 +14,7 @@ import { OriginConformalView } from './components/overview/OriginConformalView';
 import { PathwayNetwork } from './components/network/PathwayNetwork';
 import { ClonalTree } from './components/evolution/ClonalTree';
 import { OrganMapper3D } from './components/anatomy3d/OrganMapper3D';
+import { AmbientSoundPill, AmbientSoundProvider } from './components/audio/AmbientSound';
 import { useHeavyScroll } from './hooks/useHeavyScroll';
 
 type TabKey = 'overview' | 'network' | 'evolution' | 'anatomy';
@@ -370,6 +371,7 @@ export default function App() {
   };
 
   return (
+    <AmbientSoundProvider>
     <div
       className={`min-h-screen flex flex-col overflow-x-clip transition-colors duration-300 ${
         isLight ? 'bg-[#FAFAF8] text-[#111111]' : 'bg-black text-[#F5F5F7]'
@@ -443,6 +445,11 @@ export default function App() {
               })}
             </nav>
           )}
+
+          {/* Top-right persistent ambient sound pill */}
+          <div className="absolute right-0 flex items-center">
+            <AmbientSoundPill />
+          </div>
         </div>
       </header>
 
@@ -516,6 +523,7 @@ export default function App() {
             </main>
       )}
       </div>
-          </div>
-          );
+    </div>
+    </AmbientSoundProvider>
+  );
 }
