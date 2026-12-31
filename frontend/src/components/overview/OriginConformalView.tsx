@@ -732,13 +732,7 @@ export function OriginConformalView({
                     };
                     return (
                       <div className="rounded-xl border border-white/[0.14] bg-[#0B0B0E]/95 px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur">
-                        <div className="flex items-center gap-2">
-                          <span
-                            className="h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: row.isTop ? confStyle.hex : 'rgba(255,255,255,0.4)' }}
-                          />
-                          <span className="font-mono-tech font-semibold text-white">{row.gene}</span>
-                        </div>
+                        <div className="font-mono-tech font-semibold text-white">{row.gene}</div>
                         <div className="mt-1 font-mono-tech text-[11px] text-zinc-300">
                           <span className="font-semibold text-white">{row.impact}%</span> impact · weight{' '}
                           {row.rawScore.toFixed(4)}
