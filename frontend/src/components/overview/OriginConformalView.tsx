@@ -1624,6 +1624,8 @@ function PathwayAlluvialFlow({
 
   // 1. Left stacked bar: Genes
   const safeGenes = genes.length > 0 ? genes : [{ gene: 'SAMPLE', score: 1 }];
+  const geneGap = 14;
+  const geneTotalH = usableHeight - geneGap * Math.max(safeGenes.length - 1, 0);
   const totalGeneScore = Math.max(
     safeGenes.reduce((s, g) => s + Math.abs(g.score), 0),
     1e-6
@@ -1631,7 +1633,7 @@ function PathwayAlluvialFlow({
   let geneCursorY = topPad;
   const geneNodes = safeGenes.map((g, idx) => {
     const share = Math.abs(g.score) / totalGeneScore;
-    const h = Math.max(28, share * usableHeight);
+    const h = Math.max(28, share * geneTotalH);
     const node = {
       id: `gene:${g.gene}`,
       label: g.gene,
@@ -1645,12 +1647,12 @@ function PathwayAlluvialFlow({
     return node;
   });
   // Normalize total height of stacked bar cleanly
-  const geneScale = usableHeight / Math.max(geneCursorY - topPad, 1);
+  const geneScale = geneTotalH / Math.max(geneCursorY - topPad, 1);
   let normGeneY = topPad;
   geneNodes.forEach((n) => {
     n.y = normGeneY;
     n.h = n.h * geneScale;
-    normGeneY += n.h;
+    normGeneY += n.h + geneGap;
   });
 
   // 2. Center nodes: Pathways (spaced with crisp breathing room)
