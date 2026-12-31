@@ -1751,8 +1751,8 @@ export function PathwayNetwork({ explain, loading }: Props) {
       </section>
 
       {/* 03 · Strongest Signal Links */}
-      <section className="min-h-[calc(100svh-56px)] flex flex-col justify-center border-t border-white/[0.08] px-4 py-12 sm:px-8 sm:py-14">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+      <section className="min-h-[calc(100svh-56px)] flex flex-col justify-center border-t border-white/[0.08] px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
           <div>
             <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               03
@@ -1870,7 +1870,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
             }));
 
           const rowCount = Math.max(leftNodes.length, rightNodes.length, 4);
-          const svgHeight = Math.max(300, rowCount * 46 + 24);
+          const svgHeight = Math.max(260, rowCount * 40 + 20);
           const svgWidth = 960;
           const leftX = 215;
           const rightX = 745;
@@ -1911,7 +1911,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
               <div className="w-full overflow-x-auto">
                 <svg
                   viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-                  className="h-auto w-full select-none"
+                  className="mx-auto block w-full max-h-[calc(100svh-245px)] select-none"
                 >
                   <defs>
                     <linearGradient
@@ -2108,7 +2108,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
               </div>
 
               {/* Bottom legend + active ribbon telemetry */}
-              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-3">
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-2.5">
                 <div className="flex flex-wrap items-center gap-5 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
                   <span className="inline-flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
