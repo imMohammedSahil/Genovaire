@@ -1727,8 +1727,10 @@ function PathwayAlluvialFlow({
 
   // Build Left -> Center ribbons (Genes -> Pathways)
   const leftRibbons: AlluvialRibbon[] = [];
-  const geneOutOffset = new Map(geneNodes.map((n) => [n.id, n.y]));
-  const pathwayInOffset = new Map(pathwayNodes.map((n) => [n.id, n.y]));
+  const genePad = (n: { h: number }) => Math.min(12, n.h * 0.18);
+  const pathwayPad = (n: { h: number }) => Math.min(12, n.h * 0.18);
+  const geneOutOffset = new Map(geneNodes.map((n) => [n.id, n.y + genePad(n)]));
+  const pathwayInOffset = new Map(pathwayNodes.map((n) => [n.id, n.y + pathwayPad(n)]));
 
   // Compute raw matrix
   const gpWeights = geneNodes.map((g) =>
@@ -1744,13 +1746,15 @@ function PathwayAlluvialFlow({
       gpWeights[gi].reduce((s, v) => s + v, 0),
       1e-6
     );
+    const gSpan = Math.max(g.h - genePad(g) * 2, 4);
     pathwayNodes.forEach((p, pi) => {
-      const gSlice = (gpWeights[gi][pi] / rowSum) * g.h;
+      const pSpan = Math.max(p.h - pathwayPad(p) * 2, 4);
+      const gSlice = (gpWeights[gi][pi] / rowSum) * gSpan;
       const colSum = Math.max(
         geneNodes.reduce((s, _, gIdx) => s + gpWeights[gIdx][pi], 0),
         1e-6
       );
-      const pSlice = (gpWeights[gi][pi] / colSum) * p.h;
+      const pSlice = (gpWeights[gi][pi] / colSum) * pSpan;
 
       const y0Start = geneOutOffset.get(g.id) ?? g.y;
       const y1Start = pathwayInOffset.get(p.id) ?? p.y;
@@ -1762,10 +1766,10 @@ function PathwayAlluvialFlow({
         sourceId: g.id,
         targetId: p.id,
         path: makeRibbonPath(
-          g.x + geneW - 8,
+          g.x + geneW - 2,
           y0Start,
           y0Start + gSlice,
-          p.x + 8,
+          p.x + 2,
           y1Start,
           y1Start + pSlice
         ),
@@ -1777,8 +1781,9 @@ function PathwayAlluvialFlow({
 
   // Build Center -> Right ribbons (Pathways -> Origins)
   const rightRibbons: AlluvialRibbon[] = [];
-  const pathwayOutOffset = new Map(pathwayNodes.map((n) => [n.id, n.y]));
-  const originInOffset = new Map(originNodes.map((n) => [n.id, n.y]));
+  const originPad = (n: { h: number }) => Math.min(6, n.h * 0.18);
+  const pathwayOutOffset = new Map(pathwayNodes.map((n) => [n.id, n.y + pathwayPad(n)]));
+  const originInOffset = new Map(originNodes.map((n) => [n.id, n.y + originPad(n)]));
 
   const poWeights = pathwayNodes.map((p) =>
     originNodes.map((o) => {
@@ -1793,13 +1798,15 @@ function PathwayAlluvialFlow({
       poWeights[pi].reduce((s, v) => s + v, 0),
       1e-6
     );
+    const pSpan = Math.max(p.h - pathwayPad(p) * 2, 4);
     originNodes.forEach((o, oi) => {
-      const pSlice = (poWeights[pi][oi] / rowSum) * p.h;
+      const oSpan = Math.max(o.h - originPad(o) * 2, 4);
+      const pSlice = (poWeights[pi][oi] / rowSum) * pSpan;
       const colSum = Math.max(
         pathwayNodes.reduce((s, _, pIdx) => s + poWeights[pIdx][oi], 0),
         1e-6
       );
-      const oSlice = (poWeights[pi][oi] / colSum) * o.h;
+      const oSlice = (poWeights[pi][oi] / colSum) * oSpan;
 
       const y0Start = pathwayOutOffset.get(p.id) ?? p.y;
       const y1Start = originInOffset.get(o.id) ?? o.y;
@@ -1811,10 +1818,10 @@ function PathwayAlluvialFlow({
         sourceId: p.id,
         targetId: o.id,
         path: makeRibbonPath(
-          p.x + pathwayW - 8,
+          p.x + pathwayW - 2,
           y0Start,
           y0Start + pSlice,
-          o.x + 6,
+          o.x + 2,
           y1Start,
           y1Start + oSlice
         ),
@@ -1898,7 +1905,7 @@ function PathwayAlluvialFlow({
             const darkText = g.isTop || isHovered;
             return (
               <g key={g.id}>
-                <rect x={g.x} y={g.y} width={geneW} height={g.h} rx={6} fill="#000000" />
+                <rect x={g.x} y={g.y} width={geneW} height={g.h} rx={16} fill="#000000" />
                 <g
                   onMouseEnter={() => setHoveredId(g.id)}
                   onMouseLeave={() => setHoveredId(null)}
@@ -1910,7 +1917,7 @@ function PathwayAlluvialFlow({
                     y={g.y}
                     width={geneW}
                     height={g.h}
-                    rx={6}
+                    rx={16}
                     fill={fill}
                     stroke={darkText ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.14)'}
                     strokeWidth={1}
@@ -1958,7 +1965,7 @@ function PathwayAlluvialFlow({
             const shortName = p.label.length > 22 ? `${p.label.slice(0, 20)}…` : p.label;
             return (
               <g key={p.id}>
-                <rect x={p.x} y={p.y} width={pathwayW} height={p.h} rx={6} fill="#000000" />
+                <rect x={p.x} y={p.y} width={pathwayW} height={p.h} rx={16} fill="#000000" />
                 <g
                   onMouseEnter={() => setHoveredId(p.id)}
                   onMouseLeave={() => setHoveredId(null)}
@@ -1970,7 +1977,7 @@ function PathwayAlluvialFlow({
                     y={p.y}
                     width={pathwayW}
                     height={p.h}
-                    rx={6}
+                    rx={16}
                     fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#1F1F23'}
                     stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.14)'}
                     strokeWidth={1}
@@ -2029,7 +2036,7 @@ function PathwayAlluvialFlow({
             const cy = o.y + o.h / 2;
             return (
               <g key={o.id}>
-                <rect x={o.x} y={o.y} width={originW} height={o.h} rx={4} fill="#000000" />
+                <rect x={o.x} y={o.y} width={originW} height={o.h} rx={8} fill="#000000" />
                 <g
                   onMouseEnter={() => setHoveredId(o.id)}
                   onMouseLeave={() => setHoveredId(null)}
@@ -2041,7 +2048,7 @@ function PathwayAlluvialFlow({
                     y={o.y}
                     width={originW}
                     height={o.h}
-                    rx={4}
+                    rx={8}
                     fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : '#3F3F46'}
                   />
                 <circle
