@@ -184,6 +184,10 @@ function PathwayWorkflowCanvas({
   const countLinks = (id: string) =>
     edges.filter((e) => e.source === id || e.target === id).length;
 
+  const maxGeneScore = Math.max(...geneNodes.map((g) => Math.abs(g.score ?? 0)), 0.001);
+  const maxPathwayScore = Math.max(...pathwayNodes.map((p) => Math.abs(p.score ?? 0)), 0.001);
+  const maxOriginScore = Math.max(...originNodes.map((o) => Math.abs(o.score ?? 0)), 0.001);
+
   return (
     <div
       ref={wrapRef}
@@ -239,19 +243,23 @@ function PathwayWorkflowCanvas({
             const normW = Math.min(1, Math.abs(edge.weight || 0) / maxEdgeWeight);
 
             const isTopOriginEdge = originLayout[0]?.item.id === edge.target;
+            const isTopGeneToPathway =
+              geneLayout[0]?.item.id === edge.source &&
+              pathwayLayout[0]?.item.id === edge.target;
+            const isPrimaryFlow = isTopOriginEdge || isTopGeneToPathway;
             const strokeColor = activeId
               ? isOutgoing || isIncoming
                 ? ACCENT_HEX
                 : '#27272A'
-              : isTopOriginEdge
+              : isPrimaryFlow
                 ? ACCENT_HEX
-                : 'rgba(255,255,255,0.22)';
+                : 'rgba(255,255,255,0.14)';
 
             return (
               <g
                 key={`${edge.source}-${edge.target}-${idx}`}
                 style={{
-                  opacity: activeId ? (isHighlighted ? 0.95 : 0.12) : isTopOriginEdge ? 0.85 : 0.55,
+                  opacity: activeId ? (isHighlighted ? 0.95 : 0.1) : isPrimaryFlow ? 0.9 : 0.48,
                   transition: 'opacity 180ms ease',
                 }}
               >
@@ -259,7 +267,7 @@ function PathwayWorkflowCanvas({
                   d={d}
                   fill="none"
                   stroke={strokeColor}
-                  strokeWidth={isTopOriginEdge || (activeId && isHighlighted) ? 1.8 + normW * 2.2 : 1.1 + normW * 1.4}
+                  strokeWidth={isPrimaryFlow || (activeId && isHighlighted) ? 2.2 + normW * 2.0 : 0.9 + normW * 1.1}
                   strokeLinecap="round"
                 />
                 {/* Start & End Port Dots */}
@@ -290,6 +298,7 @@ function PathwayWorkflowCanvas({
           const isHovered = hoveredId === item.id;
           const isFilled = isHovered || isSelected;
           const isTopGene = idx === 0;
+          const pct = Math.max(8, Math.round((Math.abs(item.score ?? 0) / maxGeneScore) * 100));
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
           return (
@@ -315,42 +324,67 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.24 : 1,
-                backgroundColor: isFilled ? ACCENT_HEX : '#0A0A0C',
+                opacity: dimmed ? 0.2 : isTopGene || isFilled ? 1 : Math.max(0.72, 1 - idx * 0.08),
+                backgroundColor: isFilled
+                  ? ACCENT_HEX
+                  : isTopGene
+                    ? 'rgba(52,211,153,0.10)'
+                    : '#08080A',
                 borderColor: isFilled
                   ? ACCENT_HEX
                   : isTopGene
-                    ? 'rgba(52,211,153,0.45)'
-                    : 'rgba(255,255,255,0.12)',
+                    ? 'rgba(52,211,153,0.65)'
+                    : 'rgba(255,255,255,0.08)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
+              className="absolute flex flex-col justify-between overflow-hidden rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
             >
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-baseline justify-between gap-2">
                 <span
-                  className={`truncate font-mono-tech text-sm font-bold tracking-tight ${
-                    isFilled ? 'text-black' : 'text-white'
+                  className={`truncate font-mono-tech tracking-tight ${
+                    isFilled
+                      ? 'text-base font-bold text-black'
+                      : isTopGene
+                        ? 'text-base font-bold text-white'
+                        : 'text-sm font-medium text-zinc-200'
                   }`}
                 >
                   {item.label}
                 </span>
                 <span
-                  className={`font-mono-tech text-xs font-bold tabular-nums ${
-                    isFilled ? 'text-black' : isTopGene ? 'text-emerald-400' : 'text-zinc-300'
+                  className={`font-mono-tech font-bold tabular-nums ${
+                    isFilled
+                      ? 'text-sm text-black'
+                      : isTopGene
+                        ? 'text-base text-emerald-400'
+                        : 'text-xs text-zinc-400'
                   }`}
                 >
                   {formatImpact(item.score)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between border-t pt-2.5 text-[11px]"
-                style={{ borderColor: isFilled ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }}
-              >
-                <span className={isFilled ? 'text-black/70 font-medium' : 'text-zinc-500'}>
-                  Gene · {countLinks(item.id)} pathways
+              <div className="flex items-center justify-between text-[11px]">
+                <span className={isFilled ? 'text-black/75 font-medium' : isTopGene ? 'text-emerald-200/80' : 'text-zinc-500'}>
+                  {isTopGene ? 'Top Driver · ' : ''}{countLinks(item.id)} pathways
                 </span>
-                <span className={`font-mono-tech text-[10px] uppercase tracking-wider ${isFilled ? 'text-black/75 font-semibold' : 'text-zinc-500'}`}>
+                <span className={`font-mono-tech text-[10px] font-semibold ${isFilled ? 'text-black/75' : isTopGene ? 'text-emerald-400' : 'text-zinc-600'}`}>
                   #{idx + 1}
                 </span>
+              </div>
+
+              {/* Proportional impact bar */}
+              <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/[0.04]">
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: isFilled
+                      ? 'rgba(0,0,0,0.35)'
+                      : isTopGene
+                        ? ACCENT_HEX
+                        : 'rgba(255,255,255,0.22)',
+                  }}
+                />
               </div>
             </button>
           );
@@ -362,6 +396,7 @@ function PathwayWorkflowCanvas({
           const isHovered = hoveredId === item.id;
           const isFilled = isHovered || isSelected;
           const isTopPathway = idx === 0;
+          const pct = Math.max(8, Math.round((Math.abs(item.score ?? 0) / maxPathwayScore) * 100));
           const dimmed =
             connectedToActive !== null && !connectedToActive.has(item.id);
           return (
@@ -387,42 +422,67 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.24 : 1,
-                backgroundColor: isFilled ? '#FFFFFF' : '#0A0A0C',
+                opacity: dimmed ? 0.2 : isTopPathway || isFilled ? 1 : Math.max(0.72, 1 - idx * 0.08),
+                backgroundColor: isFilled
+                  ? '#FFFFFF'
+                  : isTopPathway
+                    ? 'rgba(255,255,255,0.06)'
+                    : '#08080A',
                 borderColor: isFilled
                   ? '#FFFFFF'
                   : isTopPathway
-                    ? 'rgba(255,255,255,0.32)'
-                    : 'rgba(255,255,255,0.12)',
+                    ? 'rgba(255,255,255,0.42)'
+                    : 'rgba(255,255,255,0.08)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
+              className="absolute flex flex-col justify-between overflow-hidden rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
             >
-              <div className="flex items-start justify-between gap-2">
+              <div className="flex items-baseline justify-between gap-2">
                 <span
-                  className={`line-clamp-1 text-sm font-semibold leading-tight ${
-                    isFilled ? 'text-black' : 'text-white'
+                  className={`line-clamp-1 leading-tight ${
+                    isFilled
+                      ? 'text-sm font-bold text-black'
+                      : isTopPathway
+                        ? 'text-sm font-bold text-white'
+                        : 'text-[13px] font-medium text-zinc-300'
                   }`}
                 >
                   {item.label}
                 </span>
                 <span
-                  className={`shrink-0 font-mono-tech text-xs font-bold tabular-nums ${
-                    isFilled ? 'text-black' : 'text-zinc-200'
+                  className={`shrink-0 font-mono-tech font-bold tabular-nums ${
+                    isFilled
+                      ? 'text-sm text-black'
+                      : isTopPathway
+                        ? 'text-sm text-white'
+                        : 'text-xs text-zinc-400'
                   }`}
                 >
                   {formatImpact(item.score)}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between border-t pt-2.5 text-[11px]"
-                style={{ borderColor: isFilled ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }}
-              >
-                <span className={isFilled ? 'text-black/70 font-medium' : 'text-zinc-500'}>
-                  Pathway · {countLinks(item.id)} links
+              <div className="flex items-center justify-between text-[11px]">
+                <span className={isFilled ? 'text-black/75 font-medium' : isTopPathway ? 'text-zinc-300' : 'text-zinc-500'}>
+                  {isTopPathway ? 'Primary Hub · ' : ''}{countLinks(item.id)} links
                 </span>
-                <span className={`font-mono-tech text-[10px] uppercase tracking-wider ${isFilled ? 'text-black/75 font-semibold' : 'text-zinc-500'}`}>
+                <span className={`font-mono-tech text-[10px] font-semibold ${isFilled ? 'text-black/75' : isTopPathway ? 'text-white' : 'text-zinc-600'}`}>
                   #{idx + 1}
                 </span>
+              </div>
+
+              {/* Proportional impact bar */}
+              <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/[0.04]">
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: isFilled
+                      ? 'rgba(0,0,0,0.35)'
+                      : isTopPathway
+                        ? '#FFFFFF'
+                        : 'rgba(255,255,255,0.20)',
+                  }}
+                />
               </div>
             </button>
           );
@@ -437,6 +497,7 @@ function PathwayWorkflowCanvas({
             connectedToActive !== null && !connectedToActive.has(item.id);
           const isPrimary =
             item.label === explain.predicted_origin || idx === 0;
+          const pct = Math.max(4, Math.round((Math.abs(item.score ?? 0) / maxOriginScore) * 100));
           const accent = isPrimary ? ACCENT_HEX : '#E4E4E7';
           return (
             <button
@@ -461,20 +522,28 @@ function PathwayWorkflowCanvas({
                 top: `${y}px`,
                 width: `${(w / W) * 100}%`,
                 height: `${h}px`,
-                opacity: dimmed ? 0.24 : 1,
-                backgroundColor: isFilled ? accent : '#0A0A0C',
+                opacity: dimmed ? 0.2 : isPrimary || isFilled ? 1 : Math.max(0.68, 1 - idx * 0.1),
+                backgroundColor: isFilled
+                  ? accent
+                  : isPrimary
+                    ? 'rgba(52,211,153,0.12)'
+                    : '#08080A',
                 borderColor: isFilled
                   ? accent
                   : isPrimary
-                    ? 'rgba(52,211,153,0.55)'
-                    : 'rgba(255,255,255,0.12)',
+                    ? ACCENT_HEX
+                    : 'rgba(255,255,255,0.08)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
+              className="absolute flex flex-col justify-between overflow-hidden rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
                 <span
-                  className={`truncate text-sm font-semibold ${
-                    isFilled ? 'text-black' : 'text-white'
+                  className={`truncate ${
+                    isFilled
+                      ? 'text-sm font-bold text-black'
+                      : isPrimary
+                        ? 'text-sm font-bold text-white'
+                        : 'text-[13px] font-medium text-zinc-300'
                   }`}
                 >
                   {item.label}
@@ -484,28 +553,43 @@ function PathwayWorkflowCanvas({
                     isFilled
                       ? 'bg-black/15 text-black'
                       : isPrimary
-                        ? 'bg-emerald-500/15 text-emerald-400'
-                        : 'bg-white/[0.06] text-zinc-400'
+                        ? 'bg-emerald-400 text-black'
+                        : 'bg-white/[0.06] text-zinc-500'
                   }`}
                 >
                   {isPrimary ? 'Top' : `#${idx + 1}`}
                 </span>
               </div>
 
-              <div className="flex items-baseline justify-between border-t pt-2.5"
-                style={{ borderColor: isFilled ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.08)' }}
-              >
-                <span className={`text-[11px] ${isFilled ? 'text-black/70 font-medium' : 'text-zinc-500'}`}>
+              <div className="flex items-baseline justify-between">
+                <span className={`text-[11px] ${isFilled ? 'text-black/75 font-medium' : isPrimary ? 'text-emerald-200/80' : 'text-zinc-500'}`}>
                   {countLinks(item.id)} active inputs
                 </span>
                 <span
-                  className="font-mono-tech text-lg font-bold leading-none tabular-nums"
-                  style={{ color: isFilled ? '#000000' : isPrimary ? ACCENT_HEX : '#FFFFFF' }}
+                  className={`font-mono-tech font-bold leading-none tabular-nums ${
+                    isPrimary ? 'text-xl' : 'text-sm'
+                  }`}
+                  style={{ color: isFilled ? '#000000' : isPrimary ? ACCENT_HEX : '#D4D4D8' }}
                 >
                   {item.score !== undefined
                     ? `${(item.score * 100).toFixed(1)}%`
                     : '—'}
                 </span>
+              </div>
+
+              {/* Proportional probability bar */}
+              <div className="absolute bottom-0 left-0 right-0 h-[3px] bg-white/[0.04]">
+                <div
+                  className="h-full transition-all duration-300"
+                  style={{
+                    width: `${pct}%`,
+                    backgroundColor: isFilled
+                      ? 'rgba(0,0,0,0.35)'
+                      : isPrimary
+                        ? ACCENT_HEX
+                        : 'rgba(255,255,255,0.20)',
+                  }}
+                />
               </div>
             </button>
           );
