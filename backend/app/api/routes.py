@@ -111,9 +111,9 @@ def get_demo_cases() -> Dict[str, object]:
             },
             {
                 "sample_id": "DEMO_COADREAD_FULL",
-                "description": "Colorectal Adenocarcinoma (8-driver WNT/RTK/TGF-β/DDR profile)",
+                "description": "Colorectal Adenocarcinoma (30-gene panel, 8-driver WNT/RTK/TGF-β/DDR profile)",
                 "mutations": {"APC": 1, "KRAS": 1, "SMAD4": 1, "PIK3CA": 1, "FBXW7": 1, "ARID1A": 1, "ATM": 1, "PTEN": 1, "BRAF": 0},
-                "sequenced_genes": None,
+                "sequenced_genes": ["APC", "KRAS", "SMAD4", "PIK3CA", "FBXW7", "ARID1A", "ATM", "PTEN", "BRAF", "EGFR", "STK11", "NF1", "MET", "ALK", "RET", "AKT1", "ERBB2", "FGFR2", "FGFR3", "CTNNB1", "CDKN2A", "RB1", "BRCA1", "BRCA2", "SETD2", "SMARCA4", "IDH1", "IDH2", "ATRX", "NOTCH1"],
             },
             {
                 "sample_id": "DEMO_LOW_COVERAGE_OOD",
