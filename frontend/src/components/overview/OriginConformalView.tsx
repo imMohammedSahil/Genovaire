@@ -1761,7 +1761,14 @@ function PathwayAlluvialFlow({
         id: `${g.id}->${p.id}`,
         sourceId: g.id,
         targetId: p.id,
-        path: makeRibbonPath(g.x + geneW, y0Start, y0Start + gSlice, p.x, y1Start, y1Start + pSlice),
+        path: makeRibbonPath(
+          g.x + geneW - 8,
+          y0Start,
+          y0Start + gSlice,
+          p.x + 8,
+          y1Start,
+          y1Start + pSlice
+        ),
         weight: gpWeights[gi][pi],
         isPrimary: g.isTop && p.isTop,
       });
@@ -1804,10 +1811,10 @@ function PathwayAlluvialFlow({
         sourceId: p.id,
         targetId: o.id,
         path: makeRibbonPath(
-          p.x + pathwayW,
+          p.x + pathwayW - 8,
           y0Start,
           y0Start + pSlice,
-          o.x,
+          o.x + 6,
           y1Start,
           y1Start + oSlice
         ),
@@ -1884,7 +1891,7 @@ function PathwayAlluvialFlow({
               ? accentHex
               : g.isTop
                 ? accentHex
-                : 'rgba(255,255,255,0.14)';
+                : '#27272A';
             const darkText = g.isTop || isHovered;
             return (
               <g
@@ -1899,7 +1906,7 @@ function PathwayAlluvialFlow({
                   y={g.y}
                   width={geneW}
                   height={g.h}
-                  rx={0}
+                  rx={6}
                   fill={fill}
                   stroke={darkText ? 'transparent' : 'rgba(255,255,255,0.16)'}
                   strokeWidth={1}
@@ -1954,8 +1961,8 @@ function PathwayAlluvialFlow({
                   y={p.y}
                   width={pathwayW}
                   height={p.h}
-                  rx={0}
-                  fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : 'rgba(255,255,255,0.12)'}
+                  rx={6}
+                  fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#202024'}
                   stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.16)'}
                   strokeWidth={1}
                 />
@@ -2006,8 +2013,8 @@ function PathwayAlluvialFlow({
                   y={o.y}
                   width={originW}
                   height={o.h}
-                  rx={0}
-                  fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : 'rgba(255,255,255,0.22)'}
+                  rx={4}
+                  fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : '#3F3F46'}
                 />
                 <circle
                   cx={o.x + originW + 18}
