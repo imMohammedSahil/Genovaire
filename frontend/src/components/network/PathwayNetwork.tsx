@@ -90,28 +90,33 @@ function PathwayWorkflowCanvas({
     };
   }, [explain]);
 
-  // Fixed SVG coordinate system (1120 x 540) aligned with 3-column card layout
+  // Fixed SVG coordinate system (1120 x 440) scaled to fit both width and viewport height
   const W = 1120;
-  const H = 580;
-  const cardW = 248;
+  const H = 440;
+  const cardW = 256;
 
   useEffect(() => {
     const el = wrapRef.current;
     if (!el) return;
     const update = () => {
       const cw = el.clientWidth;
-      if (cw > 0) setCanvasScale(Math.min(1, cw / W));
+      const maxH = Math.max(280, window.innerHeight - 250);
+      if (cw > 0) setCanvasScale(Math.min(1, cw / W, maxH / H));
     };
     update();
     const ro = new ResizeObserver(update);
     ro.observe(el);
-    return () => ro.disconnect();
+    window.addEventListener('resize', update);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', update);
+    };
   }, []);
 
   const colX = {
     gene: 32,
-    pathway: 436,
-    origin: 836,
+    pathway: 432,
+    origin: 832,
   };
 
   const layoutColumn = <T extends { id: string }>(
@@ -121,7 +126,7 @@ function PathwayWorkflowCanvas({
     gap: number
   ) => {
     const totalH = items.length * cardH + Math.max(0, items.length - 1) * gap;
-    const startY = Math.max(62, 48 + (H - 48 - totalH) / 2);
+    const startY = Math.max(46, 38 + (H - 38 - totalH) / 2);
     return items.map((item, idx) => {
       const y = startY + idx * (cardH + gap);
       return {
@@ -138,9 +143,9 @@ function PathwayWorkflowCanvas({
     });
   };
 
-  const geneLayout = layoutColumn(geneNodes, colX.gene, 102, 22);
-  const pathwayLayout = layoutColumn(pathwayNodes, colX.pathway, 102, 22);
-  const originLayout = layoutColumn(originNodes, colX.origin, 118, 28);
+  const geneLayout = layoutColumn(geneNodes, colX.gene, 82, 16);
+  const pathwayLayout = layoutColumn(pathwayNodes, colX.pathway, 82, 16);
+  const originLayout = layoutColumn(originNodes, colX.origin, 88, 16);
 
   const posMap = new Map<
     string,
@@ -191,7 +196,14 @@ function PathwayWorkflowCanvas({
       }}
     >
       <div
-        className="relative origin-top-left"
+        className="mx-auto flex justify-center"
+        style={{
+          width: `${Math.round(W * canvasScale)}px`,
+          height: `${Math.round(H * canvasScale)}px`,
+        }}
+      >
+      <div
+        className="relative shrink-0 origin-top-left"
         style={{
           width: `${W}px`,
           height: `${H}px`,
@@ -311,7 +323,7 @@ function PathwayWorkflowCanvas({
                     ? 'rgba(52,211,153,0.45)'
                     : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 cursor-pointer"
+              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
             >
               <div className="flex items-center justify-between gap-2">
                 <span
@@ -383,7 +395,7 @@ function PathwayWorkflowCanvas({
                     ? 'rgba(255,255,255,0.32)'
                     : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 cursor-pointer"
+              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
                 <span
@@ -457,7 +469,7 @@ function PathwayWorkflowCanvas({
                     ? 'rgba(52,211,153,0.55)'
                     : 'rgba(255,255,255,0.12)',
               }}
-              className="absolute flex flex-col justify-between rounded-xl border p-4 text-left transition-all duration-150 cursor-pointer"
+              className="absolute flex flex-col justify-between rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer"
             >
               <div className="flex items-start justify-between gap-2">
                 <span
@@ -498,6 +510,7 @@ function PathwayWorkflowCanvas({
             </button>
           );
         })}
+      </div>
       </div>
     </div>
   );
@@ -1270,8 +1283,8 @@ export function PathwayNetwork({ explain, loading }: Props) {
   return (
     <div className="w-full space-y-2">
       {/* 01 · Signal Flow Pipeline */}
-      <section className="px-4 py-12 sm:px-8 sm:py-14">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+      <section className="px-4 py-6 sm:px-8 sm:py-8">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-6">
           <div>
             <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               01
