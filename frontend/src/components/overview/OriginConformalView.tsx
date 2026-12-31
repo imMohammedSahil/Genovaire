@@ -10,7 +10,6 @@ import {
   LabelList,
   ReferenceLine,
   ResponsiveContainer,
-  Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
@@ -413,32 +412,6 @@ export function OriginConformalView({
                 tickLine={false}
                 unit="%"
               />
-              <Tooltip
-                cursor={{ stroke: 'rgba(255,255,255,0.5)', strokeWidth: 1.5, strokeDasharray: '4 4' }}
-                content={({ active, payload }) => {
-                  if (!active || !payload?.length) return null;
-                  const row = payload[0].payload as {
-                    code: string;
-                    name: string;
-                    pct: number;
-                    inSet: boolean;
-                  };
-                  return (
-                    <div className="rounded-xl border border-white/[0.14] bg-[#0B0B0D]/95 px-3.5 py-2.5 text-xs shadow-2xl backdrop-blur">
-                      <div className="font-semibold text-white">{row.name}</div>
-                      <div className="mt-1 flex items-center gap-2 font-mono-tech text-[11px] text-zinc-300">
-                        <span>{row.code}</span>
-                        <span className="text-zinc-600">·</span>
-                        <span className="font-semibold text-white">{row.pct.toFixed(1)}%</span>
-                        <span className="text-zinc-600">·</span>
-                        <span className={row.inSet ? 'text-zinc-100' : 'text-zinc-500'}>
-                          {row.inSet ? 'In Safe Shortlist' : 'Excluded'}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                }}
-              />
               {cutoffPct > 0 && (
                 <ReferenceLine
                   y={cutoffPct}
@@ -720,27 +693,6 @@ export function OriginConformalView({
                   axisLine={false}
                   tickLine={false}
                   unit="%"
-                />
-                <Tooltip
-                  cursor={false}
-                  content={({ active, payload }) => {
-                    if (!active || !payload?.length) return null;
-                    const row = payload[0].payload as {
-                      gene: string;
-                      impact: number;
-                      rawScore: number;
-                      isTop: boolean;
-                    };
-                    return (
-                      <div className="rounded-full border border-white/[0.14] bg-[#0B0B0E]/95 px-3.5 py-1.5 text-xs shadow-2xl backdrop-blur">
-                        <span className="font-mono-tech font-semibold text-white">{row.gene}</span>
-                        <span className="ml-2 font-mono-tech text-[11px] text-zinc-300">
-                          <span className="font-semibold text-white">{row.impact}%</span> ·{' '}
-                          {row.rawScore.toFixed(4)}
-                        </span>
-                      </div>
-                    );
-                  }}
                 />
                 <Bar dataKey="impact" radius={[12, 12, 3, 3]} maxBarSize={220}>
                   {geneChartData.map((entry) => (

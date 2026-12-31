@@ -423,7 +423,6 @@ export default function App() {
                   <button
                     key={item.id}
                     type="button"
-                    title={item.title}
                     onClick={() => {
                       if (isHome) {
                         setShowLanding(true);
@@ -466,7 +465,6 @@ export default function App() {
             type="button"
             onClick={() => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'))}
             aria-label={`Switch to ${isLight ? 'dark' : 'light'} theme`}
-            title={`Switch to ${isLight ? 'dark' : 'light'} theme`}
             className={`font-mono-tech absolute right-0 flex h-10 shrink-0 items-center gap-2 rounded-md border px-3.5 text-[11px] font-medium uppercase tracking-[0.08em] transition-colors cursor-pointer ${
               isLight
                 ? 'border-black/[0.16] bg-[#FAFAF8]/70 text-[#111111] hover:border-black/40 hover:bg-black/[0.04]'

@@ -799,7 +799,7 @@ export function ClonalTree({ evolve, loading }: Props) {
                   <div>Gene</div>
                   <div>Stage</div>
                   {siteNames.map((site) => (
-                    <div key={site} className="truncate text-center text-zinc-300" title={site}>
+                    <div key={site} className="truncate text-center text-zinc-300">
                       {site.replace(/^Met_/, '')}
                     </div>
                   ))}
@@ -861,7 +861,6 @@ export function ClonalTree({ evolve, loading }: Props) {
                               <div key={site} className="px-1">
                                 {present ? (
                                   <div
-                                    title={`${row.gene} mutated in ${site}`}
                                     className="h-4 w-full rounded"
                                     style={{
                                       backgroundColor:
