@@ -833,10 +833,11 @@ export function OriginConformalView({
         )}
       </section>
 
-      {/* 06 · Model Accuracy Details */}
+      {/* 08 · Model Accuracy Details */}
       {benchmarkSummary && (
         <BenchmarkCard
           benchmarkSummary={benchmarkSummary}
+          accentHex={confStyle.hex}
           expanded={showRawBenchmark}
           onToggle={() => setShowRawBenchmark((v) => !v)}
         />
@@ -922,34 +923,39 @@ function extractBenchmarkPeaks(summary: Record<string, unknown>): BenchmarkPeak[
 
 function BenchmarkCard({
   benchmarkSummary,
+  accentHex,
   expanded,
   onToggle,
 }: {
   benchmarkSummary: Record<string, unknown>;
+  accentHex: string;
   expanded: boolean;
   onToggle: () => void;
 }) {
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const peaks = extractBenchmarkPeaks(benchmarkSummary);
 
-  const width = 920;
+  const width = 1320;
   const height = 290;
-  const baseLineY = 250;
-  const maxPeakH = 200;
+  const baseLineY = 252;
+  const topPad = 48;
+  const maxPeakH = baseLineY - topPad;
   const maxVal = Math.max(...peaks.map((p) => p.valuePct), 1);
+  const avgVal = peaks.reduce((s, p) => s + p.valuePct, 0) / Math.max(peaks.length, 1);
+  const topPeak = peaks[peaks.length - 1];
 
-  // Place centers along the horizontal stage (last peak slightly wider/dramatic like the reference)
   const n = peaks.length;
+  const sidePad = 150;
   const centers = peaks.map((_, i) => {
     if (n === 1) return width / 2;
     const t = i / (n - 1);
-    return 140 + t * (width - 280);
+    return sidePad + t * (width - sidePad * 2);
   });
 
   const buildGaussianArea = (cx: number, peakH: number, spread: number) => {
-    const samples = 64;
-    const startX = Math.max(24, cx - spread * 2.1);
-    const endX = Math.min(width - 24, cx + spread * 2.1);
+    const samples = 72;
+    const startX = Math.max(20, cx - spread * 2.2);
+    const endX = Math.min(width - 20, cx + spread * 2.2);
     const pts: Array<[number, number]> = [];
     for (let s = 0; s <= samples; s++) {
       const x = startX + (s / samples) * (endX - startX);
@@ -964,166 +970,212 @@ function BenchmarkCard({
 
   const peakGeoms = peaks.map((p, i) => {
     const ratio = p.valuePct / maxVal;
-    const peakH = 48 + Math.pow(ratio, 2.2) * (maxPeakH - 48);
-    const spread = i === n - 1 ? 68 : 46;
+    const peakH = 54 + Math.pow(ratio, 2.2) * (maxPeakH - 54);
+    const spread = i === n - 1 ? 104 : 78;
     return {
       ...p,
+      isTop: i === n - 1,
       cx: centers[i],
       ...buildGaussianArea(centers[i], peakH, spread),
     };
   });
 
-  const crestLinePoints = peakGeoms.map((g) => `${g.cx.toFixed(1)},${g.apexY.toFixed(1)}`).join(' ');
-
   return (
-    <section className="border-t border-white/[0.08] px-4 py-10 sm:px-8 sm:py-12">
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <section className="border-t border-white/[0.08] px-4 py-12 sm:px-8 sm:py-14">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
         <div>
           <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
             08
           </span>
-          <h2 className="mt-1 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
+          <h2 className="mt-1.5 text-2xl sm:text-3xl font-semibold tracking-tight text-white">
             Model Accuracy Details
           </h2>
         </div>
-        <button
-          type="button"
-          onClick={onToggle}
-          className="rounded-full border border-white/[0.15] bg-black px-3.5 py-1.5 text-[11px] font-medium text-zinc-300 transition-colors hover:text-white cursor-pointer"
-        >
-          {expanded ? 'Hide Raw JSON' : 'View Raw JSON'}
-        </button>
+
+        <div className="flex flex-wrap items-center gap-6">
+          <div className="flex flex-wrap items-center gap-y-3 divide-x divide-white/[0.12]">
+            <div className="pr-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Top Score
+              </div>
+              <div className="mt-1 flex items-baseline gap-2">
+                <span className="text-sm font-semibold text-white">{topPeak.label}</span>
+                <span
+                  className="font-mono-tech text-xs font-bold tabular-nums"
+                  style={{ color: accentHex }}
+                >
+                  {topPeak.valuePct}%
+                </span>
+              </div>
+            </div>
+            <div className="px-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Mean
+              </div>
+              <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
+                {avgVal.toFixed(1)}%
+              </div>
+            </div>
+            <div className="pl-5">
+              <div className="font-mono-tech text-[10px] uppercase tracking-[0.14em] text-zinc-400">
+                Metrics
+              </div>
+              <div className="mt-1 font-mono-tech text-lg font-bold leading-none text-white tabular-nums">
+                {peaks.length}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onToggle}
+            className="rounded-md border border-white/[0.14] bg-white/[0.04] px-3 py-1.5 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-300 transition-colors hover:border-white/[0.28] hover:text-white cursor-pointer"
+          >
+            {expanded ? 'Hide JSON' : 'Raw JSON'}
+          </button>
+        </div>
       </div>
 
-      {/* Glowing Overlapping Gaussian Peaks Stage */}
+      {/* Single-Accent Gaussian Peaks Stage */}
       <div className="w-full overflow-x-auto">
-        <div className="w-full">
+        <div className="w-full min-w-[720px]">
           <svg
             viewBox={`0 0 ${width} ${height}`}
             className="w-full select-none overflow-visible"
             role="img"
-            aria-label="Gaussian peak comparison of model accuracy metrics"
+            aria-label="Comparison of model accuracy metrics"
           >
             <defs>
-              {peakGeoms.map((g, i) => (
-                <linearGradient
-                  key={g.key}
-                  id={`benchPeakGrad-${i}`}
-                  x1="0"
-                  y1="0"
-                  x2="0"
-                  y2="1"
-                >
-                  <stop offset="0%" stopColor={g.color} stopOpacity={i === n - 1 ? 0.85 : 0.55} />
-                  <stop offset="65%" stopColor={g.color} stopOpacity={0.22} />
-                  <stop offset="100%" stopColor={g.color} stopOpacity={0.04} />
-                </linearGradient>
-              ))}
-              {peakGeoms.map((g, i) => (
-                <linearGradient
-                  key={`stroke-${g.key}`}
-                  id={`benchStrokeGrad-${i}`}
-                  x1="0"
-                  y1="0"
-                  x2="1"
-                  y2="0"
-                >
-                  <stop offset="0%" stopColor={g.color} stopOpacity={0} />
-                  <stop offset="18%" stopColor={g.color} stopOpacity={0.92} />
-                  <stop offset="82%" stopColor={g.color} stopOpacity={0.92} />
-                  <stop offset="100%" stopColor={g.color} stopOpacity={0} />
-                </linearGradient>
-              ))}
-              <linearGradient id="benchPlatformGlow" x1="0" y1="0" x2="1" y2="0">
-                <stop offset="0%" stopColor="rgba(255,255,255,0.03)" />
-                <stop offset="50%" stopColor="rgba(255,255,255,0.32)" />
-                <stop offset="100%" stopColor="rgba(56,189,248,0.45)" />
+              <linearGradient id="benchAccentFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={accentHex} stopOpacity={0.55} />
+                <stop offset="68%" stopColor={accentHex} stopOpacity={0.14} />
+                <stop offset="100%" stopColor={accentHex} stopOpacity={0.01} />
+              </linearGradient>
+              <linearGradient id="benchMutedFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0.22} />
+                <stop offset="72%" stopColor="#FFFFFF" stopOpacity={0.06} />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0.01} />
               </linearGradient>
             </defs>
 
-            {/* Connecting crest polyline */}
-            <polyline
-              fill="none"
-              stroke="rgba(255,255,255,0.22)"
-              strokeWidth={1.25}
-              points={crestLinePoints}
-            />
+            {/* Subtle horizontal reference lines */}
+            {[0.25, 0.5, 0.75].map((t) => {
+              const y = baseLineY - maxPeakH * t;
+              return (
+                <line
+                  key={t}
+                  x1={0}
+                  y1={y}
+                  x2={width}
+                  y2={y}
+                  stroke="rgba(255,255,255,0.06)"
+                  strokeDasharray="3 5"
+                  strokeWidth={1}
+                />
+              );
+            })}
 
-            {/* Gaussian Curves (drawn tallest-back to foreground with black occluder so lines never cut through) */}
+            {/* Gaussian Curves (back-to-front with opaque black backing) */}
             {[...peakGeoms]
               .map((g, origIdx) => ({ g, origIdx }))
               .reverse()
               .map(({ g, origIdx: i }) => {
+                const isHovered = hoveredIdx === i;
+                const isHighlighted = isHovered || (hoveredIdx === null && g.isTop);
                 const isDimmed = hoveredIdx !== null && hoveredIdx !== i;
+                const strokeColor = isHighlighted ? accentHex : 'rgba(255,255,255,0.28)';
                 return (
                   <g
                     key={g.key}
                     onMouseEnter={() => setHoveredIdx(i)}
                     onMouseLeave={() => setHoveredIdx(null)}
                     className="cursor-pointer transition-opacity duration-200"
-                    style={{ opacity: isDimmed ? 0.3 : 1 }}
+                    style={{ opacity: isDimmed ? 0.28 : 1 }}
                   >
-                    {/* Solid black occluder hides overlapping background strokes */}
                     <path d={g.areaD} fill="#000000" />
-                    <path d={g.areaD} fill={`url(#benchPeakGrad-${i})`} />
+                    <path
+                      d={g.areaD}
+                      fill={isHighlighted ? 'url(#benchAccentFill)' : 'url(#benchMutedFill)'}
+                    />
                     <path
                       d={g.lineD}
                       fill="none"
-                      stroke={`url(#benchStrokeGrad-${i})`}
-                      strokeWidth={hoveredIdx === i ? 2 : 1.35}
+                      stroke={strokeColor}
+                      strokeWidth={isHighlighted ? 2.25 : 1.25}
                     />
-                    {/* Vertical drop stem */}
+                    {/* Crisp vertical stem */}
                     <line
                       x1={g.cx}
                       y1={g.apexY}
                       x2={g.cx}
-                      y2={baseLineY + 26}
-                      stroke={g.color}
-                      strokeOpacity={0.35}
+                      y2={baseLineY}
+                      stroke={isHighlighted ? accentHex : 'rgba(255,255,255,0.14)'}
+                      strokeOpacity={isHighlighted ? 0.45 : 1}
+                      strokeDasharray="2 4"
                       strokeWidth={1}
                     />
-                    {/* Apex glowing dot */}
-                    <circle cx={g.cx} cy={g.apexY} r={8} fill={g.glow} />
-                    <circle cx={g.cx} cy={g.apexY} r={3.5} fill={g.color} stroke="#FFFFFF" strokeWidth={1} />
+                    {/* Apex marker */}
+                    <circle
+                      cx={g.cx}
+                      cy={g.apexY}
+                      r={isHighlighted ? 4.5 : 3}
+                      fill={isHighlighted ? accentHex : '#E4E4E7'}
+                      stroke="#000000"
+                      strokeWidth={2}
+                    />
+                    {/* Value directly above apex */}
+                    <text
+                      x={g.cx}
+                      y={g.apexY - 16}
+                      textAnchor="middle"
+                      fill={isHighlighted ? '#FFFFFF' : '#A1A1AA'}
+                      fontSize={isHighlighted ? 16 : 13}
+                      fontWeight={700}
+                      fontFamily="JetBrains Mono, monospace"
+                    >
+                      {g.valuePct}%
+                    </text>
                   </g>
                 );
               })}
 
-            {/* Reflective base platform line */}
+            {/* Clean baseline */}
             <line
-              x1={32}
+              x1={0}
               y1={baseLineY}
-              x2={width - 32}
+              x2={width}
               y2={baseLineY}
-              stroke="url(#benchPlatformGlow)"
-              strokeWidth={2}
+              stroke="rgba(255,255,255,0.14)"
+              strokeWidth={1}
             />
           </svg>
 
-          {/* Bottom Aligned KPI Callouts */}
+          {/* Bottom Aligned Labels */}
           <div
-            className="grid gap-4 px-8 pt-2"
+            className="grid gap-4 pt-3"
             style={{ gridTemplateColumns: `repeat(${peakGeoms.length}, minmax(0, 1fr))` }}
           >
             {peakGeoms.map((g, i) => {
+              const isHovered = hoveredIdx === i;
+              const isHighlighted = isHovered || (hoveredIdx === null && g.isTop);
               const isDimmed = hoveredIdx !== null && hoveredIdx !== i;
               return (
                 <div
                   key={g.key}
                   onMouseEnter={() => setHoveredIdx(i)}
                   onMouseLeave={() => setHoveredIdx(null)}
-                  className="cursor-pointer border-l-2 pl-3 transition-opacity duration-200"
+                  className="cursor-pointer border-t-2 pt-3 text-center transition-all duration-200"
                   style={{
-                    borderLeftColor: g.color,
+                    borderTopColor: isHighlighted ? accentHex : 'rgba(255,255,255,0.10)',
                     opacity: isDimmed ? 0.35 : 1,
                   }}
                 >
-                  <div className="truncate text-[11px] font-medium text-zinc-400">
+                  <div className="truncate text-[11px] font-medium tracking-wide text-zinc-400">
                     {g.label}
                   </div>
                   <div
-                    className="mt-0.5 font-mono-tech text-2xl font-bold tracking-tight tabular-nums"
-                    style={{ color: g.color }}
+                    className="mt-1 font-mono-tech text-xl font-bold tracking-tight tabular-nums"
+                    style={{ color: isHighlighted ? accentHex : '#FFFFFF' }}
                   >
                     {g.valuePct}%
                   </div>
@@ -1135,7 +1187,7 @@ function BenchmarkCard({
       </div>
 
       {expanded && (
-        <pre className="mt-6 max-h-56 overflow-x-auto rounded-xl border border-white/[0.10] bg-[#08080A] p-3.5 font-mono-tech text-[11px] text-zinc-300">
+        <pre className="mt-8 max-h-60 overflow-x-auto rounded-lg border border-white/[0.10] bg-[#08080A] p-4 font-mono-tech text-[11px] leading-relaxed text-zinc-300">
           {JSON.stringify(benchmarkSummary, null, 2)}
         </pre>
       )}
