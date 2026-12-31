@@ -3,15 +3,29 @@
 @layer base {
   body {
     font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'Inter', sans-serif;
-    background-color: #000000;
-    color: #F5F5F7;
+    background-color: #FAFAF8;
+    color: #111111;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.25s ease, color 0.25s ease;
+  }
+
+  html.dark body {
+    background-color: #000000;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -15%, rgba(52, 211, 153, 0.065), transparent 60%),
+      radial-gradient(ellipse 60% 40% at 85% 15%, rgba(56, 189, 248, 0.05), transparent 55%);
+    background-attachment: fixed;
+    color: #F5F5F7;
   }
 
   .font-mono-tech {
     font-family: 'SF Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
     font-variant-numeric: tabular-nums;
+  }
+
+  .font-wordmark {
+    font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
   }
 
   .recharts-wrapper,
@@ -29,12 +43,93 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #000000;
+  background: #F4F4F1;
 }
 ::-webkit-scrollbar-thumb {
-  background: #27272A;
+  background: #D4D4CE;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
+  background: #A1A19A;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #000000;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #27272A;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
   background: #3F3F46;
+}
+
+/* Living scroll cue animations */
+@keyframes scrollLineFlow {
+  0% {
+    transform: translateY(-100%);
+    opacity: 0;
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100%);
+    opacity: 0;
+  }
+}
+
+@keyframes scrollChevronFloat {
+  0%, 100% {
+    transform: translateY(0px);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 0.85;
+  }
+}
+
+.animate-scroll-line {
+  animation: scrollLineFlow 2.2s cubic-bezier(0.45, 0, 0.2, 1) infinite;
+}
+
+.animate-scroll-chevron {
+  animation: scrollChevronFloat 2.8s ease-in-out infinite;
+}
+
+.animate-scroll-chevron-delay {
+  animation: scrollChevronFloat 2.8s ease-in-out 0.35s infinite;
+}
+
+/* Animated wavy underline for active navbar link */
+@keyframes navWavyFlow {
+  0% {
+    background-position-x: 0px;
+  }
+  100% {
+    background-position-x: -16px;
+  }
+}
+
+.nav-wavy-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 5px;
+  background-repeat: repeat-x;
+  background-size: 16px 5px;
+  background-position: 0 100%;
+  animation: navWavyFlow 1.6s linear infinite;
+}
+
+.nav-wavy-light {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='5' viewBox='0 0 16 5'%3E%3Cpath d='M0 2.5 Q 4 0.4, 8 2.5 T 16 2.5' fill='none' stroke='%23111111' stroke-width='1.35' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+
+.nav-wavy-dark {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='5' viewBox='0 0 16 5'%3E%3Cpath d='M0 2.5 Q 4 0.4, 8 2.5 T 16 2.5' fill='none' stroke='%23ECEFE4' stroke-width='1.35' stroke-linecap='round'/%3E%3C/svg%3E");
 }
