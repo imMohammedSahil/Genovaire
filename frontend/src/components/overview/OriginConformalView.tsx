@@ -1876,9 +1876,9 @@ function PathwayAlluvialFlow({
                     ? accentHex
                     : r.isPrimary
                       ? accentHex
-                      : 'rgba(255,255,255,0.18)'
+                      : '#FFFFFF'
                 }
-                fillOpacity={dimmed ? 0.04 : active ? 0.62 : r.isPrimary ? 0.45 : 0.14}
+                fillOpacity={dimmed ? 0.04 : active ? 0.62 : r.isPrimary ? 0.45 : 0.16}
                 className="transition-all duration-200"
               />
             );
