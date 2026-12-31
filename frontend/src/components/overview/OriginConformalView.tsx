@@ -787,7 +787,7 @@ export function OriginConformalView({
                   Top Pathway
                 </div>
                 <div className="mt-1 flex items-baseline gap-2.5">
-                  <span className="max-w-[200px] truncate text-xl font-bold leading-none tracking-tight text-white">
+                  <span className="max-w-[240px] truncate text-2xl font-bold leading-none tracking-tight text-white">
                     {pathwayTreemapData[0].name}
                   </span>
                   <span
@@ -1608,19 +1608,19 @@ function PathwayAlluvialFlow({
 }) {
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
-  const width = 1040;
-  const height = 470;
+  const width = 1320;
+  const height = 430;
   const topPad = 48;
-  const bottomPad = 24;
+  const bottomPad = 12;
   const usableHeight = height - topPad - bottomPad;
 
-  // Column coordinates
+  // Column coordinates — full-width edge-to-edge alignment
   const geneX = 0;
-  const geneW = 148;
-  const pathwayX = 398;
-  const pathwayW = 112;
-  const originX = 720;
-  const originW = 14;
+  const geneW = 196;
+  const pathwayX = 484;
+  const pathwayW = 216;
+  const originX = 1004;
+  const originW = 16;
 
   // 1. Left stacked bar: Genes
   const safeGenes = genes.length > 0 ? genes : [{ gene: 'SAMPLE', score: 1 }];
@@ -1653,8 +1653,8 @@ function PathwayAlluvialFlow({
     normGeneY += n.h;
   });
 
-  // 2. Center nodes: Pathways (spaced with breathing room)
-  const pathwayGap = 32;
+  // 2. Center nodes: Pathways (spaced with crisp breathing room)
+  const pathwayGap = 20;
   const pathwayTotalH = usableHeight - pathwayGap * Math.max(pathways.length - 1, 0);
   const totalPathwayPct = Math.max(
     pathways.reduce((s, p) => s + p.pct, 0),
@@ -1662,7 +1662,7 @@ function PathwayAlluvialFlow({
   );
   const pathwayNodes = pathways.map((p, idx) => {
     const share = p.pct / totalPathwayPct;
-    const h = Math.max(22, share * pathwayTotalH);
+    const h = Math.max(42, share * pathwayTotalH);
     return {
       id: `pathway:${p.name}`,
       label: p.name,
@@ -1842,12 +1842,12 @@ function PathwayAlluvialFlow({
     <div className="w-full overflow-x-auto">
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full min-w-[720px] max-h-[480px] select-none overflow-visible"
+        className="w-full min-w-[780px] select-none overflow-visible"
         role="img"
         aria-label="Alluvial flow from mutated genes through cell pathways to predicted cancer origins"
       >
         {/* Column Headers */}
-        <g fontFamily="JetBrains Mono, monospace" fontSize={10.5} fontWeight={600} letterSpacing="0.14em" fill="#A1A1AA">
+        <g fontFamily="JetBrains Mono, monospace" fontSize={11} fontWeight={600} letterSpacing="0.14em" fill="#A1A1AA">
           <text x={geneX} y={18}>
             MUTATED GENES
           </text>
@@ -1858,6 +1858,9 @@ function PathwayAlluvialFlow({
             CANCER ORIGINS
           </text>
         </g>
+
+        {/* Subtle divider line under column headers */}
+        <line x1={0} y1={32} x2={width} y2={32} stroke="rgba(255,255,255,0.06)" strokeWidth={1} />
 
         {/* Alluvial Ribbons */}
         <g>
@@ -1873,9 +1876,9 @@ function PathwayAlluvialFlow({
                     ? accentHex
                     : r.isPrimary
                       ? accentHex
-                      : 'rgba(255,255,255,0.22)'
+                      : 'rgba(255,255,255,0.18)'
                 }
-                fillOpacity={dimmed ? 0.05 : active ? 0.65 : r.isPrimary ? 0.48 : 0.24}
+                fillOpacity={dimmed ? 0.04 : active ? 0.62 : r.isPrimary ? 0.45 : 0.14}
                 className="transition-all duration-200"
               />
             );
@@ -1891,7 +1894,7 @@ function PathwayAlluvialFlow({
               ? accentHex
               : g.isTop
                 ? accentHex
-                : '#27272A';
+                : '#1F1F23';
             const darkText = g.isTop || isHovered;
             return (
               <g
@@ -1899,7 +1902,7 @@ function PathwayAlluvialFlow({
                 onMouseEnter={() => setHoveredId(g.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 className="cursor-pointer transition-opacity duration-200"
-                opacity={isConnected ? 1 : 0.3}
+                opacity={isConnected ? 1 : 0.25}
               >
                 <rect
                   x={g.x}
@@ -1908,34 +1911,36 @@ function PathwayAlluvialFlow({
                   height={g.h}
                   rx={6}
                   fill={fill}
-                  stroke={darkText ? 'transparent' : 'rgba(255,255,255,0.16)'}
+                  stroke={darkText ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.14)'}
                   strokeWidth={1}
                 />
-                {g.h >= 24 && (
-                  <text
-                    x={g.x + 12}
-                    y={g.y + g.h / 2 + 4}
-                    fill={darkText ? '#09090B' : '#F4F4F5'}
-                    fontSize={11.5}
-                    fontWeight={darkText ? 700 : 600}
-                    fontFamily="JetBrains Mono, monospace"
-                  >
-                    {g.label}
-                  </text>
-                )}
-                {g.h >= 24 && (
-                  <text
-                    x={g.x + geneW - 12}
-                    y={g.y + g.h / 2 + 4}
-                    textAnchor="end"
-                    fill={darkText ? '#09090B' : '#D4D4D8'}
-                    fontSize={10.5}
-                    fontWeight={600}
-                    fontFamily="JetBrains Mono, monospace"
-                    opacity={darkText ? 0.8 : 0.9}
-                  >
-                    {g.pct}%
-                  </text>
+                {g.h >= 34 && (
+                  <>
+                    <text
+                      x={g.x + 18}
+                      y={g.y + g.h / 2 + (g.isTop ? 0 : 4)}
+                      fill={darkText ? '#09090B' : '#FFFFFF'}
+                      fontSize={g.isTop ? 20 : 14}
+                      fontWeight={700}
+                      fontFamily="JetBrains Mono, monospace"
+                      dominantBaseline="central"
+                    >
+                      {g.label}
+                    </text>
+                    <text
+                      x={g.x + geneW - 18}
+                      y={g.y + g.h / 2 + (g.isTop ? 0 : 4)}
+                      textAnchor="end"
+                      fill={darkText ? '#09090B' : '#A1A1AA'}
+                      fontSize={g.isTop ? 18 : 13}
+                      fontWeight={600}
+                      fontFamily="JetBrains Mono, monospace"
+                      dominantBaseline="central"
+                      opacity={darkText ? 0.78 : 1}
+                    >
+                      {g.pct}%
+                    </text>
+                  </>
                 )}
               </g>
             );
@@ -1948,13 +1953,14 @@ function PathwayAlluvialFlow({
             const isHovered = hoveredId === p.id;
             const isConnected = hoveredId === null || connectedIds.has(p.id);
             const highlight = isHovered || p.isTop;
+            const shortName = p.label.length > 22 ? `${p.label.slice(0, 20)}…` : p.label;
             return (
               <g
                 key={p.id}
                 onMouseEnter={() => setHoveredId(p.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 className="cursor-pointer transition-opacity duration-200"
-                opacity={isConnected ? 1 : 0.3}
+                opacity={isConnected ? 1 : 0.25}
               >
                 <rect
                   x={p.x}
@@ -1962,31 +1968,48 @@ function PathwayAlluvialFlow({
                   width={pathwayW}
                   height={p.h}
                   rx={6}
-                  fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#202024'}
-                  stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.16)'}
+                  fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#1F1F23'}
+                  stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.14)'}
                   strokeWidth={1}
                 />
-                <text
-                  x={p.x + pathwayW / 2}
-                  y={p.y - 8}
-                  textAnchor="middle"
-                  fill={isHovered ? '#FFFFFF' : '#E4E4E7'}
-                  fontSize={11}
-                  fontWeight={isHovered || p.isTop ? 600 : 500}
-                >
-                  {p.label.length > 30 ? `${p.label.slice(0, 28)}…` : p.label}
-                </text>
-                {p.h >= 20 && (
+                {p.h >= 46 ? (
+                  <>
+                    <text
+                      x={p.x + pathwayW / 2}
+                      y={p.y + p.h / 2 - 9}
+                      textAnchor="middle"
+                      fill={highlight ? '#09090B' : '#E4E4E7'}
+                      fontSize={p.isTop ? 13 : 12}
+                      fontWeight={p.isTop ? 700 : 600}
+                      dominantBaseline="central"
+                    >
+                      {shortName}
+                    </text>
+                    <text
+                      x={p.x + pathwayW / 2}
+                      y={p.y + p.h / 2 + 12}
+                      textAnchor="middle"
+                      fill={highlight ? '#09090B' : '#A1A1AA'}
+                      fontSize={p.isTop ? 18 : 13}
+                      fontWeight={700}
+                      fontFamily="JetBrains Mono, monospace"
+                      dominantBaseline="central"
+                      opacity={highlight ? 0.85 : 1}
+                    >
+                      {p.pct}%
+                    </text>
+                  </>
+                ) : (
                   <text
                     x={p.x + pathwayW / 2}
-                    y={p.y + p.h / 2 + 4}
+                    y={p.y + p.h / 2}
                     textAnchor="middle"
                     fill={highlight ? '#09090B' : '#F4F4F5'}
-                    fontSize={10.5}
-                    fontWeight={700}
-                    fontFamily="JetBrains Mono, monospace"
+                    fontSize={11.5}
+                    fontWeight={600}
+                    dominantBaseline="central"
                   >
-                    {p.pct}%
+                    {shortName} · {p.pct}%
                   </text>
                 )}
               </g>
@@ -2006,7 +2029,7 @@ function PathwayAlluvialFlow({
                 onMouseEnter={() => setHoveredId(o.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 className="cursor-pointer transition-opacity duration-200"
-                opacity={isConnected ? 1 : 0.3}
+                opacity={isConnected ? 1 : 0.25}
               >
                 <rect
                   x={o.x}
@@ -2017,39 +2040,42 @@ function PathwayAlluvialFlow({
                   fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : '#3F3F46'}
                 />
                 <circle
-                  cx={o.x + originW + 18}
+                  cx={o.x + originW + 22}
                   cy={cy}
-                  r={10.5}
-                  fill={o.isTop || isHovered ? accentHex : 'rgba(255,255,255,0.08)'}
+                  r={12}
+                  fill={o.isTop || isHovered ? accentHex : '#1F1F23'}
                   stroke={o.isTop || isHovered ? 'transparent' : 'rgba(255,255,255,0.18)'}
                   strokeWidth={1}
                 />
                 <text
-                  x={o.x + originW + 18}
-                  y={cy + 3.5}
+                  x={o.x + originW + 22}
+                  y={cy + 0.5}
                   textAnchor="middle"
+                  dominantBaseline="central"
                   fill={o.isTop || isHovered ? '#09090B' : '#E4E4E7'}
-                  fontSize={10}
+                  fontSize={11}
                   fontWeight={700}
                   fontFamily="JetBrains Mono, monospace"
                 >
                   {o.rank}
                 </text>
                 <text
-                  x={o.x + originW + 38}
-                  y={cy - 1}
+                  x={o.x + originW + 44}
+                  y={cy - 8}
                   fill={isHovered || o.isTop ? '#FFFFFF' : '#E4E4E7'}
-                  fontSize={12}
-                  fontWeight={isHovered || o.isTop ? 600 : 500}
+                  fontSize={o.isTop ? 15 : 13}
+                  fontWeight={isHovered || o.isTop ? 700 : 500}
+                  dominantBaseline="central"
                 >
                   {o.name}
                 </text>
                 <text
-                  x={o.x + originW + 38}
-                  y={cy + 14}
-                  fill="#A1A1AA"
-                  fontSize={10.5}
+                  x={o.x + originW + 44}
+                  y={cy + 10}
+                  fill={o.isTop ? '#D4D4D8' : '#71717A'}
+                  fontSize={11.5}
                   fontFamily="JetBrains Mono, monospace"
+                  dominantBaseline="central"
                 >
                   {o.code} · {o.pct}% match
                 </text>
