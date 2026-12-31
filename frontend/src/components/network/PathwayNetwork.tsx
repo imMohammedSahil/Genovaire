@@ -200,22 +200,22 @@ function PathwayWorkflowCanvas({
           transform: `scale(${canvasScale})`,
         }}
       >
-        {/* Column headers aligned to card columns */}
+        {/* Column headers centered over card columns */}
         <div className="pointer-events-none font-mono-tech text-[11px] font-semibold uppercase tracking-[0.16em] text-zinc-400">
           <span
-            className="absolute top-4"
+            className="absolute top-4 text-center"
             style={{ left: `${colX.gene}px`, width: `${cardW}px` }}
           >
             Mutated Genes
           </span>
           <span
-            className="absolute top-4"
+            className="absolute top-4 text-center"
             style={{ left: `${colX.pathway}px`, width: `${cardW}px` }}
           >
             Cell Pathways
           </span>
           <span
-            className="absolute top-4"
+            className="absolute top-4 text-center"
             style={{ left: `${colX.origin}px`, width: `${cardW}px` }}
           >
             Cancer Origins
