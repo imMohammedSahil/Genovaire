@@ -322,7 +322,7 @@ export function OriginConformalView({
               Safe Shortlist
             </h2>
           </div>
-          <span className="font-mono-tech text-[11px] text-zinc-500">
+          <span className="font-mono-tech text-xs text-zinc-300">
             {targetCoverage}% conformal guarantee · 1 cell = 1%
           </span>
         </div>
