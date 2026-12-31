@@ -1897,51 +1897,53 @@ function PathwayAlluvialFlow({
                 : '#1F1F23';
             const darkText = g.isTop || isHovered;
             return (
-              <g
-                key={g.id}
-                onMouseEnter={() => setHoveredId(g.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                className="cursor-pointer transition-opacity duration-200"
-                opacity={isConnected ? 1 : 0.25}
-              >
-                <rect
-                  x={g.x}
-                  y={g.y}
-                  width={geneW}
-                  height={g.h}
-                  rx={6}
-                  fill={fill}
-                  stroke={darkText ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.14)'}
-                  strokeWidth={1}
-                />
-                {g.h >= 34 && (
-                  <>
-                    <text
-                      x={g.x + 18}
-                      y={g.y + g.h / 2 + (g.isTop ? 0 : 4)}
-                      fill={darkText ? '#09090B' : '#FFFFFF'}
-                      fontSize={g.isTop ? 20 : 14}
-                      fontWeight={700}
-                      fontFamily="JetBrains Mono, monospace"
-                      dominantBaseline="central"
-                    >
-                      {g.label}
-                    </text>
-                    <text
-                      x={g.x + geneW - 18}
-                      y={g.y + g.h / 2 + (g.isTop ? 0 : 4)}
-                      textAnchor="end"
-                      fill={darkText ? '#09090B' : '#A1A1AA'}
-                      fontSize={g.isTop ? 18 : 13}
-                      fontWeight={600}
-                      fontFamily="JetBrains Mono, monospace"
-                      dominantBaseline="central"
-                      opacity={darkText ? 0.78 : 1}
-                    >
-                      {g.pct}%
-                    </text>
-                  </>
-                )}
+              <g key={g.id}>
+                <rect x={g.x} y={g.y} width={geneW} height={g.h} rx={6} fill="#000000" />
+                <g
+                  onMouseEnter={() => setHoveredId(g.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className="cursor-pointer transition-opacity duration-200"
+                  opacity={isConnected ? 1 : 0.25}
+                >
+                  <rect
+                    x={g.x}
+                    y={g.y}
+                    width={geneW}
+                    height={g.h}
+                    rx={6}
+                    fill={fill}
+                    stroke={darkText ? 'rgba(0,0,0,0.35)' : 'rgba(255,255,255,0.14)'}
+                    strokeWidth={1}
+                  />
+                  {g.h >= 34 && (
+                    <>
+                      <text
+                        x={g.x + 18}
+                        y={g.y + g.h / 2 + (g.isTop ? 0 : 4)}
+                        fill={darkText ? '#09090B' : '#FFFFFF'}
+                        fontSize={g.isTop ? 20 : 14}
+                        fontWeight={700}
+                        fontFamily="JetBrains Mono, monospace"
+                        dominantBaseline="central"
+                      >
+                        {g.label}
+                      </text>
+                      <text
+                        x={g.x + geneW - 18}
+                        y={g.y + g.h / 2 + (g.isTop ? 0 : 4)}
+                        textAnchor="end"
+                        fill={darkText ? '#09090B' : '#A1A1AA'}
+                        fontSize={g.isTop ? 18 : 13}
+                        fontWeight={600}
+                        fontFamily="JetBrains Mono, monospace"
+                        dominantBaseline="central"
+                        opacity={darkText ? 0.78 : 1}
+                      >
+                        {g.pct}%
+                      </text>
+                    </>
+                  )}
+                </g>
               </g>
             );
           })}
@@ -1955,63 +1957,65 @@ function PathwayAlluvialFlow({
             const highlight = isHovered || p.isTop;
             const shortName = p.label.length > 22 ? `${p.label.slice(0, 20)}…` : p.label;
             return (
-              <g
-                key={p.id}
-                onMouseEnter={() => setHoveredId(p.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                className="cursor-pointer transition-opacity duration-200"
-                opacity={isConnected ? 1 : 0.25}
-              >
-                <rect
-                  x={p.x}
-                  y={p.y}
-                  width={pathwayW}
-                  height={p.h}
-                  rx={6}
-                  fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#1F1F23'}
-                  stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.14)'}
-                  strokeWidth={1}
-                />
-                {p.h >= 46 ? (
-                  <>
+              <g key={p.id}>
+                <rect x={p.x} y={p.y} width={pathwayW} height={p.h} rx={6} fill="#000000" />
+                <g
+                  onMouseEnter={() => setHoveredId(p.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className="cursor-pointer transition-opacity duration-200"
+                  opacity={isConnected ? 1 : 0.25}
+                >
+                  <rect
+                    x={p.x}
+                    y={p.y}
+                    width={pathwayW}
+                    height={p.h}
+                    rx={6}
+                    fill={isHovered ? '#FFFFFF' : p.isTop ? accentHex : '#1F1F23'}
+                    stroke={highlight ? 'transparent' : 'rgba(255,255,255,0.14)'}
+                    strokeWidth={1}
+                  />
+                  {p.h >= 46 ? (
+                    <>
+                      <text
+                        x={p.x + pathwayW / 2}
+                        y={p.y + p.h / 2 - 9}
+                        textAnchor="middle"
+                        fill={highlight ? '#09090B' : '#E4E4E7'}
+                        fontSize={p.isTop ? 13 : 12}
+                        fontWeight={p.isTop ? 700 : 600}
+                        dominantBaseline="central"
+                      >
+                        {shortName}
+                      </text>
+                      <text
+                        x={p.x + pathwayW / 2}
+                        y={p.y + p.h / 2 + 12}
+                        textAnchor="middle"
+                        fill={highlight ? '#09090B' : '#A1A1AA'}
+                        fontSize={p.isTop ? 18 : 13}
+                        fontWeight={700}
+                        fontFamily="JetBrains Mono, monospace"
+                        dominantBaseline="central"
+                        opacity={highlight ? 0.85 : 1}
+                      >
+                        {p.pct}%
+                      </text>
+                    </>
+                  ) : (
                     <text
                       x={p.x + pathwayW / 2}
-                      y={p.y + p.h / 2 - 9}
+                      y={p.y + p.h / 2}
                       textAnchor="middle"
-                      fill={highlight ? '#09090B' : '#E4E4E7'}
-                      fontSize={p.isTop ? 13 : 12}
-                      fontWeight={p.isTop ? 700 : 600}
+                      fill={highlight ? '#09090B' : '#F4F4F5'}
+                      fontSize={11.5}
+                      fontWeight={600}
                       dominantBaseline="central"
                     >
-                      {shortName}
+                      {shortName} · {p.pct}%
                     </text>
-                    <text
-                      x={p.x + pathwayW / 2}
-                      y={p.y + p.h / 2 + 12}
-                      textAnchor="middle"
-                      fill={highlight ? '#09090B' : '#A1A1AA'}
-                      fontSize={p.isTop ? 18 : 13}
-                      fontWeight={700}
-                      fontFamily="JetBrains Mono, monospace"
-                      dominantBaseline="central"
-                      opacity={highlight ? 0.85 : 1}
-                    >
-                      {p.pct}%
-                    </text>
-                  </>
-                ) : (
-                  <text
-                    x={p.x + pathwayW / 2}
-                    y={p.y + p.h / 2}
-                    textAnchor="middle"
-                    fill={highlight ? '#09090B' : '#F4F4F5'}
-                    fontSize={11.5}
-                    fontWeight={600}
-                    dominantBaseline="central"
-                  >
-                    {shortName} · {p.pct}%
-                  </text>
-                )}
+                  )}
+                </g>
               </g>
             );
           })}
@@ -2024,21 +2028,22 @@ function PathwayAlluvialFlow({
             const isConnected = hoveredId === null || connectedIds.has(o.id);
             const cy = o.y + o.h / 2;
             return (
-              <g
-                key={o.id}
-                onMouseEnter={() => setHoveredId(o.id)}
-                onMouseLeave={() => setHoveredId(null)}
-                className="cursor-pointer transition-opacity duration-200"
-                opacity={isConnected ? 1 : 0.25}
-              >
-                <rect
-                  x={o.x}
-                  y={o.y}
-                  width={originW}
-                  height={o.h}
-                  rx={4}
-                  fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : '#3F3F46'}
-                />
+              <g key={o.id}>
+                <rect x={o.x} y={o.y} width={originW} height={o.h} rx={4} fill="#000000" />
+                <g
+                  onMouseEnter={() => setHoveredId(o.id)}
+                  onMouseLeave={() => setHoveredId(null)}
+                  className="cursor-pointer transition-opacity duration-200"
+                  opacity={isConnected ? 1 : 0.25}
+                >
+                  <rect
+                    x={o.x}
+                    y={o.y}
+                    width={originW}
+                    height={o.h}
+                    rx={4}
+                    fill={isHovered ? '#FFFFFF' : o.isTop ? accentHex : '#3F3F46'}
+                  />
                 <circle
                   cx={o.x + originW + 22}
                   cy={cy}
@@ -2079,6 +2084,7 @@ function PathwayAlluvialFlow({
                 >
                   {o.code} · {o.pct}% match
                 </text>
+                </g>
               </g>
             );
           })}
