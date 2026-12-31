@@ -348,8 +348,8 @@ export function OriginConformalView({
           </div>
 
           {/* 3-stat summary strip */}
-          <div className="flex flex-wrap items-center gap-x-8 gap-y-4 lg:divide-x lg:divide-white/[0.08]">
-            <div>
+          <div className="flex flex-wrap items-center gap-y-4 lg:flex-nowrap lg:divide-x lg:divide-white/[0.08]">
+            <div className="pr-8">
               <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
                 Top Match
               </div>
@@ -360,7 +360,7 @@ export function OriginConformalView({
                 {(topProb * 100).toFixed(1)}%
               </div>
             </div>
-            <div className="lg:pl-8">
+            <div className="pr-8 lg:px-8">
               <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
                 Conformal Cutoff
               </div>
@@ -653,8 +653,8 @@ export function OriginConformalView({
           </div>
 
           {explainRes && geneChartData.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-8 gap-y-4 lg:divide-x lg:divide-white/[0.08]">
-              <div>
+            <div className="flex flex-wrap items-center gap-y-4 lg:flex-nowrap lg:divide-x lg:divide-white/[0.08]">
+              <div className="pr-8">
                 <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
                   Top Driver
                 </div>
@@ -670,7 +670,7 @@ export function OriginConformalView({
                   </span>
                 </div>
               </div>
-              <div className="lg:pl-8">
+              <div className="px-0 pr-8 lg:px-8">
                 <div className="text-[11px] font-medium uppercase tracking-[0.14em] text-zinc-400">
                   Mean Impact
                 </div>
@@ -695,8 +695,8 @@ export function OriginConformalView({
             <ResponsiveContainer width="100%" height="100%">
               <BarChart
                 data={geneChartData}
-                margin={{ top: 28, right: 16, left: 0, bottom: 8 }}
-                barCategoryGap="24%"
+                margin={{ top: 28, right: 24, left: 0, bottom: 8 }}
+                barCategoryGap="14%"
               >
                 <CartesianGrid
                   stroke="rgba(255,255,255,0.08)"
@@ -747,7 +747,7 @@ export function OriginConformalView({
                     );
                   }}
                 />
-                <Bar dataKey="impact" radius={[8, 8, 2, 2]} maxBarSize={44}>
+                <Bar dataKey="impact" radius={[12, 12, 3, 3]} maxBarSize={220}>
                   {geneChartData.map((entry) => (
                     <Cell
                       key={entry.gene}
