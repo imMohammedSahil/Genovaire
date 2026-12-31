@@ -1,16 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { ExplainResponse } from '../../api/client';
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  Cell,
-} from 'recharts';
 
 interface Props {
   explain: ExplainResponse | null;
@@ -1549,279 +1539,199 @@ export function PathwayNetwork({ explain, loading }: Props) {
         </div>
 
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-2">
-          {/* Left: Top Pathways Horizontal Grouped Pill Bar Chart */}
-          <div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-              <div className="flex items-center gap-2">
-                <h3 className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
-                  Cell Pathways
-                </h3>
-                <span className="font-mono-tech text-[11px] text-zinc-500">
-                  · {pathwayData.length}
-                </span>
-              </div>
-              <div className="flex items-center gap-4 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-400" />
-                  Impact
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-400/60" />
-                  Linked Flow
-                </span>
-              </div>
-            </div>
+          {/* Left: Top Pathways Ranked Bars */}
+          {(() => {
+            const maxP = Math.max(...pathwayData.map((d) => d.primary), 0.001);
+            const hasSecondaryP = pathwayData.some((d) => d.secondary > 0.005);
+            return (
+              <div>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+                      Cell Pathways
+                    </h3>
+                    <span className="font-mono-tech text-[11px] text-zinc-500">
+                      · {pathwayData.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-400" />
+                      Impact
+                    </span>
+                    {hasSecondaryP && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-400/60" />
+                        Linked Flow
+                      </span>
+                    )}
+                  </div>
+                </div>
 
-            <div className="h-[320px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={pathwayData}
-                  layout="vertical"
-                  barGap={4}
-                  barCategoryGap="24%"
-                  margin={{ top: 4, right: 20, left: 4, bottom: 8 }}
-                  onMouseMove={(state) => {
-                    const idx =
-                      typeof state?.activeTooltipIndex === 'number'
-                        ? state.activeTooltipIndex
-                        : null;
-                    setHoveredPathwayIdx(idx);
-                  }}
-                  onMouseLeave={() => setHoveredPathwayIdx(null)}
-                >
-                  <CartesianGrid
-                    horizontal={false}
-                    vertical={true}
-                    strokeDasharray="3 5"
-                    stroke="rgba(255,255,255,0.06)"
-                  />
-                  <XAxis
-                    type="number"
-                    tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    width={148}
-                    tick={{ fill: '#e4e4e7', fontSize: 11 }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-                    content={({ active, payload, label }) => {
-                      if (!active || !payload?.length) return null;
-                      return (
-                        <div className="rounded-lg border border-white/[0.14] bg-[#0B0B0E] px-3 py-2 shadow-2xl">
-                          <p className="mb-1.5 text-[11px] font-semibold text-white">
-                            {label}
-                          </p>
-                          <div className="space-y-1">
-                            {payload.map((entry) => (
-                              <div
-                                key={String(entry.dataKey)}
-                                className="flex items-center justify-between gap-4 text-xs"
-                              >
-                                <span className="inline-flex items-center gap-2 text-zinc-300">
-                                  <span
-                                    className="h-2 w-2 rounded-[2px]"
-                                    style={{ backgroundColor: entry.color }}
-                                  />
-                                  {entry.name}
-                                </span>
-                                <span className="font-mono-tech font-semibold text-white tabular-nums">
-                                  {Number(entry.value).toFixed(3)}
-                                </span>
-                              </div>
-                            ))}
+                <div className="space-y-4">
+                  {pathwayData.map((entry, idx) => {
+                    const isTop = idx === 0;
+                    const dimmed =
+                      hoveredPathwayIdx !== null && hoveredPathwayIdx !== idx;
+                    const pct = Math.max(4, Math.round((entry.primary / maxP) * 100));
+                    return (
+                      <div
+                        key={entry.name}
+                        onMouseEnter={() => setHoveredPathwayIdx(idx)}
+                        onMouseLeave={() => setHoveredPathwayIdx(null)}
+                        className="cursor-pointer transition-opacity duration-150"
+                        style={{ opacity: dimmed ? 0.3 : 1 }}
+                      >
+                        <div className="mb-1.5 flex items-baseline justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className={`w-5 shrink-0 font-mono-tech text-xs font-bold tabular-nums ${
+                                isTop ? 'text-emerald-400' : 'text-zinc-500'
+                              }`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <span
+                              className={`truncate text-sm ${
+                                isTop ? 'font-semibold text-white' : 'font-medium text-zinc-200'
+                              }`}
+                            >
+                              {entry.name.replace(/_/g, ' ')}
+                            </span>
                           </div>
+                          <span
+                            className={`shrink-0 font-mono-tech text-sm font-bold tabular-nums ${
+                              isTop ? 'text-emerald-400' : 'text-zinc-300'
+                            }`}
+                          >
+                            {entry.primary.toFixed(3)}
+                          </span>
                         </div>
-                      );
-                    }}
-                  />
-                  <Bar
-                    dataKey="primary"
-                    name="Pathway Impact"
-                    fill={ACCENT_HEX}
-                    radius={[5, 5, 5, 5]}
-                    barSize={12}
-                  >
-                    {pathwayData.map((entry, idx) => {
-                      const dimmed =
-                        hoveredPathwayIdx !== null && hoveredPathwayIdx !== idx;
-                      return (
-                        <Cell
-                          key={entry.name}
-                          fill={dimmed ? '#27272A' : idx === 0 ? ACCENT_HEX : 'rgba(52,211,153,0.62)'}
-                          fillOpacity={dimmed ? 0.35 : 1}
-                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
-                        />
-                      );
-                    })}
-                  </Bar>
-                  <Bar
-                    dataKey="secondary"
-                    name="Linked Flow"
-                    fill="rgba(255,255,255,0.28)"
-                    radius={[5, 5, 5, 5]}
-                    barSize={12}
-                  >
-                    {pathwayData.map((entry, idx) => {
-                      const dimmed =
-                        hoveredPathwayIdx !== null && hoveredPathwayIdx !== idx;
-                      return (
-                        <Cell
-                          key={entry.name}
-                          fill={dimmed ? '#27272A' : 'rgba(255,255,255,0.28)'}
-                          fillOpacity={dimmed ? 0.25 : 1}
-                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
-                        />
-                      );
-                    })}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-
-          {/* Right: Top Genes Horizontal Grouped Pill Bar Chart */}
-          <div>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
-              <div className="flex items-center gap-2">
-                <h3 className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
-                  Mutated Genes
-                </h3>
-                <span className="font-mono-tech text-[11px] text-zinc-500">
-                  · {geneData.length}
-                </span>
-              </div>
-              <div className="flex items-center gap-4 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-400" />
-                  Impact
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-400/60" />
-                  Pathway Flow
-                </span>
-              </div>
-            </div>
-
-            <div className="h-[320px] w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart
-                  data={geneData}
-                  layout="vertical"
-                  barGap={4}
-                  barCategoryGap="24%"
-                  margin={{ top: 4, right: 20, left: 4, bottom: 8 }}
-                  onMouseMove={(state) => {
-                    const idx =
-                      typeof state?.activeTooltipIndex === 'number'
-                        ? state.activeTooltipIndex
-                        : null;
-                    setHoveredGeneIdx(idx);
-                  }}
-                  onMouseLeave={() => setHoveredGeneIdx(null)}
-                >
-                  <CartesianGrid
-                    horizontal={false}
-                    vertical={true}
-                    strokeDasharray="3 5"
-                    stroke="rgba(255,255,255,0.06)"
-                  />
-                  <XAxis
-                    type="number"
-                    tick={{ fill: '#71717a', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                    axisLine={{ stroke: 'rgba(255,255,255,0.12)' }}
-                    tickLine={false}
-                  />
-                  <YAxis
-                    type="category"
-                    dataKey="name"
-                    width={90}
-                    tick={{ fill: '#e4e4e7', fontSize: 11, fontFamily: 'JetBrains Mono, monospace' }}
-                    axisLine={false}
-                    tickLine={false}
-                  />
-                  <Tooltip
-                    cursor={{ fill: 'rgba(255,255,255,0.03)' }}
-                    content={({ active, payload, label }) => {
-                      if (!active || !payload?.length) return null;
-                      return (
-                        <div className="rounded-lg border border-white/[0.14] bg-[#0B0B0E] px-3 py-2 shadow-2xl">
-                          <p className="mb-1.5 font-mono-tech text-[11px] font-semibold text-white">
-                            {label}
-                          </p>
-                          <div className="space-y-1">
-                            {payload.map((entry) => (
-                              <div
-                                key={String(entry.dataKey)}
-                                className="flex items-center justify-between gap-4 text-xs"
-                              >
-                                <span className="inline-flex items-center gap-2 text-zinc-300">
-                                  <span
-                                    className="h-2 w-2 rounded-[2px]"
-                                    style={{ backgroundColor: entry.color }}
-                                  />
-                                  {entry.name}
-                                </span>
-                                <span className="font-mono-tech font-semibold text-white tabular-nums">
-                                  {Number(entry.value).toFixed(3)}
-                                </span>
-                              </div>
-                            ))}
+                        <div className="h-3 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${pct}%`,
+                              backgroundColor: isTop
+                                ? ACCENT_HEX
+                                : 'rgba(52,211,153,0.58)',
+                            }}
+                          />
+                        </div>
+                        {hasSecondaryP && entry.secondary > 0 && (
+                          <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.03]">
+                            <div
+                              className="h-full rounded-full bg-white/30"
+                              style={{
+                                width: `${Math.max(2, Math.round((entry.secondary / maxP) * 100))}%`,
+                              }}
+                            />
                           </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
+
+          {/* Right: Top Mutated Genes Ranked Bars */}
+          {(() => {
+            const maxG = Math.max(...geneData.map((d) => d.primary), 0.001);
+            const hasSecondaryG = geneData.some((d) => d.secondary > 0.005);
+            return (
+              <div>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-3">
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-mono-tech text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+                      Mutated Genes
+                    </h3>
+                    <span className="font-mono-tech text-[11px] text-zinc-500">
+                      · {geneData.length}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-4 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2.5 w-2.5 rounded-[3px] bg-emerald-400" />
+                      Impact
+                    </span>
+                    {hasSecondaryG && (
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="h-2.5 w-2.5 rounded-[3px] bg-zinc-400/60" />
+                        Pathway Flow
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-6">
+                  {geneData.map((entry, idx) => {
+                    const isTop = idx === 0;
+                    const dimmed =
+                      hoveredGeneIdx !== null && hoveredGeneIdx !== idx;
+                    const pct = Math.max(4, Math.round((entry.primary / maxG) * 100));
+                    return (
+                      <div
+                        key={entry.name}
+                        onMouseEnter={() => setHoveredGeneIdx(idx)}
+                        onMouseLeave={() => setHoveredGeneIdx(null)}
+                        className="cursor-pointer transition-opacity duration-150"
+                        style={{ opacity: dimmed ? 0.3 : 1 }}
+                      >
+                        <div className="mb-2 flex items-baseline justify-between gap-3">
+                          <div className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className={`w-5 shrink-0 font-mono-tech text-xs font-bold tabular-nums ${
+                                isTop ? 'text-emerald-400' : 'text-zinc-500'
+                              }`}
+                            >
+                              {idx + 1}
+                            </span>
+                            <span
+                              className={`truncate font-mono-tech text-base ${
+                                isTop ? 'font-bold text-white' : 'font-semibold text-zinc-200'
+                              }`}
+                            >
+                              {entry.name}
+                            </span>
+                          </div>
+                          <span
+                            className={`shrink-0 font-mono-tech text-base font-bold tabular-nums ${
+                              isTop ? 'text-emerald-400' : 'text-zinc-300'
+                            }`}
+                          >
+                            {entry.primary.toFixed(3)}
+                          </span>
                         </div>
-                      );
-                    }}
-                  />
-                  <Bar
-                    dataKey="primary"
-                    name="Gene Impact"
-                    fill={ACCENT_HEX}
-                    radius={[5, 5, 5, 5]}
-                    barSize={12}
-                  >
-                    {geneData.map((entry, idx) => {
-                      const dimmed =
-                        hoveredGeneIdx !== null && hoveredGeneIdx !== idx;
-                      return (
-                        <Cell
-                          key={entry.name}
-                          fill={dimmed ? '#27272A' : idx === 0 ? ACCENT_HEX : 'rgba(52,211,153,0.62)'}
-                          fillOpacity={dimmed ? 0.35 : 1}
-                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
-                        />
-                      );
-                    })}
-                  </Bar>
-                  <Bar
-                    dataKey="secondary"
-                    name="Pathway Flow"
-                    fill="rgba(255,255,255,0.28)"
-                    radius={[5, 5, 5, 5]}
-                    barSize={12}
-                  >
-                    {geneData.map((entry, idx) => {
-                      const dimmed =
-                        hoveredGeneIdx !== null && hoveredGeneIdx !== idx;
-                      return (
-                        <Cell
-                          key={entry.name}
-                          fill={dimmed ? '#27272A' : 'rgba(255,255,255,0.28)'}
-                          fillOpacity={dimmed ? 0.25 : 1}
-                          style={{ transition: 'fill 160ms ease, fill-opacity 160ms ease' }}
-                        />
-                      );
-                    })}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+                        <div className="h-4 w-full overflow-hidden rounded-full bg-white/[0.06]">
+                          <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                              width: `${pct}%`,
+                              backgroundColor: isTop
+                                ? ACCENT_HEX
+                                : 'rgba(52,211,153,0.58)',
+                            }}
+                          />
+                        </div>
+                        {hasSecondaryG && entry.secondary > 0 && (
+                          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.03]">
+                            <div
+                              className="h-full rounded-full bg-white/30"
+                              style={{
+                                width: `${Math.max(2, Math.round((entry.secondary / maxG) * 100))}%`,
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          })()}
         </div>
       </section>
 
