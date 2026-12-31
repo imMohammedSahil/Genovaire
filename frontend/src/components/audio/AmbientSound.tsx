@@ -5,6 +5,7 @@ const YOUTUBE_VIDEO_ID = 'xpZgtFhDbss';
 const START_SECONDS = 16;
 const TARGET_VOLUME = 34; // 0-100 YouTube scale
 const FADE_IN_MS = 1600;
+const BUFFER_WATCHDOG_MS = 6000;
 
 interface AmbientSoundContextValue {
   playing: boolean;
@@ -39,6 +40,7 @@ declare global {
         ENDED: number;
         PLAYING: number;
         PAUSED: number;
+        BUFFERING: number;
       };
     };
     onYouTubeIframeAPIReady?: () => void;
@@ -54,13 +56,83 @@ interface YTPlayer {
   destroy: () => void;
 }
 
+function CursorSoundHint() {
+  const pillRef = useRef<HTMLDivElement | null>(null);
+  const posRef = useRef({ x: -9999, y: -9999 });
+  const targetRef = useRef({ x: -9999, y: -9999 });
+  const visibleRef = useRef(false);
+
+  useEffect(() => {
+    let rafId = 0;
+
+    const onMouseMove = (e: MouseEvent) => {
+      const tx = e.clientX + 18;
+      const ty = e.clientY + 18;
+      targetRef.current.x = tx;
+      targetRef.current.y = ty;
+
+      if (!visibleRef.current) {
+        visibleRef.current = true;
+        posRef.current.x = tx;
+        posRef.current.y = ty;
+        if (pillRef.current) {
+          pillRef.current.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+          pillRef.current.style.opacity = '1';
+        }
+      }
+    };
+
+    const loop = () => {
+      rafId = requestAnimationFrame(loop);
+      if (!visibleRef.current || !pillRef.current) return;
+      posRef.current.x += (targetRef.current.x - posRef.current.x) * 0.18;
+      posRef.current.y += (targetRef.current.y - posRef.current.y) * 0.18;
+      pillRef.current.style.transform = `translate3d(${posRef.current.x.toFixed(1)}px, ${posRef.current.y.toFixed(1)}px, 0)`;
+    };
+
+    window.addEventListener('mousemove', onMouseMove, { passive: true });
+    rafId = requestAnimationFrame(loop);
+
+    return () => {
+      window.removeEventListener('mousemove', onMouseMove);
+      cancelAnimationFrame(rafId);
+    };
+  }, []);
+
+  return (
+    <div
+      ref={pillRef}
+      aria-hidden="true"
+      className="cursor-sound-pill pointer-events-none fixed left-0 top-0 z-[999999] flex select-none items-center gap-2 rounded-full border border-white/[0.16] bg-[#111111] px-[15px] py-[8px] font-sans text-[10.5px] font-bold uppercase tracking-[0.08em] text-[#F4F3EE] whitespace-nowrap shadow-[0_12px_30px_rgba(0,0,0,0.32)]"
+      style={{
+        opacity: 0,
+        transform: 'translate3d(-9999px, -9999px, 0)',
+        willChange: 'transform, opacity',
+        transition: 'opacity 0.28s cubic-bezier(0.16, 1, 0.3, 1)',
+      }}
+    >
+      <span className="cursor-sound-dot h-[7px] w-[7px] rounded-full bg-[#ECEFE4]" />
+      <span>CLICK — TO ENABLE MUSIC</span>
+    </div>
+  );
+}
+
 export function AmbientSoundProvider({ children }: { children: React.ReactNode }) {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const playerRef = useRef<YTPlayer | null>(null);
   const fadeRafRef = useRef<number | null>(null);
+  const watchdogRef = useRef<number | null>(null);
   const pendingPlayRef = useRef(false);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
+  const [hasInteracted, setHasInteracted] = useState(false);
+
+  const clearWatchdog = useCallback(() => {
+    if (watchdogRef.current !== null) {
+      window.clearTimeout(watchdogRef.current);
+      watchdogRef.current = null;
+    }
+  }, []);
 
   const cancelFade = useCallback(() => {
     if (fadeRafRef.current !== null) {
@@ -96,11 +168,25 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     [cancelFade]
   );
 
+  const playFromStart = useCallback(
+    (player: YTPlayer) => {
+      try {
+        player.seekTo(START_SECONDS, true);
+        player.playVideo();
+        startFadeIn(player);
+        setPlaying(true);
+      } catch {
+        setPlaying(false);
+      }
+    },
+    [startFadeIn]
+  );
+
   const initPlayer = useCallback(() => {
     if (!hostRef.current || !window.YT?.Player || playerRef.current) return;
     playerRef.current = new window.YT.Player(hostRef.current, {
-      height: 1,
-      width: 1,
+      height: 2,
+      width: 2,
       videoId: YOUTUBE_VIDEO_ID,
       playerVars: {
         autoplay: 0,
@@ -121,10 +207,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
             e.target.setVolume(0);
             if (pendingPlayRef.current) {
               pendingPlayRef.current = false;
-              e.target.seekTo(START_SECONDS, true);
-              e.target.playVideo();
-              startFadeIn(e.target);
-              setPlaying(true);
+              playFromStart(e.target);
             }
           } catch {
             // Allow manual retry on next click
@@ -134,6 +217,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
           const YTState = window.YT?.PlayerState;
           if (!YTState) return;
           if (e.data === YTState.ENDED) {
+            clearWatchdog();
             try {
               e.target.seekTo(START_SECONDS, true);
               e.target.playVideo();
@@ -141,19 +225,32 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
               setPlaying(false);
             }
           } else if (e.data === YTState.PLAYING) {
+            clearWatchdog();
             setPlaying(true);
           } else if (e.data === YTState.PAUSED) {
+            clearWatchdog();
             setPlaying(false);
+          } else if (e.data === YTState.BUFFERING) {
+            clearWatchdog();
+            watchdogRef.current = window.setTimeout(() => {
+              try {
+                e.target.seekTo(START_SECONDS, true);
+                e.target.playVideo();
+              } catch {
+                setPlaying(false);
+              }
+            }, BUFFER_WATCHDOG_MS);
           }
         },
         onError: () => {
+          clearWatchdog();
           cancelFade();
           pendingPlayRef.current = false;
           setPlaying(false);
         },
       },
     });
-  }, [cancelFade, startFadeIn]);
+  }, [cancelFade, clearWatchdog, playFromStart]);
 
   useEffect(() => {
     if (window.YT?.Player) {
@@ -175,6 +272,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     }
 
     return () => {
+      clearWatchdog();
       cancelFade();
       try {
         playerRef.current?.destroy();
@@ -183,9 +281,30 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
       }
       playerRef.current = null;
     };
-  }, [cancelFade, initPlayer]);
+  }, [cancelFade, clearWatchdog, initPlayer]);
+
+  // One-time global click dismisses the cursor pill and auto-starts music
+  useEffect(() => {
+    if (hasInteracted) return;
+    const onFirstClick = (e: MouseEvent) => {
+      setHasInteracted(true);
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('[data-ambient-sound-pill]')) return;
+
+      const player = playerRef.current;
+      if (player && ready) {
+        playFromStart(player);
+      } else {
+        pendingPlayRef.current = true;
+      }
+    };
+
+    window.addEventListener('click', onFirstClick, { once: true });
+    return () => window.removeEventListener('click', onFirstClick);
+  }, [hasInteracted, playFromStart, ready]);
 
   const toggle = useCallback(() => {
+    setHasInteracted(true);
     const player = playerRef.current;
     if (!player || !ready) {
       pendingPlayRef.current = !pendingPlayRef.current;
@@ -193,6 +312,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     }
 
     if (playing) {
+      clearWatchdog();
       cancelFade();
       try {
         player.pauseVideo();
@@ -201,24 +321,18 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
       }
       setPlaying(false);
     } else {
-      try {
-        player.seekTo(START_SECONDS, true);
-        player.playVideo();
-        startFadeIn(player);
-        setPlaying(true);
-      } catch {
-        setPlaying(false);
-      }
+      playFromStart(player);
     }
-  }, [cancelFade, playing, ready, startFadeIn]);
+  }, [cancelFade, clearWatchdog, playFromStart, playing, ready]);
 
   return (
     <AmbientSoundContext.Provider value={{ playing, ready, toggle }}>
       {children}
-      {/* Hidden 1x1 off-screen YouTube IFrame host */}
+      {!hasInteracted && <CursorSoundHint />}
+      {/* In-viewport 2x2px near-transparent YouTube player so browsers don't throttle it */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed -left-[9999px] -top-[9999px] h-[1px] w-[1px] overflow-hidden opacity-0"
+        className="pointer-events-none fixed bottom-0 right-0 h-[2px] w-[2px] overflow-hidden opacity-[0.001]"
       >
         <div ref={hostRef} />
       </div>
@@ -236,6 +350,7 @@ export function AmbientSoundPill() {
   return (
     <button
       type="button"
+      data-ambient-sound-pill="true"
       onClick={toggle}
       aria-pressed={playing}
       aria-label={playing ? 'Mute ambient sound' : 'Play ambient sound'}
