@@ -1,0 +1,172 @@
+{
+  "n_train": 7900,
+  "n_test": 1975,
+  "n_classes": 33,
+  "k_rna": 800,
+  "k_snv": 250,
+  "elapsed_sec": 87.7,
+  "deletion_auc_top1_topk": 0.8437784810126583,
+  "deletion_auc_top1_random": 0.948753164556962,
+  "deletion_auc_f1_topk": 0.7998967950255913,
+  "deletion_auc_f1_random": 0.9084188045535982,
+  "faithfulness_auc_gap_top1": 0.10497468354430373,
+  "faithfulness_auc_gap_f1": 0.10852200952800695,
+  "deletion_curve": [
+    {
+      "k_deleted": 0,
+      "topk_top1": 0.9584810126582278,
+      "topk_macro_f1": 0.9279769934767355,
+      "random_top1": 0.9584810126582278,
+      "random_macro_f1": 0.9279769934767355,
+      "faithfulness_gap_top1": 0.0,
+      "faithfulness_gap_f1": 0.0
+    },
+    {
+      "k_deleted": 10,
+      "topk_top1": 0.9493670886075949,
+      "topk_macro_f1": 0.9254106883695472,
+      "random_top1": 0.9572995780590717,
+      "random_macro_f1": 0.9262241014724518,
+      "faithfulness_gap_top1": 0.007932489451476843,
+      "faithfulness_gap_f1": 0.0008134131029046143
+    },
+    {
+      "k_deleted": 25,
+      "topk_top1": 0.9402531645569621,
+      "topk_macro_f1": 0.9060679732033526,
+      "random_top1": 0.9581434599156117,
+      "random_macro_f1": 0.9269763509796505,
+      "faithfulness_gap_top1": 0.01789029535864961,
+      "faithfulness_gap_f1": 0.020908377776297837
+    },
+    {
+      "k_deleted": 50,
+      "topk_top1": 0.8992405063291139,
+      "topk_macro_f1": 0.8819495659776094,
+      "random_top1": 0.9537552742616034,
+      "random_macro_f1": 0.9179901856296354,
+      "faithfulness_gap_top1": 0.05451476793248955,
+      "faithfulness_gap_f1": 0.036040619652025985
+    },
+    {
+      "k_deleted": 100,
+      "topk_top1": 0.8546835443037974,
+      "topk_macro_f1": 0.8178208810923971,
+      "random_top1": 0.9470042194092828,
+      "random_macro_f1": 0.9045275746238155,
+      "faithfulness_gap_top1": 0.09232067510548536,
+      "faithfulness_gap_f1": 0.08670669353141836
+    },
+    {
+      "k_deleted": 200,
+      "topk_top1": 0.7093670886075949,
+      "topk_macro_f1": 0.6248161232591611,
+      "random_top1": 0.9407594936708862,
+      "random_macro_f1": 0.8932469519487967,
+      "faithfulness_gap_top1": 0.23139240506329128,
+      "faithfulness_gap_f1": 0.2684308286896355
+    }
+  ],
+  "top20_biomarkers": [
+    {
+      "rank": 1,
+      "feature": "RNA:SFTPA1",
+      "total_gain": 8301.07
+    },
+    {
+      "rank": 2,
+      "feature": "RNA:ENPP3",
+      "total_gain": 7896.71
+    },
+    {
+      "rank": 3,
+      "feature": "RNA:LMX1B",
+      "total_gain": 7768.54
+    },
+    {
+      "rank": 4,
+      "feature": "RNA:TG",
+      "total_gain": 7437.52
+    },
+    {
+      "rank": 5,
+      "feature": "RNA:CDX1",
+      "total_gain": 7180.18
+    },
+    {
+      "rank": 6,
+      "feature": "RNA:PRLR",
+      "total_gain": 6800.46
+    },
+    {
+      "rank": 7,
+      "feature": "RNA:HNF1B",
+      "total_gain": 6069.57
+    },
+    {
+      "rank": 8,
+      "feature": "RNA:TSHR",
+      "total_gain": 5401.24
+    },
+    {
+      "rank": 9,
+      "feature": "RNA:GATA3",
+      "total_gain": 5070.79
+    },
+    {
+      "rank": 10,
+      "feature": "RNA:KLK4",
+      "total_gain": 4952.2
+    },
+    {
+      "rank": 11,
+      "feature": "RNA:AMBP",
+      "total_gain": 4734.01
+    },
+    {
+      "rank": 12,
+      "feature": "RNA:CDX2",
+      "total_gain": 4468.92
+    },
+    {
+      "rank": 13,
+      "feature": "RNA:GPM6A",
+      "total_gain": 4407.27
+    },
+    {
+      "rank": 14,
+      "feature": "RNA:SULT2A1",
+      "total_gain": 4148.97
+    },
+    {
+      "rank": 15,
+      "feature": "RNA:NKX2-1",
+      "total_gain": 4126.96
+    },
+    {
+      "rank": 16,
+      "feature": "RNA:VGLL1",
+      "total_gain": 3988.43
+    },
+    {
+      "rank": 17,
+      "feature": "RNA:SCGB3A2",
+      "total_gain": 3971.86
+    },
+    {
+      "rank": 18,
+      "feature": "RNA:SCGB2A1",
+      "total_gain": 3939.24
+    },
+    {
+      "rank": 19,
+      "feature": "RNA:KLK2",
+      "total_gain": 3873.57
+    },
+    {
+      "rank": 20,
+      "feature": "RNA:PRAME",
+      "total_gain": 3780.92
+    }
+  ]
+}
