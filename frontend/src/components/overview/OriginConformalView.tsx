@@ -937,26 +937,28 @@ function BenchmarkCard({
   const peaks = extractBenchmarkPeaks(benchmarkSummary);
 
   const width = 1320;
-  const height = 290;
-  const baseLineY = 252;
-  const topPad = 48;
+  const height = 300;
+  const baseLineY = 262;
+  const topPad = 56;
   const maxPeakH = baseLineY - topPad;
   const maxVal = Math.max(...peaks.map((p) => p.valuePct), 1);
   const avgVal = peaks.reduce((s, p) => s + p.valuePct, 0) / Math.max(peaks.length, 1);
   const topPeak = peaks[peaks.length - 1];
 
   const n = peaks.length;
-  const sidePad = 150;
+  const sidePad = 140;
   const centers = peaks.map((_, i) => {
     if (n === 1) return width / 2;
     const t = i / (n - 1);
     return sidePad + t * (width - sidePad * 2);
   });
+  const laneStep = n > 1 ? (width - sidePad * 2) / (n - 1) : width;
+  const safeSpread = Math.min(58, (laneStep * 0.46) / 2.2);
 
   const buildGaussianArea = (cx: number, peakH: number, spread: number) => {
     const samples = 72;
-    const startX = Math.max(20, cx - spread * 2.2);
-    const endX = Math.min(width - 20, cx + spread * 2.2);
+    const startX = Math.max(12, cx - spread * 2.2);
+    const endX = Math.min(width - 12, cx + spread * 2.2);
     const pts: Array<[number, number]> = [];
     for (let s = 0; s <= samples; s++) {
       const x = startX + (s / samples) * (endX - startX);
@@ -972,12 +974,11 @@ function BenchmarkCard({
   const peakGeoms = peaks.map((p, i) => {
     const ratio = p.valuePct / maxVal;
     const peakH = 54 + Math.pow(ratio, 2.2) * (maxPeakH - 54);
-    const spread = i === n - 1 ? 104 : 78;
     return {
       ...p,
       isTop: i === n - 1,
       cx: centers[i],
-      ...buildGaussianArea(centers[i], peakH, spread),
+      ...buildGaussianArea(centers[i], peakH, safeSpread),
     };
   });
 
@@ -1057,6 +1058,18 @@ function BenchmarkCard({
                 <stop offset="72%" stopColor="#FFFFFF" stopOpacity={0.06} />
                 <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0.01} />
               </linearGradient>
+              <linearGradient id="benchAccentStroke" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor={accentHex} stopOpacity={0} />
+                <stop offset="18%" stopColor={accentHex} stopOpacity={1} />
+                <stop offset="82%" stopColor={accentHex} stopOpacity={1} />
+                <stop offset="100%" stopColor={accentHex} stopOpacity={0} />
+              </linearGradient>
+              <linearGradient id="benchMutedStroke" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stopColor="#FFFFFF" stopOpacity={0} />
+                <stop offset="22%" stopColor="#FFFFFF" stopOpacity={0.3} />
+                <stop offset="78%" stopColor="#FFFFFF" stopOpacity={0.3} />
+                <stop offset="100%" stopColor="#FFFFFF" stopOpacity={0} />
+              </linearGradient>
             </defs>
 
             {/* Subtle horizontal reference lines */}
@@ -1084,7 +1097,6 @@ function BenchmarkCard({
                 const isHovered = hoveredIdx === i;
                 const isHighlighted = isHovered || (hoveredIdx === null && g.isTop);
                 const isDimmed = hoveredIdx !== null && hoveredIdx !== i;
-                const strokeColor = isHighlighted ? accentHex : 'rgba(255,255,255,0.28)';
                 return (
                   <g
                     key={g.key}
@@ -1101,7 +1113,7 @@ function BenchmarkCard({
                     <path
                       d={g.lineD}
                       fill="none"
-                      stroke={strokeColor}
+                      stroke={isHighlighted ? 'url(#benchAccentStroke)' : 'url(#benchMutedStroke)'}
                       strokeWidth={isHighlighted ? 2.25 : 1.25}
                     />
                     {/* Crisp vertical stem */}
