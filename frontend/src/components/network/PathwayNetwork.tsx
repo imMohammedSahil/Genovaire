@@ -1826,23 +1826,21 @@ export function PathwayNetwork({ explain, loading }: Props) {
       </section>
 
       {/* 03 · Strongest Signal Links */}
-      <section className="mt-24 border-t border-white/[0.08] px-3 py-10 sm:px-6 sm:py-12">
-        <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-          <div className="flex items-start gap-4">
-            <span className="mt-1.5 font-mono-tech text-xs text-zinc-500">
+      <section className="min-h-[calc(100svh-56px)] flex flex-col justify-center border-t border-white/[0.08] px-4 py-12 sm:px-8 sm:py-14">
+        <div className="mb-8 flex flex-wrap items-end justify-between gap-6">
+          <div>
+            <span className="inline-block rounded-md border border-white/[0.14] bg-white/[0.06] px-2 py-0.5 font-mono-tech text-xs font-semibold tracking-[0.14em] text-white">
               03
             </span>
-            <div>
-              <h2 className="text-3xl font-semibold tracking-tight text-white sm:text-4xl">
-                Strongest Signal Connections
-              </h2>
-              <p className="mt-1 text-sm text-zinc-400">
-                Weighted signal ribbons from mutated genes through cell pathways to cancer origins.
-              </p>
-            </div>
+            <h2 className="mt-1.5 text-2xl font-semibold tracking-tight text-white sm:text-3xl">
+              Strongest Signal Connections
+            </h2>
+            <p className="mt-1 text-sm text-zinc-400">
+              Weighted signal ribbons from mutated genes through cell pathways to cancer origins.
+            </p>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="inline-flex rounded-md border border-white/[0.14] bg-white/[0.03] p-0.5 font-mono-tech text-[10px] uppercase tracking-[0.12em]">
             {(
               [
                 ['all', 'All Links'],
@@ -1856,10 +1854,10 @@ export function PathwayNetwork({ explain, loading }: Props) {
                   key={key}
                   type="button"
                   onClick={() => setConnectionFilter(key)}
-                  className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                  className={`rounded px-3 py-1.5 transition-colors cursor-pointer ${
                     active
-                      ? 'bg-white text-black'
-                      : 'text-zinc-400 hover:bg-white/[0.06] hover:text-white'
+                      ? 'bg-white/[0.14] font-semibold text-white'
+                      : 'text-zinc-400 hover:text-zinc-200'
                   }`}
                 >
                   {label}
@@ -1998,8 +1996,8 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       x2="100%"
                       y2="0%"
                     >
-                      <stop offset="0%" stopColor="#5B5CEB" stopOpacity="0.9" />
-                      <stop offset="100%" stopColor="#93B4E8" stopOpacity="0.75" />
+                      <stop offset="0%" stopColor="#34D399" stopOpacity="0.92" />
+                      <stop offset="100%" stopColor="#A1A1AA" stopOpacity="0.65" />
                     </linearGradient>
                     <linearGradient
                       id="conn-pathway-origin"
@@ -2008,8 +2006,8 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       x2="100%"
                       y2="0%"
                     >
-                      <stop offset="0%" stopColor="#93B4E8" stopOpacity="0.85" />
-                      <stop offset="100%" stopColor="#E4E4E7" stopOpacity="0.9" />
+                      <stop offset="0%" stopColor="#A1A1AA" stopOpacity="0.55" />
+                      <stop offset="100%" stopColor="#F4F4F5" stopOpacity="0.88" />
                     </linearGradient>
                   </defs>
 
@@ -2077,7 +2075,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       (activeEdge && activeEdge.source === node.id);
                     const dimmed = hasFocus && !isNodeActive;
                     const accent =
-                      node.type === 'gene' ? '#5B5CEB' : '#93B4E8';
+                      node.type === 'gene' ? ACCENT_HEX : '#A1A1AA';
 
                     return (
                       <g
@@ -2134,7 +2132,7 @@ export function PathwayNetwork({ explain, loading }: Props) {
                       (activeEdge && activeEdge.target === node.id);
                     const dimmed = hasFocus && !isNodeActive;
                     const accent =
-                      node.type === 'origin' ? '#E4E4E7' : '#93B4E8';
+                      node.type === 'origin' ? '#F4F4F5' : '#A1A1AA';
 
                     return (
                       <g
@@ -2185,18 +2183,18 @@ export function PathwayNetwork({ explain, loading }: Props) {
               </div>
 
               {/* Bottom legend + active ribbon telemetry */}
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.06] pt-3">
-                <div className="flex flex-wrap items-center gap-5 text-xs text-zinc-400">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-white/[0.08] pt-3">
+                <div className="flex flex-wrap items-center gap-5 font-mono-tech text-[10px] uppercase tracking-[0.12em] text-zinc-400">
                   <span className="inline-flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#5B5CEB]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-emerald-400" />
                     Gene → Pathway
                   </span>
                   <span className="inline-flex items-center gap-2">
-                    <span className="h-2.5 w-2.5 rounded-full bg-[#93B4E8]" />
+                    <span className="h-2.5 w-2.5 rounded-full bg-zinc-200" />
                     Pathway → Origin
                   </span>
-                  <span className="font-mono-tech text-zinc-500">
-                    · {filteredEdges.length} strongest links shown
+                  <span className="text-zinc-500">
+                    · {filteredEdges.length} strongest links
                   </span>
                 </div>
 
@@ -2212,14 +2210,14 @@ export function PathwayNetwork({ explain, loading }: Props) {
                         nodeLabelById.get(activeEdge.target)?.label ??
                         activeEdge.target
                       )}{' '}
-                      <span className="ml-2 text-white">
+                      <span className="ml-2 font-bold text-emerald-400 tabular-nums">
                         {activeEdge.weight.toFixed(3)}
                       </span>
                     </span>
                   ) : hoveredEndpoint ? (
                     <span>
                       Focused:{' '}
-                      <span className="text-white">
+                      <span className="font-semibold text-white">
                         {nodeLabelById.get(hoveredEndpoint)?.label ??
                           hoveredEndpoint}
                       </span>
