@@ -112,7 +112,7 @@ sequenceDiagram
 
 ### 1. Observation-Masked Representation
 
-Let $\mathcal{G} = \{g_1, \dots, g_G\}$ be the canonical HGNC gene universe. Clinical panels assay only a subset of genes; each sample is encoded as $(x, m)$:
+Let $\mathcal{G} = \lbrace g_1, \dots, g_G \rbrace$ be the canonical HGNC gene universe. Clinical panels assay only a subset of genes; each sample is encoded as $(x, m)$:
 
 $$
 x \in \mathbb{R}^G, \qquad m \in \lbrace 0, 1 \rbrace^G, \qquad \tilde{x} = x \odot m
