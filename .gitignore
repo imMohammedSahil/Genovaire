@@ -25,3 +25,19 @@ catboost_info/
 ~$*.docx
 ~$*.xlsx
 ~$*.pptx
+
+# Secrets / env
+.env
+.env.*
+
+# Personal / College reports, slides, screenshots & local drafts (kept locally only)
+Guide Photos/
+Genovaire_PBL_Review1_Report.docx
+Methodology_and_Proposed_System_Reference.txt
+assets/
+docs/ppt/
+docs/report/
+docs/reports/
+docs/survey/
+docs/notes/
+docs/charts/
