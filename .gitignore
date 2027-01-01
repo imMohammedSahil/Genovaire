@@ -31,6 +31,7 @@ catboost_info/
 .env.*
 
 # Personal / College reports, slides, screenshots & local drafts (kept locally only)
+_local/
 Guide Photos/
 Genovaire_PBL_Review1_Report.docx
 Methodology_and_Proposed_System_Reference.txt
