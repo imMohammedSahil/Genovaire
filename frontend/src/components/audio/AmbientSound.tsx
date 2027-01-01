@@ -149,8 +149,12 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
   const startFadeIn = useCallback(
     (player: YTPlayer) => {
       cancelFade();
-      player.unMute?.();
-      player.setVolume(0);
+      try {
+        player.unMute?.();
+        player.setVolume(0);
+      } catch {
+        // Ignore if player isn't ready for volume calls yet
+      }
       const start = performance.now();
 
       const step = (now: number) => {
@@ -267,6 +271,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
   }, [cancelFade, clearWatchdog, playOrResume]);
 
   useEffect(() => {
+    mountedRef.current = true;
     if (window.YT?.Player) {
       initPlayer();
     } else {
