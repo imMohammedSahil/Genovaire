@@ -29,7 +29,7 @@ Run the checks relevant to your change:
 pytest backend/tests
 
 # Frontend type-check & production build
-npx --prefix frontend tsc --noEmit
+npx tsc -p frontend/tsconfig.json --noEmit
 npm --prefix frontend run build
 ```
 

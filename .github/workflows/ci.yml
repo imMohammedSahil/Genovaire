@@ -26,7 +26,8 @@ jobs:
         run: npm --prefix frontend ci
 
       - name: Type-check
-        run: npx --prefix frontend tsc --noEmit
+        working-directory: frontend
+        run: npx tsc --noEmit
 
       - name: Production build
         run: npm --prefix frontend run build
