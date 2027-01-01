@@ -1,0 +1,9 @@
+.git
+.github
+_local
+frontend
+node_modules
+**/__pycache__
+**/*.pyc
+.pytest_cache
+catboost_info
