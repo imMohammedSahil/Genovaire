@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { VolumeX } from 'lucide-react';
 
 const YOUTUBE_VIDEO_ID = 'xpZgtFhDbss';
-const START_SECONDS = 16;
+const START_SECONDS = 14;
 const TARGET_VOLUME = 34; // 0-100 YouTube scale
 const FADE_IN_MS = 1600;
 const BUFFER_WATCHDOG_MS = 6000;
