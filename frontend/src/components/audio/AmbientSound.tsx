@@ -5,6 +5,8 @@ const YOUTUBE_VIDEO_ID = 'xpZgtFhDbss';
 const START_SECONDS = 14;
 const TARGET_VOLUME = 34; // 0-100 YouTube scale
 const FADE_IN_MS = 1600;
+const LOOP_FADE_MS = 900;
+const LOOP_LEAD_SECONDS = 2.6; // Seek slightly before the end to avoid dead silence / rebuffer gap
 const BUFFER_WATCHDOG_MS = 6000;
 
 interface AmbientSoundContextValue {
@@ -51,7 +53,10 @@ interface YTPlayer {
   playVideo: () => void;
   pauseVideo: () => void;
   seekTo: (seconds: number, allowSeekAhead?: boolean) => void;
+  getCurrentTime?: () => number;
+  getDuration?: () => number;
   setVolume: (volume: number) => void;
+  getVolume?: () => number;
   unMute: () => void;
   destroy: () => void;
 }
@@ -125,12 +130,21 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
   const playerRef = useRef<YTPlayer | null>(null);
   const fadeRafRef = useRef<number | null>(null);
   const watchdogRef = useRef<number | null>(null);
+  const loopPollRef = useRef<number | null>(null);
+  const isLoopingRef = useRef(false);
   const pendingPlayRef = useRef(false);
   const hasStartedRef = useRef(false);
   const mountedRef = useRef(true);
   const [playing, setPlaying] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasInteracted, setHasInteracted] = useState(false);
+
+  const clearLoopPoll = useCallback(() => {
+    if (loopPollRef.current !== null) {
+      window.clearInterval(loopPollRef.current);
+      loopPollRef.current = null;
+    }
+  }, []);
 
   const clearWatchdog = useCallback(() => {
     if (watchdogRef.current !== null) {
@@ -146,15 +160,9 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
-  const startFadeIn = useCallback(
-    (player: YTPlayer) => {
+  const startFadeTo = useCallback(
+    (player: YTPlayer, fromVol: number, toVol: number, durationMs: number, onDone?: () => void) => {
       cancelFade();
-      try {
-        player.unMute?.();
-        player.setVolume(0);
-      } catch {
-        // Ignore if player isn't ready for volume calls yet
-      }
       const start = performance.now();
 
       const step = (now: number) => {
@@ -162,10 +170,11 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
           cancelFade();
           return;
         }
-        const progress = Math.min(1, (now - start) / FADE_IN_MS);
+        const progress = Math.min(1, (now - start) / durationMs);
         const eased = 1 - Math.pow(1 - progress, 2);
+        const nextVol = Math.round(fromVol + (toVol - fromVol) * eased);
         try {
-          player.setVolume(Math.round(eased * TARGET_VOLUME));
+          player.setVolume(nextVol);
         } catch {
           cancelFade();
           return;
@@ -174,11 +183,59 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
           fadeRafRef.current = requestAnimationFrame(step);
         } else {
           fadeRafRef.current = null;
+          onDone?.();
         }
       };
       fadeRafRef.current = requestAnimationFrame(step);
     },
     [cancelFade]
+  );
+
+  const startFadeIn = useCallback(
+    (player: YTPlayer) => {
+      try {
+        player.unMute?.();
+        player.setVolume(0);
+      } catch {
+        // Ignore if player isn't ready for volume calls yet
+      }
+      startFadeTo(player, 0, TARGET_VOLUME, FADE_IN_MS);
+    },
+    [startFadeTo]
+  );
+
+  const startLoopPoll = useCallback(
+    (player: YTPlayer) => {
+      clearLoopPoll();
+      loopPollRef.current = window.setInterval(() => {
+        if (!mountedRef.current || isLoopingRef.current) return;
+        try {
+          const duration = player.getDuration?.() ?? 0;
+          const current = player.getCurrentTime?.() ?? 0;
+          if (duration > START_SECONDS + 10 && duration - current <= LOOP_LEAD_SECONDS) {
+            isLoopingRef.current = true;
+            const curVol = player.getVolume?.() ?? TARGET_VOLUME;
+            startFadeTo(player, curVol, 0, LOOP_FADE_MS, () => {
+              if (!mountedRef.current) return;
+              try {
+                player.seekTo(START_SECONDS, true);
+                player.playVideo();
+                startFadeTo(player, 0, TARGET_VOLUME, LOOP_FADE_MS);
+              } catch {
+                // Fallback to ENDED handler
+              } finally {
+                window.setTimeout(() => {
+                  isLoopingRef.current = false;
+                }, 1200);
+              }
+            });
+          }
+        } catch {
+          // Ignore transient player polling errors
+        }
+      }, 250);
+    },
+    [clearLoopPoll, startFadeTo]
   );
 
   const playOrResume = useCallback(
@@ -210,6 +267,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
         disablekb: 1,
         fs: 0,
         loop: 1,
+        playlist: YOUTUBE_VIDEO_ID,
         modestbranding: 1,
         playsinline: 1,
         rel: 0,
@@ -234,17 +292,22 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
           if (!YTState) return;
           if (e.data === YTState.ENDED) {
             clearWatchdog();
+            isLoopingRef.current = false;
             try {
               e.target.seekTo(START_SECONDS, true);
               e.target.playVideo();
+              startFadeTo(e.target, 0, TARGET_VOLUME, LOOP_FADE_MS);
             } catch {
               setPlaying(false);
             }
           } else if (e.data === YTState.PLAYING) {
             clearWatchdog();
             setPlaying(true);
+            startLoopPoll(e.target);
           } else if (e.data === YTState.PAUSED) {
             clearWatchdog();
+            clearLoopPoll();
+            isLoopingRef.current = false;
             setPlaying(false);
           } else if (e.data === YTState.BUFFERING) {
             clearWatchdog();
@@ -262,13 +325,15 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
         },
         onError: () => {
           clearWatchdog();
+          clearLoopPoll();
           cancelFade();
+          isLoopingRef.current = false;
           pendingPlayRef.current = false;
           setPlaying(false);
         },
       },
     });
-  }, [cancelFade, clearWatchdog, playOrResume]);
+  }, [cancelFade, clearLoopPoll, clearWatchdog, playOrResume, startFadeTo, startLoopPoll]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -293,6 +358,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     return () => {
       mountedRef.current = false;
       clearWatchdog();
+      clearLoopPoll();
       cancelFade();
       try {
         playerRef.current?.destroy();
@@ -333,7 +399,9 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
 
     if (playing) {
       clearWatchdog();
+      clearLoopPoll();
       cancelFade();
+      isLoopingRef.current = false;
       try {
         player.pauseVideo();
       } catch {
@@ -343,7 +411,7 @@ export function AmbientSoundProvider({ children }: { children: React.ReactNode }
     } else {
       playOrResume(player);
     }
-  }, [cancelFade, clearWatchdog, playOrResume, playing, ready]);
+  }, [cancelFade, clearLoopPoll, clearWatchdog, playOrResume, playing, ready]);
 
   return (
     <AmbientSoundContext.Provider value={{ playing, ready, toggle }}>
