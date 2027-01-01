@@ -115,7 +115,7 @@ sequenceDiagram
 Let $\mathcal{G} = \{g_1, \dots, g_G\}$ be the canonical HGNC gene universe. Clinical panels assay only a subset of genes; each sample is encoded as $(x, m)$:
 
 $$
-x \in \mathbb{R}^G, \qquad m \in \{0, 1\}^G, \qquad \tilde{x} = x \odot m
+x \in \mathbb{R}^G, \qquad m \in \lbrace 0, 1 \rbrace^G, \qquad \tilde{x} = x \odot m
 $$
 
 where $m_j = 1$ means gene $g_j$ was covered by the panel and $m_j = 0$ marks it as unsequenced (distinct from wild-type $x_j = 0, m_j = 1$).
@@ -131,7 +131,7 @@ $$
 Using non-conformity score $s(x, m, y) = 1 - p_y(x, m)$, split conformal prediction produces a prediction set with finite-sample marginal coverage guarantee $1 - \alpha$:
 
 $$
-C_\alpha(x, m) = \left\{ y \in \mathcal{Y} \;:\; 1 - p_y(x, m) \le \hat{q}_{1-\alpha} \right\}
+C_\alpha(x, m) = \left\lbrace y \in \mathcal{Y} : 1 - p_y(x, m) \le \hat{q}_{1-\alpha} \right\rbrace
 $$
 
 Samples whose normalized predictive entropy exceeds $\tau$ (or fail panel coverage checks) are flagged for manual review:
