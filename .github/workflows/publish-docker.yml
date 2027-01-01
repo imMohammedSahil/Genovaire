@@ -4,6 +4,14 @@ on:
   push:
     branches:
       - next
+    paths:
+      - "backend/**"
+      - "ml/**"
+      - "configs/**"
+      - "requirements.txt"
+      - "Dockerfile"
+      - ".dockerignore"
+      - ".github/workflows/publish-docker.yml"
   workflow_dispatch:
 
 env:

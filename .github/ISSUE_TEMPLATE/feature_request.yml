@@ -1,0 +1,23 @@
+name: Feature / Research Request
+description: Propose a new feature, visualization, or ML experiment
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What problem does this solve or what capability should be added?
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Proposed approach
+      description: Outline the API, UI, or ML modeling changes (including evaluation plan if ML-related).
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      placeholder: |
+        - [ ] Unit tests pass
+        - [ ] README updated if applicable
